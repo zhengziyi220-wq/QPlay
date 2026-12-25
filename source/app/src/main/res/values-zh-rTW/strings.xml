@@ -1001,9 +1001,9 @@
     <string name="about_intro">把小米 CarWith、OPPO Car+、vivo Jovi InCar 等 ICCOA CarLink 手機無線投屏到車機，手機端無需安裝任何應用程式。</string>
     <string name="about_repo_link">QPlay 儲存庫與下載</string>
     <!-- 0.3.10：設定 → 資訊 → 查看裝置資訊 -->
-    <string name="device_info">查看裝置資訊</string>
+    <string name="device_info">裝置資訊和日誌</string>
     <string name="device_info_description">顯示車機型號、Android 版本、ABI、原生庫與最近崩潰記錄</string>
-    <string name="device_info_instructions">把下面的內容截圖、複製或分享發給開發者。排查連線問題時，可把日誌檔案（存放在下方 logDir 路徑）一併發送。</string>
+    <string name="device_info_instructions">分享前請檢查報告內容。離線 QR 碼只匯出診斷摘要；複製或分享會使用下方顯示的報告。</string>
     <string name="device_info_copy">複製全部</string>
     <string name="device_info_share">分享</string>
     <string name="device_info_refresh">重新整理</string>

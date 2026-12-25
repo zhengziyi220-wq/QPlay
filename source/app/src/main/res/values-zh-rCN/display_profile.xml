@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="display_profile_title">显示推荐（CarLink）</string>
+    <string name="display_profile_hint">按车型推荐帧率与视频编码，确认后才应用。</string>
+    <string name="display_profile_auto">自动推荐（%1$s）</string>
+    <string name="display_profile_generic">通用</string>
+    <string name="display_profile_ts7">鼎微 TS7</string>
+    <string name="display_profile_legacy">老车机（Android 4.x）</string>
+    <string name="display_profile_values">%1$d fps / %2$s</string>
+    <string name="display_profile_confirm">当前：%1$s\n推荐：%2$s\n确认后仅修改现有帧率和编码设置，下次连接生效。</string>
+    <string name="display_profile_apply">应用</string>
+    <string name="display_profile_applied">已保存显示推荐，下次连接生效。</string>
+</resources>

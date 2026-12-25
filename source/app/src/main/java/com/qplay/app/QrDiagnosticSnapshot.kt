@@ -31,8 +31,7 @@ object QrDiagnosticSnapshot {
     fun build(context: Context): String {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
-        val abis = if (Build.VERSION.SDK_INT >= 21) Build.SUPPORTED_ABIS.joinToString(",") else
-            listOf(Build.CPU_ABI, Build.CPU_ABI2).joinToString(",")
+        val abis = AbiCompat.abis().joinToString(",")
         val counts = severityCounts(DiagnosticJournal.recentSnapshot())
         return buildString {
             appendLine("QPlay · offline diagnostic summary")
