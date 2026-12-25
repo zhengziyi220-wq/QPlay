@@ -216,8 +216,8 @@ android {
         // 见文件头 baseMinSdk 说明：github=16 / low=15，playstore 在 flavor 里覆写为 21。
         minSdk = baseMinSdk
         targetSdk = 36
-        versionCode = 128
-        versionName = "0.12.3"
+        versionCode = 147
+        versionName = "0.12.4"
         setProperty(
             "archivesBaseName",
             if (lowEndBuild) "QPlay-${versionName}-low"

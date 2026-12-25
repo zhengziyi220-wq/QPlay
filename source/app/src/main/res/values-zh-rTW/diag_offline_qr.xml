@@ -1,0 +1,11 @@
+<resources>
+    <string name="device_info_qr_title">離線診斷 QR 碼</string>
+    <string name="device_info_qr_preview">請確認 QR 碼包含的資料</string>
+    <string name="device_info_qr_generate">產生 QR 碼</string>
+    <string name="device_info_qr_failed">無法產生診斷 QR 碼</string>
+    <string name="device_info_qr_hint">掃描或複製 QP2 純文字，將所有分片貼到已下載的本機 qr.html 或 tools/decode_qrplay.py，無需連線上傳。</string>
+    <string name="device_info_qr_page">第 %1$d / %2$d 張</string>
+    <string name="device_info_qr_prev">上一張</string>
+    <string name="device_info_qr_next">下一張</string>
+    <string name="device_info_qr_copy_codes">複製全部 QR 碼文字</string>
+</resources>

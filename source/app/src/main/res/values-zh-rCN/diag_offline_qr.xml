@@ -1,0 +1,11 @@
+<resources>
+    <string name="device_info_qr_title">离线诊断二维码</string>
+    <string name="device_info_qr_preview">请确认二维码包含的数据</string>
+    <string name="device_info_qr_generate">生成二维码</string>
+    <string name="device_info_qr_failed">无法生成诊断二维码</string>
+    <string name="device_info_qr_hint">扫描或复制 QP2 纯文本，将所有分片粘贴到已下载的本地 qr.html 或 tools/decode_qrplay.py，无需联网上传。</string>
+    <string name="device_info_qr_page">第 %1$d / %2$d 张</string>
+    <string name="device_info_qr_prev">上一张</string>
+    <string name="device_info_qr_next">下一张</string>
+    <string name="device_info_qr_copy_codes">复制全部二维码文本</string>
+</resources>
