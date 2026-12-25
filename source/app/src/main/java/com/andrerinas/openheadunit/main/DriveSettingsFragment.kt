@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +13,8 @@ import androidx.navigation.fragment.findNavController
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.utils.AppPermissions
+import com.qplay.app.DisplayProfilePolicy
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.qplay.app.floating.FloatingBallService
 import com.qplay.app.update.UpdateChecker
 import com.qplay.app.update.UpdatePromptController
@@ -97,6 +100,57 @@ class DriveSettingsFragment : Fragment(R.layout.fragment_drive_settings) {
 
         bindFloatingBallSwitch(view)
         bindProjectionSwipeSwitch(view)
+        bindDisplayRecommendations(view)
+    }
+
+    /** Reuse the existing CarLink display settings. Nothing changes until explicit confirmation. */
+    private fun bindDisplayRecommendations(view: View) {
+        view.findViewById<View>(R.id.da_display_recommendations).setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
+            val choices = listOf(
+                DisplayProfilePolicy.detect(Build.VERSION.SDK_INT, Build.MODEL, Build.MANUFACTURER, Build.BOARD),
+                DisplayProfilePolicy.Profile.GENERIC,
+                DisplayProfilePolicy.Profile.TS7,
+                DisplayProfilePolicy.Profile.LEGACY,
+            )
+            fun profileLabel(profile: DisplayProfilePolicy.Profile): String = ctx.getString(when (profile) {
+                DisplayProfilePolicy.Profile.GENERIC -> R.string.display_profile_generic
+                DisplayProfilePolicy.Profile.TS7 -> R.string.display_profile_ts7
+                DisplayProfilePolicy.Profile.LEGACY -> R.string.display_profile_legacy
+            })
+            fun detail(profile: DisplayProfilePolicy.Profile): String = ctx.getString(
+                R.string.display_profile_values, profile.fps, if (profile.hevc) "HEVC" else "H.264",
+            )
+            val labels = choices.mapIndexed { index, profile ->
+                val label = profileLabel(profile)
+                val title = if (index == 0) ctx.getString(R.string.display_profile_auto, label) else label
+                "$title · ${detail(profile)}"
+            }.toTypedArray()
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.display_profile_title)
+                .setItems(labels) { _, which ->
+                    val selected = choices[which]
+                    val current = App.provide(ctx).settings
+                    val existing = ctx.getString(
+                        R.string.display_profile_values, current.castFps,
+                        if (current.castHevc) "HEVC" else "H.264",
+                    )
+                    MaterialAlertDialogBuilder(ctx)
+                        .setTitle(R.string.display_profile_title)
+                        .setMessage(ctx.getString(R.string.display_profile_confirm, existing, detail(selected)))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.display_profile_apply) { _, _ ->
+                            if (isAdded && this.view != null) {
+                                current.castFps = selected.fps
+                                current.castHevc = selected.hevc
+                                Toast.makeText(ctx, R.string.display_profile_applied, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
     }
 
     private fun bindProjectionSwipeSwitch(view: View) {

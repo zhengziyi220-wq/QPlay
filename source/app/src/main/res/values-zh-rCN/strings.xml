@@ -1051,9 +1051,9 @@
     <string name="about_donors_body">每一笔捐赠，捐助者的名字都会刻在这里。<br/><br/>- 姜健（2026-12-09）<br/>- 2024（2026-12-11）##DONORS##</string>
 
     <!-- 0.3.10：设置 → 信息 → 查看设备信息 -->
-    <string name="device_info">查看设备信息</string>
+    <string name="device_info">设备信息和日志</string>
     <string name="device_info_description">显示车机型号、Android 版本、ABI、原生库与最近崩溃记录</string>
-    <string name="device_info_instructions">把下面的内容截图、复制或分享发给开发者。排查连接问题时，可把日志文件（存放在下方 logDir 路径）一并发送。</string>
+    <string name="device_info_instructions">分享前请检查报告内容。离线二维码仅导出诊断摘要；复制或分享操作使用下方显示的报告。</string>
     <string name="device_info_copy">复制全部</string>
     <string name="device_info_share">分享</string>
     <string name="device_info_refresh">刷新</string>

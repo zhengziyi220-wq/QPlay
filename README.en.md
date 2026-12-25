@@ -8,7 +8,7 @@ QPlay is an open-source projection receiver that runs on **Android head units**.
 
 - License: AGPL-3.0
 - Head unit: Android 7.0+ for the full feature set, both ABIs (arm64-v8a / armeabi-v7a). Install floor by build: GitHub build Android 4.1+ (minSdk 16), low-end build (`-Plow=true`) Android 4.0.3+ (minSdk 15), Play Store build Android 5.0+ (minSdk 21) — older units degrade gracefully where a feature needs a newer API.
-- Current version: **0.12.3** (versionCode 128)
+- Current version: **0.12.4** (versionCode 147)
 
 ### What's new in 0.12.0
 
@@ -191,3 +191,7 @@ If QPlay helped you, you can support it from the About screen. Every donor's nam
 - 姜健 (2026-12-09)
 
 > AI生成
+
+
+### Fork updates (0.12.4 and subsequent source changes)
+Offline QR diagnostic summaries, legacy Android ABI access, system bar and margin settings, display recommendations and resource cleanup. See [changelog](source/CHANGELOG.md). Other upstream mode and connection-interface changes are not merged wholesale.

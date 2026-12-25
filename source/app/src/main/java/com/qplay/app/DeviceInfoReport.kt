@@ -51,12 +51,7 @@ object DeviceInfoReport {
         } catch (t: Throwable) {
             false
         }
-        val abis = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            Build.SUPPORTED_ABIS.joinToString(",")
-        } else {
-            @Suppress("DEPRECATION")
-            "${Build.CPU_ABI},${Build.CPU_ABI2}"
-        }
+        val abis = AbiCompat.abis().joinToString(",")
 
         // 原生库实况：直接读 nativeLibraryDir 里每个 .so 的 ELF 头，判定实际装载的是
         // 32 位还是 64 位库 —— 这比 Build.SUPPORTED_ABIS 更能反映「这台车到底跑哪套」。

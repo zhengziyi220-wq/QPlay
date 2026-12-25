@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="display_profile_title">Display recommendations (CarLink)</string>
+    <string name="display_profile_hint">Choose FPS and video codec suggestions; review before applying.</string>
+    <string name="display_profile_auto">Automatic (%1$s)</string>
+    <string name="display_profile_generic">Generic</string>
+    <string name="display_profile_ts7">TS7</string>
+    <string name="display_profile_legacy">Legacy Android 4.x</string>
+    <string name="display_profile_values">%1$d fps / %2$s</string>
+    <string name="display_profile_confirm">Current: %1$s\nSuggested: %2$s\nOnly the existing FPS and codec settings will change after confirmation. Takes effect on the next connection.</string>
+    <string name="display_profile_apply">Apply</string>
+    <string name="display_profile_applied">Recommendations saved; reconnect to apply.</string>
+</resources>

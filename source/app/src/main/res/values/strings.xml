@@ -1095,9 +1095,9 @@
     <string name="about_donors_body">Every donor\'s name will be engraved here.<br/><br/>- 姜健 (2026-12-09)<br/>- 2024 (2026-12-11)##DONORS##</string>
 
     <!-- 0.3.10: view device info from Settings -> Info -->
-    <string name="device_info">Device info</string>
+    <string name="device_info">Device info &amp; logs</string>
     <string name="device_info_description">Show head unit model, Android version, ABI, native libs and last crash report</string>
-    <string name="device_info_instructions">Screenshot, copy or share everything below and send it to the developer. For connection issues, also send the log files stored at the logDir path shown below.</string>
+    <string name="device_info_instructions">Review the report before sharing it. The offline QR exports a limited diagnostic summary; copy or share selects the report displayed below.</string>
     <string name="device_info_copy">Copy all</string>
     <string name="device_info_share">Share</string>
     <string name="device_info_refresh">Refresh</string>

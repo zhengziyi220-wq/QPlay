@@ -1,3 +1,15 @@
+# QPlay 0.12.4 subsequent source changes — 2026-12-25 (no version bump)
+
+- Selectively sync general upstream 0.9.7 fixes: legacy Android ABI access, compatible home button tinting, projection system bars and margins, and diagnostic titles and equal-height buttons.
+- Add display recommendations (CarLink) for generic, TS7 and legacy head units. Existing frame rate and codec preferences change only after confirmation; no connection-setting changes.
+- Preserve the fork's existing DPI, mode settings, scenic UI, H5 customizations and offline QR safeguards. Upstream transport, network defaults, native SDK and authorization-interface changes are not merged wholesale.
+- Refresh README and changelogs. Build configuration (including desugaring and version bump) and ignore rules remain unchanged.
+
+# QPlay 0.12.4 — 2026-12-25
+
+- Offline diagnostic QR compression, chunking, local decoding and explicit preview. QR codes contain a limited summary only; logs are not uploaded.
+- Adapted the upstream 0.9.7 diagnostic feature only.
+
 # QPlay 0.12.3 (iCAR03 fork) — 2026-12-18
 
 - **Re-review severe + key medium fixes**: lwIP pending append heap over-read after partial flush fixed (compact before realloc, ASan-covered); AapService boot/ACC/long-screen-off wake now goes through the unified gate (last protocol/boot-loop/dedup) instead of covering the projection page; HiCar wired continuation includes STOPPING (no double-run), pending-race and stale-intent handling, band-change reconnect no longer blocked by wired continuation; CarPlay attachSurface re-applies the latest surface after generation drops, surfaceChanged implemented. CI unit-test gate honestly skips 1 lwIP UDP loopback test that cannot pass where UDP is blocked (reported skipped and verified; run it locally where UDP works).
