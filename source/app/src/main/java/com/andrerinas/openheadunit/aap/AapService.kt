@@ -199,7 +199,7 @@ class AapService : Service() {
                     } else if (offDuration > HIBERNATE_WAKE_THRESHOLD_MS) {
                         // Hibernate wake detection — only for longer sleeps
                         AppLog.i("WakeDetect: hibernate wake detected (off for ${offSec}s > ${HIBERNATE_WAKE_THRESHOLD_MS / 1000}s threshold)")
-                        onHibernateWake("SCREEN_ON after ${offSec}s sleep")
+                        onHibernateWake(action, "SCREEN_ON after ${offSec}s sleep", hibernateWake = true)
                     }
                 }
                 Intent.ACTION_USER_PRESENT -> {
@@ -220,7 +220,7 @@ class AapService : Service() {
                         AppLog.i("WakeDetect: extras: $extrasStr")
                     }
                     // Any OEM boot/ACC intent received dynamically = definite wake
-                    onHibernateWake(action)
+                    onHibernateWake(action, action)
                 }
             }
         }
@@ -229,8 +229,13 @@ class AapService : Service() {
     /**
      * Called when we've confidently detected a hibernate wake (screen was off for
      * a long time, or an OEM boot/ACC intent was received by the dynamic receiver).
+     *
+     * 与 BootCompleteReceiver 同一统一闸门（「开机进上次协议」开关/上次协议/
+     * boot-loop/防重复/锁屏）：旧实现只看旧键 autoStartOnBoot 就拉首页，
+     * 绕过全部闸门、盖住 CarPlay 投屏页、HiCar 也不按档位拨号/等插线。
+     * 长熄屏亮屏（[hibernateWake]）等同 ACC 点火判定。
      */
-    private fun onHibernateWake(trigger: String) {
+    private fun onHibernateWake(action: String?, trigger: String, hibernateWake: Boolean = false) {
         // Debounce: don't re-trigger within 10 seconds (covers BootCompleteReceiver + this)
         val now = SystemClock.elapsedRealtime()
         if (now - lastWakeHandledTimestamp < 10_000) {
@@ -239,18 +244,41 @@ class AapService : Service() {
         }
         lastWakeHandledTimestamp = now
 
-        if (commManager.isConnected ||
-            commManager.connectionState.value is CommManager.ConnectionState.Connecting) {
-            AppLog.i("WakeDetect: already connected/connecting, skipping ($trigger)")
+        if (alreadyProjectingOrConnecting()) {
+            AppLog.i("WakeDetect: already connected/connecting/projecting, skipping ($trigger)")
             return
         }
 
-        val settings = App.provide(this).settings
-
-        if (settings.autoStartOnBoot) {
-            AppLog.i("WakeDetect: launching UI (trigger=$trigger)")
-            launchMainActivityOnBoot()
+        val plan = com.andrerinas.openheadunit.app.AutoEnterCarPlay
+            .evaluateLastProtocol(this, action, hibernateWake)
+        if (!plan.decision.enter) {
+            AppLog.i("WakeDetect: 统一闸门不进（${plan.decision.reason}，trigger=$trigger）")
+            return
         }
+        AppLog.i("WakeDetect: 统一闸门放行，进上次协议 ${plan.target}（trigger=$trigger）")
+        com.andrerinas.openheadunit.app.AutoEnterCarPlay.launchLastProtocol(this, plan)
+        if (plan.decision.takeBootLoopStrike) {
+            // 与 BootCompleteReceiver 同一套 strike：真冷启动记一笔，服务活满
+            // HEALTHY_RUN_MS 后清（scheduleBootLoopStrikeClear 在 onCreate 排）。
+            val strikes = BootLoopPolicy.nextStrikes(Settings.getBootLoopStrikes(this))
+            Settings.setBootLoopStrikes(this, strikes)
+            AppLog.i("WakeDetect: auto-enter ${plan.target} boot-start #$strikes since the last healthy run")
+        }
+    }
+
+    /**
+     * 已有协议在连接/投屏：唤醒拉起只会盖住正在投的画面（旧实现拉首页盖
+     * CarPlay 投屏页就是这么来的）。CarLink 看 CommManager，CarPlay 看
+     * 会话状态，HiCar 看已建调度器的投屏阶段（不为查状态新建调度器）。
+     */
+    private fun alreadyProjectingOrConnecting(): Boolean {
+        if (commManager.isConnected ||
+            commManager.connectionState.value is CommManager.ConnectionState.Connecting) {
+            return true
+        }
+        if (com.andrerinas.openheadunit.carplay.CarPlayRuntime.state.value.connected) return true
+        val hiCarApp = application as? com.qplay.hicar.HiCarApp
+        return hiCarApp?.hiCarProjectingIfCreated() == true
     }
 
     /**
@@ -269,15 +297,15 @@ class AapService : Service() {
         // Acquire wake lock to resist power saving cleanup on Quick Boot devices
         acquireBootWakeLock()
 
-        if (commManager.isConnected ||
-            commManager.connectionState.value is CommManager.ConnectionState.Connecting) {
-            AppLog.i("WakeDetect: already connected/connecting, skipping screen-on auto-start")
+        if (alreadyProjectingOrConnecting()) {
+            AppLog.i("WakeDetect: already connected/connecting/projecting, skipping screen-on auto-start")
             return
         }
 
-        // Not connected — launch UI
-        AppLog.i("WakeDetect: launching UI on screen on")
-        launchMainActivityOnBoot()
+        // 「亮屏自动打开」是独立显式开关，不看统一开关；但拉起目标走上次协议
+        // （CarPlay 直进投屏页、HiCar 按档位拨号/等插线），不再拉首页盖投屏页。
+        AppLog.i("WakeDetect: launching last protocol on screen on")
+        com.andrerinas.openheadunit.app.AutoEnterCarPlay.launchLastProtocolForScreenOn(this)
     }
 
     override fun onBind(intent: Intent): IBinder? = null
@@ -520,12 +548,6 @@ class AapService : Service() {
             return START_NOT_STICKY
         }
 
-        // Launch the UI after boot.
-        // Direct startActivity() is silently blocked on MIUI/HyperOS even from
-        // a foreground service. We use an overlay window trampoline: creating a
-        // zero-size overlay gives the app a "visible" context that bypasses OEM
-        // background activity start restrictions. Falls back to full-screen
-        // intent notification if overlay permission is not granted.
         // Acquire a partial wake lock on any boot/screen-on start to resist
         // aggressive power saving on MediaTek/Reglink head units that force-stop
         // third-party apps when ACC is off after a Quick Boot reboot.
@@ -535,9 +557,9 @@ class AapService : Service() {
         }
 
         if (intent?.getBooleanExtra(BootCompleteReceiver.EXTRA_BOOT_START, false) == true) {
-            // Mark wake as handled so the dynamic wakeDetectReceiver doesn't double-trigger
-            lastWakeHandledTimestamp = SystemClock.elapsedRealtime()
-            launchMainActivityOnBoot()
+            // 旧入口（现无发送方，保留兼容）：同样走统一闸门进上次协议，
+            // 不再无条件拉首页绕过开关/boot-loop/防重复。
+            onHibernateWake(Intent.ACTION_BOOT_COMPLETED, "EXTRA_BOOT_START")
         }
 
         when (intent?.action) {
@@ -612,122 +634,6 @@ class AapService : Service() {
         notificationManager.notify(1, createNotification())
     }
 
-    /**
-     * Launch MainActivity after boot using a cascading fallback chain designed
-     * to work across stock AOSP head units, Xiaomi MIUI/HyperOS, Samsung One UI,
-     * Huawei EMUI, OPPO ColorOS, and other OEM ROMs.
-     *
-     * Strategy order:
-     * 1. Direct startActivity (Android < 10, or any device without background
-     *    activity restrictions — works on most head units running AOSP)
-     * 2. Overlay window trampoline (Android 10+): creates a zero-size invisible
-     *    overlay giving the app a "visible" context. Bypasses MIUI, EMUI, ColorOS
-     *    background start restrictions. Requires SYSTEM_ALERT_WINDOW.
-     * 3. Full-screen intent notification (Android 10+): high-priority notification
-     *    with fullScreenIntent. Works on stock Android 10-13 and Samsung. On
-     *    Android 14+ needs USE_FULL_SCREEN_INTENT permission.
-     * 4. Tap-to-open notification (last resort): user taps notification to open.
-     */
-    private fun launchMainActivityOnBoot() {
-        // Android < 10: no background activity start restrictions
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            AppLog.i("Boot auto-start: launching directly (API ${Build.VERSION.SDK_INT} < 29)")
-            launchDirectly()
-            return
-        }
-
-        // Android 10+: try overlay trampoline (bypasses all known OEM restrictions)
-        if (com.andrerinas.openheadunit.utils.AppPermissions.isOverlayGranted(this)) {
-            AppLog.i("Boot auto-start: launching via overlay window trampoline")
-            if (launchViaOverlayTrampoline()) return
-        }
-
-        // Fallback: full-screen intent notification
-        AppLog.i("Boot auto-start: falling back to full-screen intent notification")
-        launchViaFullScreenIntent()
-    }
-
-    private fun launchDirectly() {
-        try {
-            val launchIntent = Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(MainActivity.EXTRA_LAUNCH_SOURCE, "Boot auto-start")
-            }
-            startActivity(launchIntent)
-            AppLog.i("Boot auto-start: direct startActivity succeeded")
-        } catch (e: Exception) {
-            AppLog.e("Boot auto-start: direct startActivity failed: ${e.message}")
-            launchViaFullScreenIntent()
-        }
-    }
-
-    private fun launchViaOverlayTrampoline(): Boolean {
-        val launchIntent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra(MainActivity.EXTRA_LAUNCH_SOURCE, "Boot auto-start")
-        }
-        return launchViaOverlayTrampoline(launchIntent)
-    }
-
-    private fun launchViaOverlayTrampoline(launchIntent: Intent): Boolean {
-        val wm = getSystemService(WINDOW_SERVICE) as android.view.WindowManager
-        val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-            android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        else
-            @Suppress("DEPRECATION")
-            android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
-
-        val params = android.view.WindowManager.LayoutParams(
-            0, 0, overlayType,
-            android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            android.graphics.PixelFormat.TRANSLUCENT
-        )
-        val view = android.view.View(this)
-        return try {
-            wm.addView(view, params)
-            startActivity(launchIntent)
-            AppLog.i("Overlay trampoline: startActivity succeeded")
-            true
-        } catch (e: Exception) {
-            AppLog.e("Overlay trampoline failed: ${e.message}")
-            false
-        } finally {
-            try { wm.removeView(view) } catch (_: Exception) {}
-        }
-    }
-
-    private fun launchViaFullScreenIntent() {
-        val launchIntent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra(MainActivity.EXTRA_LAUNCH_SOURCE, "Boot auto-start")
-        }
-        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or
-            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-        val fullScreenPi = PendingIntent.getActivity(this, 200, launchIntent, piFlags)
-
-        val notification = NotificationCompat.Builder(this, App.bootStartChannel)
-            .setSmallIcon(R.drawable.ic_stat_aa)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.notification_service_running))
-            .setFullScreenIntent(fullScreenPi, true)
-            .setContentIntent(fullScreenPi)
-            .setAutoCancel(true)
-            .build()
-
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        nm.notify(BOOT_START_NOTIFICATION_ID, notification)
-
-        // Dismiss the boot notification after a short delay
-        serviceScope.launch {
-            delay(5000)
-            nm.cancel(BOOT_START_NOTIFICATION_ID)
-        }
-    }
-
     // -------------------------------------------------------------------------
     // Boot-loop guard
     // -------------------------------------------------------------------------
@@ -762,8 +668,6 @@ class AapService : Service() {
          * Kept as part of the service's companion surface.
          */
         var killProcessOnDestroy: Boolean = false
-
-        private const val BOOT_START_NOTIFICATION_ID = 42
 
         // Service action strings used with startService() and sendBroadcast()
         const val ACTION_START_WIRELESS            = "com.andrerinas.openheadunit.ACTION_START_WIRELESS"

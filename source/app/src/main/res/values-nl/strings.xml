@@ -65,8 +65,6 @@
     <string name="gps_for_navigation_description">Gebruik Gps for navigatie</string>
     <string name="enabled">Ingeschakeld</string>
     <string name="disabled">Uitgeshakeld</string>
-    <string name="resolution">Resolutie</string>
-    <string name="change_resolution">Verander resolutie</string>
     <string name="change_dpi">Verander Dpi</string>
     <string name="change_view_mode">Verander view modes</string>
     <string name="view_mode">View modes</string>
@@ -165,8 +163,6 @@
     <string name="auto_start_settings">Instellingen automatisch starten</string>
     <string name="auto_start_settings_description">Stel in wanneer de app automatisch start</string>
     <string name="auto_start_oem_warning">Dit apparaat vereist mogelijk het inschakelen van autostart en het verwijderen van batterijoptimalisatie of achtergrondbeperkingen voor deze app.\n\nOp headunits met Quick Boot (snel opstarten) werkt autostart mogelijk niet. Zoek naar \"DuraSpeed\" in de systeeminstellingen en schakel deze app daar in. Op sommige headunits is DuraSpeed verborgen en heeft u mogelijk een app zoals \"Hidden Settings\" nodig om het te vinden. Als u geen DuraSpeed heeft, probeer Quick Boot uit te schakelen.</string>
-    <string name="auto_start_on_boot_label">Starten bij opstarten</string>
-    <string name="auto_start_on_boot_description">De app automatisch openen wanneer het apparaat opstart. Vereist de machtiging \'Weergeven over andere apps\' op Android 10+</string>
     <string name="auto_start_screen_on_label">Starten bij scherm aan</string>
     <string name="auto_start_screen_on_description">De app openen telkens wanneer het scherm wordt ingeschakeld. Ideaal voor autoradio\'s die nooit volledig uitschakelen of snelle opstartmodi gebruiken waarbij de andere autostart-opties niet werken. Niet aanbevolen voor telefoons of tablets.</string>
     <string name="select_bt_device">Selecteer Bluetooth-apparaat</string>
@@ -178,7 +174,6 @@
     <string name="open_settings">Instellingen</string>
     <string name="wireless_connection_settings">Draadloze verbinding</string>
     <string name="right_hand_drive">Rechts hand gestuurd</string>
-    <string name="right_hand_drive_description">Positioneer de gebruikersinterface voor rechts rijden.</string>
     <string name="category_graphic">Grafisch</string>
     <string name="custom_insets">Aangepaste marges</string>
     <string name="inset_top">Boven</string>
@@ -189,8 +184,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">Video</string>
-    <string name="force_software_decoding">Forceer Software Decoding</string>
-    <string name="force_software_decoding_description">Kan problemen op sommige apparaten oplossen, maar presteert minder goed.</string>
     <string name="wireless_mode">Draadloze modus</string>
     <string name="wireless_mode_description">Selecteer hoe de app draadloos verbinding maakt (handmatige lijst, automatisch zoeken of helpermodus)</string>
     <string-array name="wireless_connection_modes">
@@ -212,8 +205,6 @@
     <string name="move_up">Omhoog</string>
     <string name="move_down">Omlaag</string>
     <string name="auto_connecting_single_usb">Automatisch verbinden met USB-apparaat…</string>
-    <string name="video_codec">Video Codec</string>
-    <string name="fps_limit">FPS Limiet</string>
     <string name="save">Opslaan</string>
     <string name="save_and_restart">Opslaan (Opnieuw aansluiten benodigd)</string>
     <string name="add_new">Nieuwe toevoegen</string>
@@ -418,31 +409,9 @@
     <string name="bt_not_enabled">Info: Bluetooth is uitgeschakeld.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">Voertuiginformatie</string>
-    <string name="vehicle_info_settings_description">Pas aan hoe uw voertuig op uw telefoon wordt weergegeven</string>
     <string name="ui_scale">UI-schaal</string>
     <string name="ui_scale_home">Startscherm</string>
     <string name="ui_scale_settings">Instellingen scherm</string>
-    <string name="category_vehicle">Voertuig</string>
-    <string name="category_head_unit">Headunit</string>
-    <string name="vehicle_display_name_label">Weergavenaam</string>
-    <string name="vehicle_display_name_description">Naam die op uw telefoon wordt weergegeven voor dit voertuig</string>
-    <string name="vehicle_make_label">Merk</string>
-    <string name="vehicle_make_description">Voertuigfabrikant (bijv. Honda, Toyota)</string>
-    <string name="vehicle_model_label">Model</string>
-    <string name="vehicle_model_description">Voertuigmodel (bijv. Civic, Corolla)</string>
-    <string name="vehicle_year_label">Bouwjaar</string>
-    <string name="vehicle_year_description">Bouwjaar van het voertuig</string>
-    <string name="vehicle_id_label">Voertuig-ID</string>
-    <string name="vehicle_id_description">Alleen interne identificatie. Wijzigen zorgt ervoor dat uw telefoon dit als een ander voertuig detecteert, waardoor uw Android Auto-voorkeuren voor deze auto worden gereset.</string>
-    <string name="head_unit_make_label">Merk</string>
-    <string name="head_unit_make_description">Fabrikant van de headunit</string>
-    <string name="head_unit_make_hint">Uw telefoon toont deze naam in de Android Auto-instellingen.</string>
-    <string name="head_unit_model_label">Model</string>
-    <string name="head_unit_model_description">Model van de headunit</string>
-    <string name="vehicle_year_error_invalid">Voer een geldig jaar in</string>
-    <string name="vehicle_year_error_max">Het jaar mag niet later zijn dan %1$d</string>
-    <string name="vehicle_info_restart_note">Deze gegevens worden elke keer dat u verbinding maakt naar Android Auto verzonden.</string>
 
     <string name="not_supported_nativeaa">Native Draadloos lijkt niet ondersteund</string>
     <string name="not_supported_nativeaa_desc">Je apparaat ondersteunt mogelijk de vereiste Bluetooth- of Wi-Fi-functies voor Native Draadloos niet. Je kunt het toch proberen, maar als het mislukt, gebruik dan de \"Wireless Helper\"- of \"Auto (Headunit Server)\"-modus.</string>
@@ -688,7 +657,6 @@
     <string name="onb_night_light_sensor_available">Er is een lichtsensor gedetecteerd, zodat Automatisch het omgevingslicht kan volgen.</string>
     <string name="onb_night_no_light_sensor">Geen lichtsensor gedetecteerd, dus Automatisch volgt zonsopgang en zonsondergang.</string>
     <string name="onb_ready_title">Alles is klaar</string>
-    <string name="onb_ready_summary">Verbinding: %1$s\nResolutie: %2$s\nCodec: %3$s\n\nJe kunt alles verfijnen in Instellingen.</string>
     <string name="onb_language_help">Kies de taal van de app.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">Telefoon via USB verbonden, met kabel of USB-draadloosadapter.</string>
@@ -715,22 +683,9 @@
     <string name="connection_kind_all">Alle</string>
     <string name="onb_connection_all_detail">Toont zowel de USB- als de WiFi-instellingen.</string>
     <string name="onb_connection_warning">Als je een verbindingstype kiest, worden de niet-toepasselijke instellingen verborgen in Basis en Geavanceerd. Kies later een andere modus in de verbindingsinstellingen om ze weer te zien.</string>
-    <string name="resolution_recommended_format">%1$s (Aanbevolen)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · veel bandbreedte</string>
-    <string name="resolution_too_high_title">Resolutie hoger dan het scherm</string>
-    <string name="resolution_too_high_message">Dit is hoger dan je scherm ondersteunt. Het beeld is beperkt tot wat je scherm kan tonen (%1$s), dus een hogere resolutie gebruikt alleen meer bandbreedte zonder betere kwaliteit.</string>
-    <string name="resolution_high_bandwidth_title">Meer bandbreedte nodig</string>
-    <string name="resolution_high_bandwidth_message">Deze resolutie gebruikt veel meer bandbreedte en heeft een sterke verbinding nodig: een goede 5GHz-WiFi of een stabiele USB-verbinding. Bij haperingen kies je een lagere resolutie.</string>
-    <string name="resolution_use_anyway">Toch gebruiken</string>
-    <string name="resolution_use_recommended">Aanbevolen gebruiken</string>
     <string name="dpi_automatic_desc_format">Gebruikt de dichtheid van het apparaat (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">Enorm</string>
-    <string name="onb_vehicle_title">Je auto</string>
-    <string name="onb_vehicle_input_hint">Merk of naam</string>
-    <string name="onb_vehicle_help_aa">Deze naam wordt naar Android Auto gestuurd. Hij verschijnt in de verbindingsgeschiedenis van je telefoon en op het welkomstscherm van Android Auto.</string>
-    <string name="onb_vehicle_help_advanced">Je kunt meer voertuiggegevens aanpassen op het tabblad Geavanceerd. Wij gebruiken deze gegevens niet; ze worden alleen naar Android Auto gestuurd omdat het ze vereist.</string>
-    <string name="onb_summary_vehicle_format">Voertuig: %1$s</string>
     <string name="sunrise_reference_help">Het referentiepunt dat wordt gebruikt om zonsopkomst en zonsondergang te berekenen. Kies één keer je locatie; het werkt zonder gps.</string>
 
     <!-- Permissions & onboarding -->
@@ -798,32 +753,6 @@
     <string name="rename_notice_message">Headunit Revived groeit, dankzij jullie, en wordt iets van zichzelf: Open Headunit. We voeren de nieuwe naam de komende updates geleidelijk door, dus je ziet op sommige plekken misschien nog een tijdje de oude naam.\n\nDezelfde app, dezelfde mensen erachter, en al je instellingen blijven precies zoals ze zijn.</string>
     <string name="rename_notice_button">Begrepen</string>
 
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -858,7 +787,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

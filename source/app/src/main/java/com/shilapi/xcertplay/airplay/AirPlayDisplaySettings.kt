@@ -10,14 +10,14 @@ data class AirPlayPhysicalSizeMm(
     val heightMm: Int,
 )
 
-/** User-adjustable display values with the same stepped ranges used by the settings UI. */
+/** User-adjustable display values; ranges are plain clamps, STEP constants only guide UI sliders. */
 object AirPlayDisplaySettings {
     const val MIN_FPS = 30
     const val MAX_FPS = 60
     const val FPS_STEP = 5
     const val DEFAULT_FPS = MAX_FPS
 
-    const val MIN_WIDTH_PHYSICAL_MM = 100
+    const val MIN_WIDTH_PHYSICAL_MM = 50
     const val MAX_WIDTH_PHYSICAL_MM = 400
     const val WIDTH_PHYSICAL_MM_STEP = 50
     const val DEFAULT_WIDTH_PHYSICAL_MM = 200
@@ -25,16 +25,12 @@ object AirPlayDisplaySettings {
     const val MIN_REPORTED_PHYSICAL_MM = 1
     const val MAX_REPORTED_PHYSICAL_MM = 2_000
 
-    fun sanitizeFps(value: Int): Int =
-        snapToStep(value, MIN_FPS, MAX_FPS, FPS_STEP)
+    /** fps 只钳 30–60（H5 对齐），不吸附步进：用户填 47 就宣告 47。 */
+    fun sanitizeFps(value: Int): Int = value.coerceIn(MIN_FPS, MAX_FPS)
 
+    /** 物理宽只钳 50–400mm（H5 对齐：默认 200、上限 400），不吸附步进。 */
     fun sanitizeWidthPhysicalMm(value: Int): Int =
-        snapToStep(
-            value,
-            MIN_WIDTH_PHYSICAL_MM,
-            MAX_WIDTH_PHYSICAL_MM,
-            WIDTH_PHYSICAL_MM_STEP,
-        )
+        value.coerceIn(MIN_WIDTH_PHYSICAL_MM, MAX_WIDTH_PHYSICAL_MM)
 
     fun sanitizeReportedPhysicalMm(value: Int): Int =
         value.coerceIn(MIN_REPORTED_PHYSICAL_MM, MAX_REPORTED_PHYSICAL_MM)
@@ -83,9 +79,4 @@ object AirPlayDisplaySettings {
 
     fun widthPhysicalMmProgress(value: Int): Int =
         (sanitizeWidthPhysicalMm(value) - MIN_WIDTH_PHYSICAL_MM) / WIDTH_PHYSICAL_MM_STEP
-
-    private fun snapToStep(value: Int, minimum: Int, maximum: Int, step: Int): Int {
-        val clamped = value.coerceIn(minimum, maximum)
-        return (((clamped - minimum) + step / 2) / step) * step + minimum
-    }
 }

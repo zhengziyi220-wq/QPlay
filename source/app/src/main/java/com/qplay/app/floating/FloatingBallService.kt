@@ -100,7 +100,7 @@ class FloatingBallService : Service() {
             // 半透明圆底 + 白色圆点。用 GradientDrawable 避免额外 drawable 资源和版本兼容问题。
             val bg = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0x66000000) // 40% 黑
+                setColor(0x80241811.toInt()) // E 毛玻璃：深暖半透明 + 半透明白描边
                 setStroke(dp(1), 0x88FFFFFF.toInt())
             }
             background = bg

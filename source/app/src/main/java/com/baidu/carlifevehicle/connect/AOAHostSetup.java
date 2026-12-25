@@ -32,6 +32,7 @@ import com.baidu.carlifevehicle.message.MsgHandlerCenter;
 import com.baidu.carlifevehicle.util.DigitalTrans;
 import com.baidu.carlifevehicle.util.LogUtil;
 import com.andrerinas.openheadunit.carlife.CarLifePlusBridge;
+import com.shilapi.xcertplay.network.PrivilegedPaths;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -308,6 +309,11 @@ public class AOAHostSetup {
             //   USB_RESET，普通车机没有该节点），整轮扫描白跑还可能把上一轮的连接拆掉。
             boolean granted = mUsbManager.hasPermission(device);
             LogUtil.i(TAG, "hasPermission = " + granted);
+            if (!granted && mContext != null) {
+                // 特权自授权（MANAGE_USB，priv-app 才生效）；失败静默走正常弹窗。
+                granted = PrivilegedPaths.tryGrantUsbPermission(mContext, mUsbManager, device);
+                if (granted) LogUtil.i(TAG, "USB 自授权成功，免弹窗");
+            }
             if (!granted) {
                 mUsbManager.requestPermission(device, mPermissionIntent);
             }

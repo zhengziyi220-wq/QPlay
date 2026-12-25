@@ -5,7 +5,9 @@ import com.shilapi.xcertplay.iap2.message.Iap2WirelessMessages
 import com.shilapi.xcertplay.iap2.message.Iap2WirelessSessionParameters
 import com.shilapi.xcertplay.iap2.session.Iap2Session
 import com.shilapi.xcertplay.iap2.wire.Iap2Frame
+import com.shilapi.xcertplay.iap2.message.Iap2VehicleStatusMessages
 import com.shilapi.xcertplay.mfi.Iap2MfiAuthenticationClient
+import com.shilapi.xcertplay.vehicle.Iap2VehicleStatusProvider
 import kotlin.math.min
 
 /**
@@ -25,6 +27,7 @@ class Iap2WirelessControlClient(
         endpoint: Iap2WirelessCarPlayEndpoint,
         timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
         locationProvider: Iap2LocationProvider? = null,
+        vehicleStatusProvider: Iap2VehicleStatusProvider? = null,
         onReady: () -> Unit = {},
         onIncoming: (Iap2Frame) -> Unit = {},
         onProgress: (String) -> Unit = {},
@@ -67,6 +70,12 @@ class Iap2WirelessControlClient(
         var wirelessCarPlayAvailableSeen = false
         var locationActive = false
         var locationSentLogged = false
+        val vehicleReporter = Iap2VehicleStatusReporter(
+            provider = vehicleStatusProvider,
+            send = { frame -> send(frame, deadlineNanos) },
+            onProgress = onProgress,
+        )
+        try {
         while (true) {
                 val remaining = remainingMillis(deadlineNanos)
                 if (remaining == 0L) {
@@ -85,7 +94,8 @@ class Iap2WirelessControlClient(
                     locationSentLogged = true
                     onProgress("iap2 tx=0xfffb location-information")
                 }
-                val pollTimeout = if (locationActive) {
+                vehicleReporter.tick()
+                val pollTimeout = if (locationActive || vehicleReporter.isActive) {
                     min(remaining, LOCATION_POLL_INTERVAL_MILLIS)
                 } else {
                     remaining
@@ -222,12 +232,21 @@ class Iap2WirelessControlClient(
                         locationProvider?.stop()
                     }
 
+                    Iap2VehicleStatusMessages.START_VEHICLE_STATUS_UPDATES ->
+                        vehicleReporter.onStart(incoming)
+
+                    Iap2VehicleStatusMessages.STOP_VEHICLE_STATUS_UPDATES ->
+                        vehicleReporter.onStop()
+
                     else -> {
                         onProgress("iap2 rx=0x${incoming.messageId.toString(16).padStart(4, '0')}")
                         onIncoming(incoming)
                         forwardedFrames++
                     }
                 }
+        }
+        } finally {
+            vehicleReporter.close()
         }
     }
 

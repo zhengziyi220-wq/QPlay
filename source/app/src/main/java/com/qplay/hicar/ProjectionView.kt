@@ -158,7 +158,20 @@ class ProjectionView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        fullScreen = DisplayArea.activeFullScreen
         if (immersive) hideSystemBars()
+    }
+
+    override fun onApplyWindowInsets(insets: android.view.WindowInsets): android.view.WindowInsets {
+        // 实测底部导航栏高度（不管它此刻显不显示），供下次连接「不全屏」时算让出的高度；
+        // 此前 measuredNavigationBarHeight 从没人写，只能退回系统资源里的默认高度。
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            val bottom = insets.getInsetsIgnoringVisibility(
+                android.view.WindowInsets.Type.navigationBars(),
+            ).bottom
+            if (bottom > 0) DisplayArea.measuredNavigationBarHeight = bottom
+        }
+        return super.onApplyWindowInsets(insets)
     }
 
     override fun onDetachedFromWindow() {
@@ -171,6 +184,7 @@ class ProjectionView @JvmOverloads constructor(
         super.onWindowFocusChanged(hasWindowFocus)
         if (hasWindowFocus) {
             // 弹框、下拉通知栏之后系统可能把栏放出来，拿回焦点时再藏一次。
+            fullScreen = DisplayArea.activeFullScreen
             if (immersive) hideSystemBars()
         } else {
             releaseTouches()
@@ -203,8 +217,19 @@ class ProjectionView @JvmOverloads constructor(
         for (touch in touches) listener(touch)
     }
 
-    /** 「全屏显示」：false 时只藏状态栏、保留底部导航栏（见 [SystemBars.hide]）。在 [immersive] 之前设。 */
+    /**
+     * 「全屏显示」：false 时只藏状态栏、保留底部导航栏（见 [SystemBars.hide]）。
+     * 挂到窗口/拿回焦点时自动同步本次连接开始时定的值（[DisplayArea.activeFullScreen]，
+     * 与声明给手机的画布尺寸一致；连接中途改设置下次连接才生效），不用调用方再设。
+     * 此前这个字段从没人写过、[DisplayArea.activeFullScreen] 也从没人读，全屏开关只改了
+     * 声明尺寸、没改藏栏行为——关掉全屏时画面被导航栏挡住一块。
+     */
     var fullScreen: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (isAttachedToWindow && immersive) hideSystemBars()
+        }
 
     private fun hideSystemBars() {
         val window = hostWindow() ?: return

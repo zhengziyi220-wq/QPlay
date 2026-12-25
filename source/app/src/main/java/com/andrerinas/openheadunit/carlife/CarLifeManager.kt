@@ -18,6 +18,7 @@ import com.baidu.carlifevehicle.touch.TouchListenerManager
 import com.baidu.carlifevehicle.util.CarlifeConfUtil
 import com.baidu.carlifevehicle.util.DecodeUtil
 import com.andrerinas.openheadunit.main.ProjectionArbiter
+import com.qplay.app.ProtocolEpoch
 import com.andrerinas.openheadunit.utils.ProjectionMode
 import com.baidu.carlifevehicle.util.PreferenceUtil
 
@@ -56,11 +57,25 @@ object CarLifeManager {
     @Volatile
     private var initialized = false
 
-    /** 会话是否在跑：启动页用它决定显示「打开投屏」还是「断开连接」（2026-12-03 用户要求）。 */
-    @Volatile
-    private var sessionActive = false
+    /**
+     * 会话请求顺序门：sessionActive 在请求当下同步翻，不等排队的 handler
+     * 执行（旧实现 disconnect 被同步 acquire 改掉租约世代后整段跳过，
+     * sessionActive 永不清，见 [CarLifeSessionGate]）。
+     */
+    private val sessionGate = CarLifeSessionGate()
 
-    fun isSessionActive(): Boolean = sessionActive
+    /** 会话是否在跑：启动页用它决定显示「打开投屏」还是「断开连接」（2026-12-03 用户要求）。 */
+    fun isSessionActive(): Boolean = sessionGate.sessionActive
+
+    /** 待机 UDP 监听挂着没有。只有挂过才停，避免为停它去构造 WifiConnectManager 抢绑 7999。 */
+    @Volatile
+    private var standbyListening = false
+
+    private fun stopStandbyListener() {
+        if (!standbyListening) return
+        standbyListening = false
+        runCatching { WifiConnectManager.getInstance().stopWifiConnectThread() }
+    }
 
     /** 触摸回传只报一次错，避免每帧一条堆栈。 */
     @Volatile
@@ -190,6 +205,37 @@ object CarLifeManager {
                 Log.i(TAG, "CarLife SDK uninit done")
             } catch (e: Exception) {
                 Log.e(TAG, "CarLife SDK uninit failed: ${e.message}", e)
+            }
+        }
+    }
+
+    /**
+     * 首页待机：无线档把 UDP 7999 监听挂上（手机端打开 CarLife 广播即可连），
+     * 有线档把监听停掉。切回 CarLife / 同模式重点 / 切回无线档都要调——disconnect
+     * 会把监听停掉，只 init 不重挂的话待机是死的（手机广播没人收）。
+     * 会话进行中不重挂（监听会在会话中抢老协议建链）。
+     *
+     * 排到 handler 上执行，不同步做：切档位时 disconnect() 刚排队、ensureStandby
+     * 紧接着同步挂监听的话，排队的 teardown 随后会把刚挂上的监听停掉，
+     * 待机照样是死的。排队后按执行那一刻的会话状态判定。
+     */
+    fun ensureStandby(context: Context, wireless: Boolean) {
+        init(context)
+        handler.post {
+            if (sessionGate.sessionActive || state.value.connected) return@post
+            if (wireless) {
+                runCatching { WifiConnectManager.getInstance().startWifiConnectThread() }
+                    .onSuccess {
+                        standbyListening = true
+                        Log.i(TAG, "CarLife 待机：UDP 7999 监听已挂上")
+                    }
+                    .onFailure { Log.w(TAG, "CarLife 待机：UDP 监听挂不上：${it.message}") }
+            } else {
+                // 切有线档必须真停监听：残留监听收到手机广播会走老协议自动建链，
+                // 和有线档抢。没挂过就不碰 WifiConnectManager（getInstance()
+                // 一构造就抢绑 UDP 7999 并起接收线程，会把发现层 beacon 吃掉）。
+                if (standbyListening) Log.i(TAG, "CarLife 待机：有线档，停掉 UDP 7999 监听")
+                stopStandbyListener()
             }
         }
     }
@@ -375,7 +421,19 @@ object CarLifeManager {
     }
 
     fun startConnect(wireless: Boolean = false) {
+        val epoch = ProtocolEpoch.capture()
+        val requestSeq = sessionGate.requestStart()
         handler.post {
+            if (!sessionGate.isLatest(requestSeq)) {
+                // 之后又来了 disconnect/新的 start：这次不执行，active 归最新请求管。
+                Log.i(TAG, "排队的 CarLife 开始已被更新的请求取代，跳过")
+                return@post
+            }
+            if (!ProtocolEpoch.isCurrent(epoch)) {
+                Log.i(TAG, "排队的 CarLife 开始已作废（期间切过协议/档位）")
+                sessionGate.onStartAborted(requestSeq)
+                return@post
+            }
             // 所有权守卫（2026-12-03）：CarLife 与 CarLink/CarPlay 共用同一个 USB AOA 配件会话，
             // 手机端 accessory ident 只认最先写入它的模式；两条链路同时建链会让手机端
             // ACCESSORY_STRING_COUNT 从 6 累加到 11 → Accessory handshake timeout。
@@ -383,10 +441,12 @@ object CarLifeManager {
             if (!ProjectionArbiter.acquire(ProjectionMode.CARLIFE)) {
                 update { it.copy(message = "CarLink 会话占用中，先断开 CarLink 再连 CarLife") }
                 Log.w(TAG, "startConnect refused: USB 配件会话被 ${ProjectionArbiter.owner()} 占用")
+                sessionGate.onStartAborted(requestSeq)
                 return@post
             }
             try {
-                sessionActive = true
+                // 会话开始就停待机监听：它收到广播会走老协议自动建链，和本会话抢。
+                stopStandbyListener()
                 wirelessMode = wireless
                 if (wireless) {
                     update {
@@ -427,29 +487,42 @@ object CarLifeManager {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "startConnect failed: ${e.message}", e)
+                sessionGate.onStartAborted(requestSeq)
             }
         }
     }
 
-    /** 断开连接。 */
+    /**
+     * 断开连接。请求当下同步清 sessionActive/connected（紧接着的 ensureStandby
+     * 不会被排队中的旧状态骗早退）；teardown 排队执行且永远执行——它在 handler
+     * 队列里的位置就是请求顺序，排在它前面的 start 已经跑完、后面的 start 还没跑，
+     * 拆的正是该拆的那场。旧实现拿租约世代当生杀判据，排队期间一次同步 acquire
+     * （切模式）就把 disconnect 整段误杀，sessionActive 永不清。
+     * 租约归还仍带世代：世代变了说明租约已被新会话/新模式接手，不许释放别人的。
+     */
     fun disconnect() {
+        val generation = ProjectionArbiter.generation()
+        val requestSeq = sessionGate.requestDisconnect()
+        update { it.copy(connected = false) }
         handler.post {
             try {
-                sessionActive = false
                 // CarLife+ 会话先停（无线路径）。
                 runCatching { CarLifePlusBridge.stop() }
                 ConnectManager.getInstance().stopConnectThread()
                 ConnectManager.getInstance().stopAllConnectSocket()
                 // 无线监听也停掉，否则手机端再发广播会立刻把连接又拉起来。
-                runCatching { WifiConnectManager.getInstance().stopWifiConnectThread() }
+                // 只停自己挂过的，不为停它去构造 WifiConnectManager 抢绑 7999。
+                stopStandbyListener()
                 // 主动扫描一起停。
                 peerScanner?.stop()
                 peerScanner = null
                 update { it.copy(connected = false, failed = false, progress = 0, message = "已断开") }
-                ProjectionArbiter.release(ProjectionMode.CARLIFE)
+                ProjectionArbiter.release(ProjectionMode.CARLIFE, generation)
                 Log.i(TAG, "CarLife disconnected")
             } catch (e: Exception) {
                 Log.e(TAG, "disconnect failed: ${e.message}", e)
+            } finally {
+                sessionGate.onTeardownExecuted(requestSeq)
             }
         }
     }

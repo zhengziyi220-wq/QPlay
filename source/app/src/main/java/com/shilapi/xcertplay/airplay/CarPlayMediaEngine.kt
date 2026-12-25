@@ -404,6 +404,10 @@ class CarPlayMediaEngine(
         val framesPerPacket = (stream["framesPerPacket"] as? Number)?.toInt() ?: 0
         val frameMillis = if (format.codec == AudioCodecKind.OPUS) {
             20
+        } else if (format.codec == AudioCodecKind.AAC_ELD) {
+            // ELD 帧长固定 480 采样；frameMillis 只作日志/节奏参考。
+            Math.round(MicrophoneConfig.AAC_ELD_SAMPLES_PER_PACKET * 1000.0 / format.sampleRate)
+                .toInt().coerceAtLeast(1)
         } else if (framesPerPacket > 0) {
             Math.round(framesPerPacket * 1000.0 / format.sampleRate).toInt().coerceIn(5, 60)
         } else {
@@ -424,7 +428,11 @@ class CarPlayMediaEngine(
             port = port,
             key = key,
             codec = format.codec,
-            bitrate = if (format.codec == AudioCodecKind.OPUS) opusBitrate else null,
+            bitrate = when (format.codec) {
+                AudioCodecKind.OPUS -> opusBitrate
+                AudioCodecKind.AAC_ELD -> if (format.channels >= 2) 64_000 else 48_000
+                else -> null
+            },
             opusClockRate = MicrophoneConfig.opusClockRate(formatBits),
         )
     }

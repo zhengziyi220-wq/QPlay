@@ -4,13 +4,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="?attr/colorSurface">
+    android:background="@drawable/bg_scenic_scrim">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:elevation="0dp"
-        android:background="?attr/colorSurface">
+        android:background="@drawable/bg_scenic_scrim">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
@@ -85,7 +85,14 @@
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:maxLines="1"
-                    android:singleLine="true" />
+                    android:singleLine="true"
+                        android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/da_text"
+                        android:textColorHint="@color/da_muted" />
             </LinearLayout>
 
             <LinearLayout
@@ -108,7 +115,14 @@
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:maxLines="1"
-                    android:singleLine="true" />
+                    android:singleLine="true"
+                        android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/da_text"
+                        android:textColorHint="@color/da_muted" />
             </LinearLayout>
 
             <LinearLayout
@@ -130,7 +144,14 @@
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:maxLines="1"
-                    android:singleLine="true" />
+                    android:singleLine="true"
+                        android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/da_text"
+                        android:textColorHint="@color/da_muted" />
             </LinearLayout>
         </LinearLayout>
 
@@ -184,6 +205,6 @@
         android:textSize="18sp"
         android:textStyle="bold"
         android:textColor="?android:attr/textColorSecondary"
-        android:background="?attr/colorSurface" />
+        android:background="@color/da_surface" />
 
 </LinearLayout>

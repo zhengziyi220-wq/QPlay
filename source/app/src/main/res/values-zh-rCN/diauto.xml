@@ -2,7 +2,7 @@
 <resources>
     <string name="da_brand">QPlay</string>
     <string name="da_tagline">QPlayCar · 车机端</string>
-    <string name="da_headline">手机内容，尽在车机大屏。</string>
+    <string name="da_headline">上车即连</string>
     <string name="da_description">把手机投屏到这块车机屏幕或仪表盘/HUD。\n在手机上打开小米 CarWith、OPPO Car+ 车联或 vivo Jovi InCar，选择本车机即可开始。</string>
     <string name="da_connect">开始配对</string>
     <string name="da_open">打开投屏</string>
@@ -11,29 +11,11 @@
     <string name="hotspot_off_notice">车机热点已关闭，无线射频可用于投屏。</string>
     <string name="hotspot_on_warning">提示：车机热点当前开启，可能与 Wi-Fi 直连抢射频。如无线连接失败，可关闭热点，或改用「车载热点」/「USB 有线」。</string>
     <string name="hotspot_ap_on_notice">车载热点模式：热点已开启。手机无需手动连接，点「连接」即可；请保持热点开启，建议用热点控制工具固定热点。</string>
-    <!-- 首页车机 IP（iCAR03，2026-11-28）：WiFi 站点 IP + adb 端口 5555，免用其他工具查地址。 -->
-    <string name="home_ip_label">车机 IP · ADB 端口</string>
-    <string name="home_ip_address">%1$s:5555</string>
+    <!-- 无 WiFi 时的占位文案（CarLife 无线提示共用）。 -->
     <string name="home_ip_unavailable">未连接 WiFi</string>
-    <!-- QQ 群（0.7.12 用户要求）：显示在首页 ADB 端口下面，报障/交流用。 -->
-    <string name="home_qq_group">QQ 群：1135896563</string>
     <!-- 报障日志指引（0.7.14 用户要求）：告诉用户去设置→设备信息导出连接日志。 -->
-    <string name="home_log_guide">连不上？到「设置 → 查看设备信息」复制或分享报告（含最近连接日志），发到群里报障。</string>
-    <!-- 手机连接指南（iCAR03，2026-11-28）：OPPO/通用 + 小米 CarWith。 -->
-    <string name="home_carlink_guide">手机连接指南</string>
-    <string name="home_carlink_oppo">OPPO 无线：Car+ 只支持「Wi-Fi 直连」（不支持车机热点）。打开手机蓝牙 → 与车机配对 → 关闭车机热点 → 在 Car+ 中选择连接车机。</string>
-    <string name="home_carlink_xiaomi">小米 CarWith：到手机「设置 → 连接与提示」打开 → 与车机蓝牙配对 → 关闭车机热点（使用 Wi-Fi 直连）→ 即可使用。</string>
-    <string name="home_carlink_all_android">所有安卓手机（含 OPPO）都能用 USB 有线连接本车机；无线则按下方步骤。</string>
     <!-- 0.7.14 用户要求：有线指南——必须插车机 USB 数据口；手机弹出 USB 调试/文件共享才算有效连接，充电口不算。 -->
-    <string name="home_carlink_wired">有线：用数据线把手机插到车机的 USB 数据口（只充电的口不通数据，连不上）。</string>
-    <string name="home_carlink_wired_check">插好后手机会弹出「USB 调试 / 传输文件」等提示 —— 弹了才算有效连接；没弹就换个 USB 口或换根数据线。</string>
     <!-- 手机连接指南按模式区分（0.7.1 用户要求）：CarPlay→iPhone，HiCar→华为/荣耀。 -->
-    <string name="home_carplay_iphone">iPhone：无需安装任何 App。先在 iPhone「设置 → 蓝牙」与车机配对。</string>
-    <string name="home_carplay_wireless">无线：让 iPhone 连上车机热点（或 WLAN 直连），CarPlay 会自动发现车机；也可用 USB 数据线连接。</string>
-    <string name="home_carplay_tip">若没弹出，到 iPhone「设置 → 通用 → CarPlay」里查看可用车辆。</string>
-    <string name="home_hicar_huawei">华为 / 荣耀：在手机上打开 HiCar（设置 → 更多连接 → HiCar，或 HiCar 应用）。</string>
-    <string name="home_hicar_connect">无线：先与车机蓝牙配对 → 用 HiCar 扫描本页二维码（或输入连接码）。有线：USB 数据线直连。</string>
-    <string name="home_hicar_tip">HiCar 仅支持华为 / 荣耀手机；iPhone 请切到 CarPlay 页签。</string>
     <!-- 首页「软件更新检测升级」按钮（iCAR03，2026-11-28）：与设置页共用 UpdatePromptController。 -->
     <string name="home_update_check">更新检测</string>
     <!-- 投屏分辨率档（iCAR03，2026-11-17）：主页直接选，2K 档把协商画布等比放大到长边 2560（默认）。 -->
@@ -101,6 +83,8 @@
     <!-- ── 2026-12-03 首页重排 / 模式分档 / 旋转显示 ── -->
     <string name="link_mode_label">连接方式</string>
     <string name="cast_res_label">分辨率</string>
+    <string name="cast_settings_title">投屏设置</string>
+    <string name="wifi_mode_label">建网方式</string>
     <string name="home_rotate_display">旋转显示</string>
     <string name="home_carplay_check">连接 CarPlay</string>
     <string name="home_rotate_toast_landscape">已切换为横屏 —— 投屏画布同步，下次连接即按新方向协商。</string>
@@ -123,7 +107,7 @@
     <string name="mode_settings_carlink_hint">连接方式、分辨率与帧率。</string>
     <string name="mode_settings_carplay">CarPlay 设置</string>
     <string name="carplay_steps_title">配对步骤</string>
-    <string name="mode_settings_carplay_hint">iPhone 蓝牙配对步骤与热点提示。</string>
+    <string name="mode_settings_carplay_hint">有线网络、HEVC、仪表副屏、音频、麦克风、车辆信号等。</string>
     <string name="hicar_bt_address_invalid">蓝牙地址格式无效，应形如 AA:BB:CC:DD:EE:FF</string>
     <!-- CarPlay 协议栈（wheelplay 移植）所需文案 -->
     <string name="host_large">大</string>

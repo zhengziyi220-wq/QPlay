@@ -71,8 +71,6 @@
     <string name="gps_for_navigation_description">Dùng GPS cho điều hướng</string>
     <string name="enabled">Đã bật</string>
     <string name="disabled">Đã tắt</string>
-    <string name="resolution">Độ phân giải</string>
-    <string name="change_resolution">Đổi độ phân giải</string>
     <string name="change_dpi">Đổi DPI</string>
     <string name="change_view_mode">Đổi chế độ hiển thị</string>
     <string name="view_mode">Chế độ hiển thị</string>
@@ -172,8 +170,6 @@
     <string name="auto_start_settings">Cài đặt tự khởi động</string>
     <string name="auto_start_settings_description">Cấu hình khi nào ứng dụng tự khởi động</string>
     <string name="auto_start_oem_warning">Máy này có thể cần bật tự khởi động và bỏ tối ưu pin hoặc giới hạn nền cho ứng dụng.\n\nVới các headunit có Quick Boot (khởi động nhanh), tự khởi động có thể không hoạt động. Tìm \"DuraSpeed\" trong cài đặt hệ thống và bật cho ứng dụng này. Trên một số headunit, DuraSpeed bị ẩn và có thể cần ứng dụng như \"Hidden Settings\" để tìm. Nếu không có DuraSpeed, hãy thử tắt Quick Boot.</string>
-    <string name="auto_start_on_boot_label">Khởi động khi mở máy</string>
-    <string name="auto_start_on_boot_description">Tự động mở ứng dụng khi thiết bị khởi động. Cần quyền \'Hiển thị trên ứng dụng khác\' trên Android 10+</string>
     <string name="auto_start_screen_on_label">Khởi động khi bật màn hình</string>
     <string name="auto_start_screen_on_description">Mở ứng dụng mỗi lần màn hình bật. Phù hợp với headunit không bao giờ tắt hẳn hoặc dùng khởi động nhanh khi các tuỳ chọn tự khởi động khác không hoạt động. Không khuyến nghị cho điện thoại hay máy tính bảng.</string>
     <string name="select_bt_device">Chọn thiết bị Bluetooth</string>
@@ -192,7 +188,6 @@
     <string name="overlay_permission_description">Để Open Headunit mở tự động khi Bluetooth kết nối, vui lòng bật quyền \"Hiển thị trên ứng dụng khác\" ở màn hình kế tiếp.</string>
     <string name="open_settings">Cài đặt</string>
     <string name="right_hand_drive">Tay lái nghịch (bên phải)</string>
-    <string name="right_hand_drive_description">Sắp xếp giao diện cho lái xe bên phải</string>
     <string name="wireless_connection_settings">Kết nối không dây</string>
     <string name="category_graphic">Đồ hoạ</string>
     <string name="custom_insets">Chèn lề tuỳ chỉnh</string>
@@ -204,8 +199,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">Video</string>
-    <string name="force_software_decoding">Buộc giải mã bằng phần mềm</string>
-    <string name="force_software_decoding_description">Có thể khắc phục lỗi trên một số máy nhưng hiệu năng kém hơn</string>
     <string name="wireless_mode">Chế độ không dây</string>
     <string name="wireless_mode_description">Chọn cách ứng dụng kết nối không dây (Danh sách thủ công, Tự tìm điện thoại, hoặc chế độ Wireless Launcher)</string>
     <string-array name="wireless_connection_modes">
@@ -227,8 +220,6 @@
     <string name="move_up">Di chuyển lên</string>
     <string name="move_down">Di chuyển xuống</string>
     <string name="auto_connecting_single_usb">Đang tự kết nối thiết bị USB…</string>
-    <string name="video_codec">Codec video</string>
-    <string name="fps_limit">Giới hạn FPS</string>
     <string name="save">Lưu</string>
     <string name="save_and_restart">Lưu (Cần kết nối lại)</string>
     <string name="add_new">Thêm mới</string>
@@ -432,31 +423,9 @@
     <string name="bt_permission_denied">Đã từ chối quyền Bluetooth. Không thể quét thiết bị.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">Thông tin xe</string>
-    <string name="vehicle_info_settings_description">Tuỳ chỉnh cách xe hiển thị trên điện thoại</string>
     <string name="ui_scale">Tỉ lệ giao diện</string>
     <string name="ui_scale_home">Màn hình chính</string>
     <string name="ui_scale_settings">Màn hình cài đặt</string>
-    <string name="category_vehicle">Xe</string>
-    <string name="category_head_unit">Head Unit</string>
-    <string name="vehicle_display_name_label">Tên hiển thị</string>
-    <string name="vehicle_display_name_description">Tên xe hiển thị trên điện thoại</string>
-    <string name="vehicle_make_label">Hãng</string>
-    <string name="vehicle_make_description">Hãng sản xuất xe (vd: Honda, Toyota)</string>
-    <string name="vehicle_model_label">Mẫu</string>
-    <string name="vehicle_model_description">Mẫu xe (vd: Civic, Corolla)</string>
-    <string name="vehicle_year_label">Năm</string>
-    <string name="vehicle_year_description">Năm sản xuất xe</string>
-    <string name="vehicle_id_label">ID xe</string>
-    <string name="vehicle_id_description">Định danh nội bộ. Đổi giá trị này sẽ khiến điện thoại coi đây là xe khác và đặt lại tuỳ chỉnh Android Auto cho xe này.</string>
-    <string name="head_unit_make_label">Hãng</string>
-    <string name="head_unit_make_description">Hãng sản xuất headunit</string>
-    <string name="head_unit_make_hint">Điện thoại sẽ hiển thị tên này trong cài đặt Android Auto.</string>
-    <string name="head_unit_model_label">Mẫu</string>
-    <string name="head_unit_model_description">Mẫu headunit</string>
-    <string name="vehicle_year_error_invalid">Nhập năm hợp lệ</string>
-    <string name="vehicle_year_error_max">Năm không thể muộn hơn %1$d</string>
-    <string name="vehicle_info_restart_note">Dữ liệu này được gửi sang Android Auto mỗi lần kết nối.</string>
 
 
     <string name="supported_nativeaa">Hỗ trợ không dây nâng cao</string>
@@ -694,7 +663,6 @@
     <string name="onb_night_light_sensor_available">Đã phát hiện cảm biến ánh sáng, nên chế độ Tự động có thể theo ánh sáng môi trường.</string>
     <string name="onb_night_no_light_sensor">Không phát hiện cảm biến ánh sáng, nên chế độ Tự động theo giờ bình minh và hoàng hôn.</string>
     <string name="onb_ready_title">Bạn đã sẵn sàng</string>
-    <string name="onb_ready_summary">Kết nối: %1$s\nĐộ phân giải: %2$s\nCodec: %3$s\n\nBạn có thể tinh chỉnh mọi thứ trong Cài đặt.</string>
     <string name="onb_language_help">Chọn ngôn ngữ ứng dụng.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">Điện thoại kết nối qua USB, bằng cáp trực tiếp hoặc bộ chuyển đổi không dây USB.</string>
@@ -721,22 +689,9 @@
     <string name="connection_kind_all">Tất cả</string>
     <string name="onb_connection_all_detail">Hiển thị cả cài đặt USB và WiFi.</string>
     <string name="onb_connection_warning">Chọn một loại kết nối sẽ ẩn các cài đặt không áp dụng, ở cả Cơ bản và Nâng cao. Để xem lại, hãy chọn chế độ khác trong cài đặt kết nối sau.</string>
-    <string name="resolution_recommended_format">%1$s (Khuyến nghị)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · băng thông cao</string>
-    <string name="resolution_too_high_title">Độ phân giải cao hơn màn hình</string>
-    <string name="resolution_too_high_message">Đây là mức cao hơn màn hình của bạn hỗ trợ. Hình ảnh bị giới hạn theo những gì màn hình có thể hiển thị (%1$s), nên độ phân giải cao hơn chỉ dùng nhiều băng thông hơn mà không cải thiện chất lượng.</string>
-    <string name="resolution_high_bandwidth_title">Cần băng thông cao hơn</string>
-    <string name="resolution_high_bandwidth_message">Độ phân giải này dùng nhiều băng thông hơn và cần kết nối mạnh: WiFi 5GHz tốt hoặc kết nối USB ổn định. Nếu thấy giật, hãy chọn độ phân giải thấp hơn.</string>
-    <string name="resolution_use_anyway">Vẫn dùng</string>
-    <string name="resolution_use_recommended">Dùng khuyến nghị</string>
     <string name="dpi_automatic_desc_format">Dùng mật độ của thiết bị (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">Cực lớn</string>
-    <string name="onb_vehicle_title">Xe của bạn</string>
-    <string name="onb_vehicle_input_hint">Hãng hoặc tên</string>
-    <string name="onb_vehicle_help_aa">Tên này được gửi đến Android Auto. Nó hiển thị trong lịch sử kết nối của điện thoại và trên màn hình chào mừng của Android Auto.</string>
-    <string name="onb_vehicle_help_advanced">Bạn có thể tinh chỉnh thêm chi tiết xe trong tab Nâng cao. Chúng tôi không dùng dữ liệu này; nó chỉ được gửi đến Android Auto vì Android Auto yêu cầu.</string>
-    <string name="onb_summary_vehicle_format">Xe: %1$s</string>
     <string name="sunrise_reference_help">Điểm tham chiếu được dùng để tính thời gian mặt trời mọc và lặn. Chọn vị trí của bạn một lần; hoạt động mà không cần GPS.</string>
 
     <string name="support">Báo cáo sự cố</string>
@@ -800,32 +755,6 @@
     <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
     <string name="perm_storage_title">Storage</string>
     <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -861,7 +790,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

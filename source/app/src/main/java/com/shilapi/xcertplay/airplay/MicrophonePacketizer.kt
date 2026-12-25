@@ -23,10 +23,11 @@ data class MicrophoneConfig(
     val opusClockRate: Int = OPUS_CAPTURE_RATE,
 ) {
     val samplesPerPacket: Int
-        get() = if (codec == AudioCodecKind.OPUS) {
-            OPUS_SAMPLES_PER_PACKET
-        } else {
-            maxOf(1, sampleRate * frameMillis / 1000)
+        get() = when (codec) {
+            AudioCodecKind.OPUS -> OPUS_SAMPLES_PER_PACKET
+            // AAC-ELD 帧长固定 480 采样（48 kHz 下 10 ms），与协商的 frameMillis 无关。
+            AudioCodecKind.AAC_ELD -> AAC_ELD_SAMPLES_PER_PACKET
+            else -> maxOf(1, sampleRate * frameMillis / 1000)
         }
 
     /** The clock the RTP timestamps count in: the Opus format's rate, or the PCM sample rate. */
@@ -42,6 +43,7 @@ data class MicrophoneConfig(
 
     companion object {
         private const val OPUS_SAMPLES_PER_PACKET = 960
+        const val AAC_ELD_SAMPLES_PER_PACKET = 480
         private const val OPUS_CAPTURE_RATE = 48_000
         private const val OPUS_FRAME_MILLIS = 20
 

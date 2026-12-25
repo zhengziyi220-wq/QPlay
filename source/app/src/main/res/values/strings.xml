@@ -49,8 +49,7 @@
     <string name="onb_night_no_light_sensor">No light sensor detected, so Automatic follows sunrise and sunset.</string>
     <string name="onb_ready_title">You are all set</string>
     <!-- %1$s connection, %2$s resolution, %3$s codec -->
-    <string name="onb_ready_summary">Connection: %1$s\nResolution: %2$s\nCodec: %3$s\n\nYou can fine tune everything in Settings.</string>
-    <string name="onb_summary_vehicle_format">Vehicle: %1$s</string>
+    <string name="onb_ready_summary">Connection: %1$s\n\nYou can fine tune everything in Settings.</string>
     <!-- %1$d granted, %2$d total -->
     <string name="onb_summary_permissions_format">Permissions: %1$d of %2$d granted</string>
     <string name="onb_ready_loading_intro">One more thing: you can now set a custom loading screen, shown while the car connects.</string>
@@ -85,36 +84,6 @@
     <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
 
     <!-- Onboarding wizard: car brand / vehicle identity -->
-    <string name="onb_vehicle_title">Your car</string>
-    <string name="onb_vehicle_input_hint">Brand or name</string>
-    <string name="onb_vehicle_help_aa">This name is sent to Android Auto. It shows in your phone\'s connection history and on the Android Auto welcome screen.</string>
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string name="onb_vehicle_help_advanced">You can fine-tune your vehicle details in the Advanced tab. We do not use this data; it is only sent to Android Auto because it requires it.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
 
     <!-- Onboarding wizard (round 2) -->
     <string name="onb_language_help">Choose the app language.</string>
@@ -125,14 +94,6 @@
     <string name="connection_kind_all">All</string>
 
     <!-- Resolution recommendation / bandwidth warnings -->
-    <string name="resolution_recommended_format">%1$s (Recommended)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · high bandwidth</string>
-    <string name="resolution_too_high_title">Resolution higher than the screen</string>
-    <string name="resolution_too_high_message">This is higher than your panel supports. The image is limited to what your panel can show (%1$s), so a higher resolution only uses more bandwidth without improving quality.</string>
-    <string name="resolution_high_bandwidth_title">Higher bandwidth needed</string>
-    <string name="resolution_high_bandwidth_message">This resolution uses much more bandwidth and needs a strong connection: a good 5GHz WiFi, or a stable USB connection. If you notice lag, choose a lower resolution.</string>
-    <string name="resolution_use_anyway">Use anyway</string>
-    <string name="resolution_use_recommended">Use recommended</string>
     <!-- DPI: warning when the chosen resolution is higher than the panel supports -->
     <string name="dpi_resolution_over_panel_warning">Your chosen resolution (%1$s) is higher than your panel. It is limited to %2$s, and the DPI is calculated for that. If it looks off, use the recommended resolution (%2$s).</string>
     <!-- First-projection renderer confirmation (issue #767) -->
@@ -247,8 +208,6 @@
     <string name="gps_for_navigation_description">Use Gps for navigation</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
-    <string name="resolution">Resolution</string>
-    <string name="change_resolution">Change resolution</string>
     <string name="change_dpi">Change Dpi</string>
     <string name="change_view_mode">Change view mode</string>
     <string name="view_mode">View mode</string>
@@ -367,8 +326,8 @@
     <string name="auto_start_settings">Auto-start settings</string>
     <string name="auto_start_settings_description">Configure when the app starts automatically</string>
     <string name="auto_start_oem_warning">This device may require enabling auto-start and removing battery optimization or background restrictions for this app.\n\nOn head units with Quick Boot (fast boot), auto-start may not work. Look for \"DuraSpeed\" in your system settings and enable this app there. On some head units, DuraSpeed is hidden and you may need an app like \"Hidden Settings\" to find it. If you don\'t have DuraSpeed, try disabling Quick Boot.</string>
-    <string name="auto_start_on_boot_label">Start on boot</string>
-    <string name="auto_start_on_boot_description">Open the app automatically when the device starts up. Requires \'Display over other apps\' permission on Android 10+</string>
+    <string name="auto_start_on_boot_label">Enter last protocol on boot</string>
+    <string name="auto_start_on_boot_description">On boot, enter the last used protocol (CarPlay / HiCar / CarLink). Requires \'Display over other apps\' permission on Android 10+</string>
     <string name="auto_start_screen_on_label">Start on screen on</string>
     <string name="auto_start_screen_on_description">Open the app every time the screen turns on. Ideal for head units that never fully shut down or use fast boot modes where the other auto-start options don\'t work. Not recommended for phones or tablets.</string>
     <string name="select_bt_device">Select Bluetooth Device</string>
@@ -387,7 +346,7 @@
     <string name="open_settings">Settings</string>
     <string name="cannot_open_settings">Could not open system settings</string>
     <string name="right_hand_drive">Right-hand drive</string>
-    <string name="right_hand_drive_description">Position UI for right-side driving</string>
+    <string name="right_hand_drive_description">For right-hand-drive cars. Applies to CarPlay on the next connection.</string>
     <string name="wireless_connection_settings">Wireless Connection</string>
     <string name="category_graphic">Graphic</string>
 
@@ -404,8 +363,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">Video</string>
-    <string name="force_software_decoding">Force Software Decoding</string>
-    <string name="force_software_decoding_description">May fix issues on some devices, but is less performant</string>
     <string name="software_video_decoder">Software Decoder Source</string>
     <string name="software_video_decoder_bundled">Bundled FFmpeg</string>
     <string name="software_video_decoder_device">Device MediaCodec</string>
@@ -430,16 +387,14 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="auto_connecting_single_usb">Auto-connecting to USB device…</string>
-    <string name="video_codec">Video Codec</string>
-    <string name="fps_limit">FPS Limit</string>
 
     <!-- iCAR03 fork: steering wheel media keys / cast fps / cast hevc -->
     <string name="steering_wheel_keys">Steering wheel keys</string>
     <string name="steering_wheel_keys_description">Take over the steering wheel media keys while casting and forward them to the phone (MediaSession). Turn off if another head-unit app should react instead. Default on.</string>
     <string name="cast_fps">Cast frame rate</string>
-    <string name="cast_fps_description">ICCOA cast frame rate. Restart the app to take effect.</string>
+    <string name="cast_fps_description">ICCOA cast frame rate. Takes effect on the next connection.</string>
     <string name="cast_hevc">H.265 (HEVC) video</string>
-    <string name="cast_hevc_description">Ask the phone for H.265: lower bitrate at the same quality. Turn off if the head unit struggles decoding HEVC. Restart the app to take effect.</string>
+    <string name="cast_hevc_description">Ask the phone for H.265: lower bitrate at the same quality. Turn off if the head unit struggles decoding HEVC. Takes effect on the next connection.</string>
     <string name="save">Save</string>
     <string name="save_and_restart">Save (Reconnect needed)</string>
     <string name="add_new">Add new</string>
@@ -769,32 +724,9 @@
     <string name="bt_permission_denied">Bluetooth permission denied. Cannot scan for devices.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">Vehicle information</string>
-    <string name="vehicle_info_settings_description">Customize how your vehicle appears on your phone</string>
     <string name="ui_scale">UI Scale</string>
     <string name="ui_scale_home">Home screen</string>
     <string name="ui_scale_settings">Settings screen</string>
-    <string name="category_vehicle">Vehicle</string>
-    <string name="category_head_unit">Head Unit</string>
-    <string name="vehicle_display_name_label">Display name</string>
-    <string name="vehicle_display_name_description">Name shown on your phone for this vehicle</string>
-    <string name="vehicle_make_label">Make</string>
-    <string name="vehicle_make_description">Vehicle manufacturer (e.g. Honda, Toyota)</string>
-    <string name="vehicle_model_label">Model</string>
-    <string name="vehicle_model_description">Vehicle model (e.g. Civic, Corolla)</string>
-    <string name="vehicle_year_label">Year</string>
-    <string name="vehicle_year_description">Vehicle year</string>
-    <string name="vehicle_id_label">Vehicle ID</string>
-    <string name="vehicle_id_description">Internal identifier only. Changing this will cause your phone to treat this as a different vehicle, resetting your Android Auto preferences for this car.</string>
-    <string name="head_unit_make_label">Make</string>
-    <string name="head_unit_make_description">Head unit manufacturer</string>
-    <string name="head_unit_make_hint">Your phone shows this name in Android Auto settings.\n\nA real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
-    <string name="head_unit_model_label">Model</string>
-    <string name="head_unit_model_description">Head unit model</string>
-    <string name="vehicle_year_error_invalid">Enter a valid year</string>
-    <string name="vehicle_year_error_max">Year cannot be later than %1$d</string>
-    <string name="vehicle_info_restart_note">This data is sent to Android Auto every time you connect.</string>
 
 
     <string name="supported_nativeaa">Enhanced Wireless Support</string>
@@ -1151,8 +1083,6 @@
     <string name="cluster_map_trigger_navigation">Nav only</string>
 
     <string name="setup_use_saved_hotspot">Use saved hotspot “%1$s”</string>
-    <string name="setup_reward_caption">Scan with WeChat to support QPlay</string>
-    <string name="setup_reward_qr_desc">WeChat reward QR code</string>
     <string name="update_preparing">Verifying the package already downloaded…</string>
     <string name="about_intro">Mirror Xiaomi CarWith, OPPO Car+, vivo Jovi InCar and other ICCOA CarLink phones to the head unit. Nothing needs to be installed on the phone.</string>
     <string name="about_repo_link">QPlay repository and releases</string>
@@ -1269,6 +1199,14 @@
     <string name="hicar_bt_label">Car Bluetooth address</string>
     <string name="hicar_bt_hint">AA:BB:CC:DD:EE:FF</string>
     <string name="hicar_bt_inline_help">Find it under car Settings → About / Status; leave empty to use the system address.</string>
+    <string name="hicar_bt_source_auto">Auto-detected (%1$s): %2$s</string>
+    <string name="hicar_bt_source_auto_manual_diff">Auto-detected (%1$s): %2$s · manual %3$s (wireless uses the auto-detected one)</string>
+    <string name="hicar_bt_source_manual">Not auto-detected; using manual address: %1$s</string>
+    <string name="hicar_bt_source_missing">Not auto-detected — please enter the car Bluetooth address manually</string>
+    <string name="hicar_bt_channel_secure">system settings</string>
+    <string name="hicar_bt_channel_property">system property</string>
+    <string name="hicar_bt_channel_vendor">vendor property</string>
+    <string name="hicar_bt_channel_adapter">Bluetooth adapter</string>
     <string name="hicar_hotspot_fill_inline">Hotspot name/password not set yet. Fill them in below (or in Connection settings → Car hotspot).</string>
     <string name="hicar_hotspot_need_inline">Fill in the car hotspot name and password above before starting.</string>
     <!-- Wired network mode (0.7.3): user-space TCP/IP stack ported from LinkeZhang/OpenHC, no VPN consent needed -->
@@ -1277,5 +1215,8 @@
     <string name="hicar_wired_net_tun">Always TUN</string>
     <string name="hicar_wired_net_stack">User-space stack</string>
     <string name="hicar_wired_net_saved">Saved; takes effect on the next connection</string>
+    <string name="carplay_wired_net_auto">Auto (TUN first, falls back to lwIP; TUN takes the VPN slot and may displace Clash etc.)</string>
+    <string name="carplay_wired_net_stack">User-space stack (no VPN)</string>
+    <string name="carplay_wired_net_tun">TUN (VPN, legacy fallback)</string>
     <string name="hicar_wired_net_stack_hint">Using the user-space stack: no VPN consent needed, and it does not conflict with proxy apps on the head unit. Just plug in the USB cable.</string>
 </resources>

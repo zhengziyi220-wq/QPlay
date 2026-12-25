@@ -24,15 +24,11 @@ import com.andrerinas.openheadunit.utils.PermissionRowBinder
 import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.utils.SystemOptimizer
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.view.ViewCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
-import com.google.android.material.textfield.TextInputEditText
 import kotlin.math.sqrt
 
 /**
@@ -92,6 +88,31 @@ class OnboardingActivity : BaseActivity() {
         step = savedInstanceState?.getInt(KEY_STEP, 0) ?: 0
 
         flipper = findViewById(R.id.onb_flipper)
+
+        // 0.8.6 横屏限宽：引导内容限 880dp 居中列，底部导航同宽对齐；竖屏原样不动。
+        val cfg = resources.configuration
+        if (cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp > 928) {
+            val sidePad = ((cfg.screenWidthDp - 880) / 2 *
+                resources.displayMetrics.density).toInt()
+            flipper.setPadding(sidePad, flipper.paddingTop, sidePad, flipper.paddingBottom)
+            findViewById<View>(R.id.onb_bottom_bar)?.let { bar ->
+                bar.setPadding(sidePad, bar.paddingTop, sidePad, bar.paddingBottom)
+            }
+        }
+        // 0.8.8 高横屏：每步内容原本顶在上部、下半屏空白。给每步滚动区 fillViewport +
+        // 内容列 minHeight 撑到可用高并纵向居中分布；内容更高时 minHeight 不截断、照常滚动。
+        if (cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenHeightDp >= 600) {
+            val minContentPx = ((cfg.screenHeightDp - 190) *
+                resources.displayMetrics.density).toInt()
+            for (i in 0 until flipper.childCount) {
+                val scroll = flipper.getChildAt(i) as? android.widget.ScrollView ?: continue
+                scroll.isFillViewport = true
+                (scroll.getChildAt(0) as? LinearLayout)?.apply {
+                    minimumHeight = minContentPx
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                }
+            }
+        }
         backBtn = findViewById(R.id.onb_back)
         nextBtn = findViewById(R.id.onb_next)
         skipBtn = findViewById(R.id.onb_skip)
@@ -153,7 +174,7 @@ class OnboardingActivity : BaseActivity() {
      * separate phone, so it is hidden there.
      */
     private fun isStepHidden(s: Int): Boolean =
-        s in setOf(STEP_CONNECTION, STEP_DISPLAY, STEP_DPI, 5, STEP_AUTOMATION, STEP_GPS, STEP_VEHICLE)
+        s in setOf(STEP_CONNECTION, STEP_DISPLAY, STEP_DPI, 5, STEP_AUTOMATION, STEP_GPS, STEP_RIGHT_HAND_DRIVE)
 
     /** The steps actually shown, in order, after removing the ones that do not apply. */
     private fun visibleSteps(): List<Int> = (0 until STEP_COUNT).filter { !isStepHidden(it) }
@@ -324,22 +345,18 @@ class OnboardingActivity : BaseActivity() {
             settings.useGpsForNavigation = checkedId == R.id.onb_gps_device
         }
 
-        // --- Car brand: the display name sent to Android Auto, and the manufacturer with it ---
-        bindVehicleStep()
+        // --- Steering wheel side: right-hand-drive switch (feeds CarPlay /info) ---
+        bindRightHandDriveStep()
     }
 
     /**
-     * Binds the car-brand step: a live head-unit screen, an editable field and a horizontal
-     * strip of brand chips. The current stored value is shown first and pre-selected, and the
-     * field is the source of truth (chips are shortcuts).
+     * Binds the steering-wheel-side step: only the right-hand-drive switch remains
+     * (the old car-brand / vehicle-identity fake settings were deleted). The switch
+     * writes [Settings.rightHandDrive], which CarPlayRuntime feeds into
+     * AirPlayConfig.rightHandDrive on the next connection; the dashboard
+     * illustration mirrors live (wheel moves right when right-hand drive is on).
      */
-    private fun bindVehicleStep() {
-        val input = findViewById<TextInputEditText>(R.id.onb_vehicle_input)
-        val screen = findViewById<TextView>(R.id.onb_vehicle_screen_name)
-        val chips = findViewById<ChipGroup>(R.id.onb_vehicle_chips)
-
-        // Steering wheel side: reuse the existing right-hand-drive setting and mirror the
-        // dashboard illustration live (wheel moves to the right when right-hand drive is on).
+    private fun bindRightHandDriveStep() {
         val dashboard = findViewById<ImageView>(R.id.onb_vehicle_dashboard)
         val rhdSwitch = findViewById<SwitchMaterial>(R.id.onb_vehicle_rhd_switch)
         fun applyWheelSide(rhd: Boolean) { dashboard.scaleX = if (rhd) -1f else 1f }
@@ -349,64 +366,6 @@ class OnboardingActivity : BaseActivity() {
             settings.rightHandDrive = checked
             applyWheelSide(checked)
         }
-
-        val current = settings.vehicleDisplayName.trim()
-        // Build the brand list with the current value first ("option 1"), then the presets.
-        val brands = resources.getStringArray(R.array.vehicle_brands).toMutableList()
-        if (current.isNotEmpty()) {
-            brands.removeAll { it.equals(current, ignoreCase = true) }
-            brands.add(0, current)
-        }
-        chips.removeAllViews()
-        brands.forEach { brand ->
-            val chip = layoutInflater.inflate(R.layout.item_vehicle_chip, chips, false) as Chip
-            chip.text = brand
-            chip.id = ViewCompat.generateViewId()
-            chips.addView(chip)
-        }
-
-        isBinding = true
-        input.setText(current)
-        screen.text = current
-        for (i in 0 until chips.childCount) {
-            val chip = chips.getChildAt(i) as Chip
-            if (chip.text.toString().equals(current, ignoreCase = true)) {
-                chip.isChecked = true
-                break
-            }
-        }
-        isBinding = false
-
-        chips.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (isBinding) return@setOnCheckedStateChangeListener
-            val id = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
-            val chip = group.findViewById<Chip>(id) ?: return@setOnCheckedStateChangeListener
-            isBinding = true
-            input.setText(chip.text)
-            input.setSelection(input.text?.length ?: 0)
-            screen.text = chip.text
-            isBinding = false
-        }
-
-        input.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                val text = s?.toString().orEmpty()
-                screen.text = text
-                if (isBinding) return
-                // Clear a chip selection that no longer matches the typed text.
-                val checkedId = chips.checkedChipId
-                if (checkedId != View.NO_ID) {
-                    val chip = chips.findViewById<Chip>(checkedId)
-                    if (chip != null && !chip.text.toString().equals(text.trim(), ignoreCase = true)) {
-                        isBinding = true
-                        chips.clearCheck()
-                        isBinding = false
-                    }
-                }
-            }
-        })
     }
 
     private fun render() {
@@ -461,21 +420,6 @@ class OnboardingActivity : BaseActivity() {
         // Apply the display recommendation + chosen DPI on Next, so the user does not
         // have to press "Apply recommended settings" for it to take effect.
         if (step == STEP_DISPLAY || step == STEP_DPI) applyDisplaySettings()
-        // [BUG_FIX] The chosen name always becomes the display name, but only a real car brand
-        // may become the reported manufacturer. Reporting make "Google" alongside model
-        // "Desktop Head Unit" is what makes Android Auto list apps installed from outside the
-        // Play Store; sending our own app name as a manufacturer breaks that for no benefit,
-        // since the manufacturer is only read for the brand logo on Android Auto's exit button.
-        if (step == STEP_VEHICLE) {
-            val brand = findViewById<TextInputEditText>(R.id.onb_vehicle_input)
-                .text?.toString()?.trim().orEmpty()
-            if (brand.isNotEmpty()) {
-                settings.vehicleDisplayName = brand
-                val make = if (brand.lowercase() in NOT_A_MANUFACTURER) DHU_MAKE else brand
-                settings.vehicleMake = make
-                settings.headUnitMake = make
-            }
-        }
         if (step == STEP_COUNT - 1) finishOnboarding() else goForward()
     }
 
@@ -715,21 +659,13 @@ class OnboardingActivity : BaseActivity() {
     // --- Ready ---
 
     private fun summaryText(): String {
-        val conn = connectionModesLabel()
-        val res = getString(
-            R.string.resolution_recommended_format,
-            Settings.Resolution.fromId(settings.resolutionId)?.resName ?: getString(R.string.auto)
-        )
-        val base = getString(R.string.onb_ready_summary, conn, res, settings.videoCodec)
+        // 摘要只报连接方式与权限：旧 AA 分辨率/编码与车辆名假设置已删，不再展示。
+        val base = getString(R.string.onb_ready_summary, connectionModesLabel())
         val perms = getString(
             R.string.onb_summary_permissions_format,
             AppPermissions.grantedCount(this), AppPermissions.visible().size
         )
-        val vehicle = settings.vehicleDisplayName.trim()
-        val head = if (vehicle.isNotEmpty())
-            getString(R.string.onb_summary_vehicle_format, vehicle) + "\n" + base
-        else base
-        return head + "\n" + perms
+        return base + "\n" + perms
     }
 
     private fun resolveAttrColor(attr: Int): Int {
@@ -752,14 +688,9 @@ class OnboardingActivity : BaseActivity() {
         private const val STEP_DPI = 4
         private const val STEP_AUTOMATION = 6
         private const val STEP_GPS = 7
-        private const val STEP_VEHICLE = 8
+        private const val STEP_RIGHT_HAND_DRIVE = 8
         private const val STEP_PERMISSIONS = 9
         private const val STEP_READY = 10
 
-        // The manufacturer half of the Desktop Head Unit identity we report by default.
-        private const val DHU_MAKE = "Google"
-        // Names the car step offers that are not car brands: the head unit make itself and
-        // the app's own name. Lowercase, compared against a lowercased input.
-        private val NOT_A_MANUFACTURER = setOf("google", "open headunit")
     }
 }

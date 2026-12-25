@@ -47,8 +47,16 @@ class AudioPreferences(context: Context) {
      * 声音比画面早时往上调；只认 [DELAY_CHOICES] 里的值，别的按 0。
      */
     var delayMillis: Int
-        get() = prefs.getInt(KEY_DELAY, 0).takeIf { it in DELAY_CHOICES } ?: 0
-        set(value) = prefs.edit { putInt(KEY_DELAY, if (value in DELAY_CHOICES) value else 0) }
+        get() = SettingsValues.normalizeDelayMillis(prefs.getInt(KEY_DELAY, 0), DELAY_CHOICES)
+        set(value) = prefs.edit { putInt(KEY_DELAY, SettingsValues.normalizeDelayMillis(value, DELAY_CHOICES)) }
+
+    /**
+     * 本地压低媒体的档位（语音助手单独分流 / 老系统别的应用短暂出声时媒体剩多少），见 [DuckingLevel]。
+     * 默认标准档剩 65%（与 CarPlay 对齐）；下一次连接生效（AudioOutput 建时读定）。
+     */
+    var duckingLevel: DuckingLevel
+        get() = DuckingLevel.parse(prefs.getString(KEY_DUCKING_LEVEL, null))
+        set(value) = prefs.edit { putString(KEY_DUCKING_LEVEL, value.storageValue) }
 
     /** 调试：安卓 8.0 起向系统要低延迟的输出路径。默认开；关掉用来对比延迟。 */
     var lowLatency: Boolean
@@ -150,6 +158,7 @@ class AudioPreferences(context: Context) {
         private const val MAX_UDP_PHONES = 32
         private const val KEY_MULTI_BUS = "debug_multi_bus"
         private const val KEY_DELAY = "delay_millis"
+        private const val KEY_DUCKING_LEVEL = "ducking_level"
         private const val KEY_LOW_LATENCY = "debug_low_latency"
         private const val KEY_MEDIA_STREAM = "media_stream"
         private const val KEY_NAVIGATION_STREAM = "navigation_stream"

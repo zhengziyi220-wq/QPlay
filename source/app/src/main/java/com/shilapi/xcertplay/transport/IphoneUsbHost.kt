@@ -15,6 +15,7 @@ import android.hardware.usb.UsbManager
 import android.hardware.usb.UsbRequest
 import android.os.Build
 import android.util.Log
+import com.shilapi.xcertplay.network.PrivilegedPaths
 import java.io.Closeable
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -101,6 +102,10 @@ class IphoneUsbHost(
     fun requestPermission(device: UsbDevice): PermissionRequest {
         requireConfiguredDevice(device)
         if (usbManager.hasPermission(device)) return PermissionRequest.AlreadyGranted(device)
+        // 特权自授权（MANAGE_USB，priv-app 才生效）；失败静默走正常弹窗。
+        if (PrivilegedPaths.tryGrantUsbPermission(appContext, usbManager, device)) {
+            return PermissionRequest.AlreadyGranted(device)
+        }
 
         usbManager.requestPermission(device, permissionPendingIntent())
         return PermissionRequest.Requested(device)

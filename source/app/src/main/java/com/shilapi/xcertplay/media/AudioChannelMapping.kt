@@ -31,6 +31,11 @@ internal data class AudioChannelSelection(
 internal object AudioChannelMapper {
     const val STREAM_TYPE_MAIN_HIGH_AUDIO = 102
 
+    /** AAOS 总线映射开关 → 映射模式。关 = 手机兼容（现状默认）。 */
+    fun modeFor(automotiveBusMappingEnabled: Boolean): AudioChannelMappingMode =
+        if (automotiveBusMappingEnabled) AudioChannelMappingMode.AUTOMOTIVE_BUS
+        else AudioChannelMappingMode.MOBILE_COMPATIBLE
+
     fun map(
         audioType: String,
         payloadType: Int,

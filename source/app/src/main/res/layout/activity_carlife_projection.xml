@@ -23,6 +23,7 @@
         android:id="@+id/carlife_loading"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@drawable/bg_scenic"
         android:gravity="center"
         android:orientation="vertical"
         android:visibility="visible">
@@ -37,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/carlife_connecting"
-            android:textColor="@android:color/white"
+            android:textColor="@color/da_text"
             android:textSize="20sp" />
 
         <!-- 明细状态：把「卡在哪一步」写出来（扫描 USB / 申请权限 / 切 AOA / 握手）。
@@ -50,7 +51,7 @@
             android:gravity="center"
             android:paddingStart="40dp"
             android:paddingEnd="40dp"
-            android:textColor="#B3FFFFFF"
+            android:textColor="@color/da_muted"
             android:textSize="15sp"
             android:text="" />
     </LinearLayout>

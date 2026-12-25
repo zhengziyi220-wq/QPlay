@@ -133,10 +133,45 @@ class HiCarActivity : ComponentActivity() {
         wireless = (application as HiCarApp).wireless
 
         // 页面已经开着时插线：系统广播到这里的监听，交给有线控制器按 StartPolicy 判断是否开始。
+        // 真插上手机时无线等待先让位（yieldToWired(plugged=true)：扫码等待/在拨也让，
+        // 无线投屏中 yieldWaiting 自己挡住不抢）；只在有线模式下让位，无线模式插 U 盘不打扰。
         usbAttachReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return
-                android.util.Log.i("QPlay-HiCar", "USB 设备接入 → 通知有线控制器")
+                val ctx = context ?: return
+                val device = if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, android.hardware.usb.UsbDevice::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra<android.hardware.usb.UsbDevice>(UsbManager.EXTRA_DEVICE)
+                }
+                // 四条件判定（与首页插线跳页同一纯函数）：U 盘/外设/忽略列表/
+                // 无线 CONNECTING·投屏中都不起有线等待（旧实现任何设备都通知有线控制器）。
+                val decision = if (device == null) null else com.qplay.app.UsbArbitrationPolicy.decideAttach(
+                    protocol = com.qplay.app.CurrentProtocol.protocol(ctx),
+                    gearWired = mode == Mode.WIRED,
+                    kind = com.qplay.app.CurrentProtocol.kindOf(device),
+                    ignored = com.andrerinas.openheadunit.utils.Settings(ctx)
+                        .isUsbDeviceIgnored(device.vendorId, device.productId),
+                    wirelessProjecting = wireless.state.value.phase ==
+                        com.qplay.hicar.wireless.WirelessPhase.PROJECTING,
+                    wirelessActive = wireless.state.value.active,
+                    wirelessConnecting = wireless.state.value.phase ==
+                        com.qplay.hicar.wireless.WirelessPhase.CONNECTING,
+                    wirelessStopping = wireless.state.value.phase ==
+                        com.qplay.hicar.wireless.WirelessPhase.STOPPING,
+                )
+                android.util.Log.i(
+                    "QPlay-HiCar",
+                    "USB 设备接入 → ${decision?.action}（${decision?.reason ?: "广播未携带设备信息"}）",
+                )
+                if (decision?.pendingWiredAfterWireless == true) {
+                    // 无线 CONNECTING 中插线被挡：记待办，无线结束自动续有线。
+                    wired.notePendingWiredAfterWireless()
+                    return
+                }
+                if (decision?.action != com.qplay.app.UsbArbitrationPolicy.AttachAction.OPEN_HICAR) return
+                if (decision.yieldWirelessToWired) wireless.yieldToWired(plugged = true)
                 wired.onUsbAttached()
             }
         }
@@ -419,9 +454,22 @@ class HiCarActivity : ComponentActivity() {
                 val prefs = WirelessPreferences(this@HiCarActivity)
                 prefs.carHotspotFiveGhz = !prefs.carHotspotFiveGhz
                 refreshBandButton()
+                val band = if (prefs.carHotspotFiveGhz) "5G" else "2.4G"
                 if (wireless.state.value.active) {
-                    wireless.stop()
-                    startWireless()
+                    // 真重连：收尾完按新频段重新 begin（旧 stop()+startWireless()
+                    // 的 start 会被未清的 attempt 挡掉，点了等于没生效）。
+                    wireless.restartAfterSettingsChange("上报频段切到 $band")
+                    Toast.makeText(
+                        this@HiCarActivity,
+                        "上报频段已切到 $band，正在按新频段重连",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    Toast.makeText(
+                        this@HiCarActivity,
+                        "上报频段已切到 $band，下次连接生效",
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
             }
         }
@@ -550,15 +598,24 @@ class HiCarActivity : ComponentActivity() {
 
     private fun switchMode(target: Mode) {
         if (target == mode && target == Mode.WIRED) {
-            // 首次进入：只刷新按钮状态。
+            // 首次进入：只刷新按钮状态。档位回写照做（插线跳进来时 pref 可能还是无线档）。
+            if (!projectOnly) WirelessPreferences(this).hicarWired = true
             updateModeButtons()
             return
         }
         if (target == mode) return
+        com.qplay.app.ProtocolEpoch.bump()
         // 切换前停掉另一种，避免两条链路同时占着解码器/音频。
         if (mode == Mode.WIRED && wired.state.value.active) wired.stop()
-        if (mode == Mode.WIRELESS && wireless.state.value.active) wireless.stop()
+        if (mode == Mode.WIRELESS) wireless.stop()
         mode = target
+        // 页内切换回写档位：首页 HiCar 面板与插线判定读的是 hicarWired，
+        // 不回写的话页里切了有线、回首页还显示无线档，插线也不跳页。
+        // 纯投屏页（projectOnly）是跟随活跃链路选的模式，不代表用户选择，不回写。
+        if (!projectOnly) {
+            WirelessPreferences(this).hicarWired = target == Mode.WIRED
+            wireless.onGearChanged()
+        }
         lastQr = null
         qrImage.visibility = View.GONE
         projection.visibility = View.GONE
@@ -819,7 +876,8 @@ class HiCarActivity : ComponentActivity() {
         val show = mode == Mode.WIRELESS && WirelessPreferences(this).carHotspot
         bandButton.visibility = if (show) View.VISIBLE else View.GONE
         val band = if (WirelessPreferences(this).carHotspotFiveGhz) "5G" else "2.4G"
-        bandButton.text = "车机热点频段：$band（点此切换）"
+        // 只决定报给手机的推测频率，不改变车机热点的实际频段（那要在车机系统设置里改）。
+        bandButton.text = "上报频段：$band（须与车机热点实际频段一致，点此切换）"
     }
 
     private fun wirelessHint(): String = if (WirelessPreferences(this).carHotspot) {
@@ -851,8 +909,8 @@ class HiCarActivity : ComponentActivity() {
         refreshBandButton()
         updateHotspotConfigVisibility()
         if (wireless.state.value.active) {
-            wireless.stop()
-            startWireless()
+            // 同频段按钮：收尾完按新方式重连，stop()+start() 会被未清 attempt 挡掉。
+            wireless.restartAfterSettingsChange("车机热点方式切换")
         }
     }
 
@@ -880,8 +938,8 @@ class HiCarActivity : ComponentActivity() {
                 AppSettings(this).manualBluetoothAddress = normalized
                 updateAddressButton()
                 if (wireless.state.value.active) {
-                    wireless.stop()
-                    startWireless()
+                    // 同频段按钮：收尾完按新地址重连。
+                    wireless.restartAfterSettingsChange("车机蓝牙地址修改")
                 }
             }
             .setNegativeButton("取消", null)
@@ -1017,7 +1075,7 @@ class HiCarActivity : ComponentActivity() {
         WirelessNotice.HotspotUnsupported -> "这台车机是安卓 8.0 以下，用不了无线连接"
         is WirelessNotice.PermissionsDenied -> "缺少权限：${notice.missing.joinToString("、")}"
         WirelessNotice.WiredActive -> "有线连接正在进行，先停止有线再用无线"
-        WirelessNotice.WiredOnly -> "设置里开着「只用数据线连接」，无线已关闭"
+        WirelessNotice.WiredOnly -> "当前是 USB 有线档，无线已关闭（切到无线档再连）"
         is WirelessNotice.TrustStoreCorrupt -> "配对记录损坏：${notice.reason}"
         is WirelessNotice.TrustStoreUnavailable -> "配对记录不可用：${notice.reason}"
         is WirelessNotice.StartFailed -> "启动失败：${notice.reason}"

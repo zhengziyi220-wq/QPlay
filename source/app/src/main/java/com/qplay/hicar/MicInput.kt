@@ -10,7 +10,6 @@ import io.github.gcbond.openhc.core.dmsdp.audio.MicParameters
 import io.github.gcbond.openhc.core.dmsdp.audio.MicStreamListener
 import io.github.gcbond.openhc.platform.log.Log
 import io.github.gcbond.openhc.platform.media.MicAacEncoder
-import io.github.gcbond.openhc.platform.media.MicCapture
 import java.io.Closeable
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -25,7 +24,8 @@ internal object MicPermission {
 }
 
 /**
- * 一次连接的车机麦克风入口：接会话的麦克风回调（在协议线程上），手机连上麦克风数据端口时开 [MicCapture]，
+ * 一次连接的车机麦克风入口：接会话的麦克风回调（在协议线程上），手机连上麦克风数据端口时开 [HiCarMicCapture]
+ * （内置麦优先 + 静默轮换，见该类说明），
  * 按这次协商的格式交声音（PCM 直接交，AAC 先经 [MicAacEncoder] 编码），会话结束或手机拆除时停。日志标签 `OpenHC-Mic`。
  *
  * 开、关采集在自己的单线程上做（开 AudioRecord 要几十毫秒，不能卡协议线程）；采到的每块声音复制一份，经 [attach]
@@ -43,7 +43,7 @@ internal class MicInput(context: Context, private val attemptId: Int) : MicStrea
     private var closed = false
 
     // 以下只在 worker 线程上访问。
-    private var capture: MicCapture? = null
+    private var capture: HiCarMicCapture? = null
     private var encoder: MicAacEncoder? = null
     private var current: MicParameters? = null
 
@@ -97,13 +97,13 @@ internal class MicInput(context: Context, private val attemptId: Int) : MicStrea
             return
         }
         val format = try {
-            MicCapture.Format(parameters.sampleRate, parameters.channels)
+            HiCarMicCapture.Format(parameters.sampleRate, parameters.channels)
         } catch (e: IllegalArgumentException) {
             Log.w(TAG, "[$attemptId] 手机要的麦克风格式开不了：${e.message}")
             return
         }
-        val sink: MicCapture.Sink = when (parameters.codec) {
-            MicCodec.PCM -> MicCapture.Sink { data, length -> send(data.copyOf(length)) }
+        val sink: HiCarMicCapture.Sink = when (parameters.codec) {
+            MicCodec.PCM -> HiCarMicCapture.Sink { data, length -> send(data.copyOf(length)) }
             MicCodec.AAC -> {
                 val created = try {
                     MicAacEncoder(parameters.sampleRate, parameters.channels) { frame -> send(frame) }
@@ -113,10 +113,10 @@ internal class MicInput(context: Context, private val attemptId: Int) : MicStrea
                 }
                 encoder = created
                 Log.i(TAG, "[$attemptId] 手机要 AAC，建编码器：$created")
-                MicCapture.Sink { data, length -> created.encode(data, length) }
+                HiCarMicCapture.Sink { data, length -> created.encode(data, length) }
             }
         }
-        val created = MicCapture(format, sink) { event -> Log.i(TAG, "[$attemptId] $event") }
+        val created = HiCarMicCapture(app, format, sink) { event -> Log.i(TAG, "[$attemptId] $event") }
         if (!created.start()) {
             encoder?.close()
             encoder = null

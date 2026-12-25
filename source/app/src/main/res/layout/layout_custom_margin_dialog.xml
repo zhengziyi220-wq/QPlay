@@ -36,7 +36,12 @@
         app:layout_constraintStart_toEndOf="@+id/textViewTop"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@+id/editTextLeft"
-        tools:ignore="Autofill" />
+        tools:ignore="Autofill"
+                        android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp" />
 
     <!-- Left Margin -->
     <TextView
@@ -67,7 +72,12 @@
         app:layout_constraintStart_toEndOf="@+id/textViewLeft"
         app:layout_constraintTop_toBottomOf="@+id/editTextTop"
         app:layout_constraintBottom_toTopOf="@+id/editTextRight"
-        tools:ignore="Autofill" />
+        tools:ignore="Autofill"
+                        android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp" />
 
     <!-- Right Margin -->
     <TextView
@@ -99,7 +109,12 @@
         app:layout_constraintStart_toEndOf="@+id/textViewRight"
         app:layout_constraintTop_toBottomOf="@+id/editTextLeft"
         app:layout_constraintBottom_toTopOf="@+id/editTextBottom"
-        tools:ignore="Autofill" />
+        tools:ignore="Autofill"
+                        android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp" />
 
     <!-- Bottom Margin -->
     <TextView
@@ -129,6 +144,11 @@
         app:layout_constraintBaseline_toBaselineOf="@+id/textViewBottom"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/textViewBottom"
-        tools:ignore="Autofill" />
+        tools:ignore="Autofill"
+                        android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

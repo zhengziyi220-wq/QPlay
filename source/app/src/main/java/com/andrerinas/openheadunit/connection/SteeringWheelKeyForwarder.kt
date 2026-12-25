@@ -5,7 +5,9 @@ import android.content.Intent
 import android.media.session.PlaybackState
 import android.os.Build
 import android.view.KeyEvent
+import com.andrerinas.openheadunit.carplay.CarPlayRuntime
 import com.andrerinas.openheadunit.utils.AppLog
+import com.qplay.diagnostics.ModuleCPreferences
 import com.andrerinas.openheadunit.utils.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,9 @@ import kotlinx.coroutines.launch
  *   声明 `STATE_PLAYING` 的 MediaSession——这让它成为"最近活跃会话"，系统自然把
  *   方向盘媒体键发给它；会话断开或开关关闭时立即释放，把按键还给车机收音机等
  *   正常应用。
+ * - CarPlay 在线且 CarLink 不在线时（模块 C，默认开）：媒体键转 CarPlay HID media
+ *   （[CarPlayRuntime.sendMediaKey]，现有 sendMedia 通道）。CarLink 在线时永远走
+ *   原通道不回归，路由判定见 [CarPlaySteeringKeyPolicy]。
  * - 收到按键后走 [CommManager.sendKey]（src="media-session"），与投屏页
  *   `dispatchKeyEvent`、CarKeyReceiver 广播共用同一条转发管道：重映射、蓝牙侧
  *   路由策略、[KeyDebouncePolicy] 去重全部照常生效——同一按键从多条路径到达时只
@@ -61,12 +66,22 @@ class SteeringWheelKeyForwarder(
     /** 当前持有的会话；null = 未接管。只在主线程访问。 */
     private var session: android.media.session.MediaSession? = null
 
+    /** 上一次已转发给 CarPlay 的按下键码；其抬起事件要一并吞掉，避免系统再处理一次。 */
+    private var carPlayDownForwardedKeyCode: Int? = null
+
     init {
         // 断连/重连自动跟随：state 每次变化都重算一次接管条件。
         scope.launch {
             bridge.state.collect { refresh() }
         }
+        // CarPlay 会话起停同样影响接管条件（模块 C）。
+        scope.launch {
+            CarPlayRuntime.state.collect { refresh() }
+        }
     }
+
+    private fun carPlaySteeringEnabled(): Boolean =
+        ModuleCPreferences(appContext).steeringCarPlayMediaEnabled
 
     /**
      * 按当前条件（ICCOA 会话在线 && 设置开关）创建或释放会话。幂等：
@@ -75,7 +90,12 @@ class SteeringWheelKeyForwarder(
      */
     fun refresh() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return  // framework MediaSession 需要 API 21
-        val wantSession = bridge.isSessionUp && settings.steeringWheelMediaKeys
+        val wantSession = CarPlaySteeringKeyPolicy.shouldTakeOver(
+            icocaSessionUp = bridge.isSessionUp,
+            carPlaySessionUp = CarPlayRuntime.isMediaSessionActive(),
+            steeringWheelMediaKeysEnabled = settings.steeringWheelMediaKeys,
+            carPlaySteeringEnabled = carPlaySteeringEnabled(),
+        )
         val current = session
         if (wantSession && current == null) {
             createSession()
@@ -105,6 +125,29 @@ class SteeringWheelKeyForwarder(
                         "SteeringWheel: MediaSession key code=${event.keyCode} " +
                                 "action=${if (isDown) "DOWN" else "UP"} src=media-session"
                     )
+                    // 模块 C：CarLink 不在线、CarPlay 在线时转 HID media；
+                    // CarLink 在线永远走下面原通道，行为不回归。
+                    val route = CarPlaySteeringKeyPolicy.route(
+                        icocaSessionUp = bridge.isSessionUp,
+                        carPlaySessionUp = CarPlayRuntime.isMediaSessionActive(),
+                        carPlaySteeringEnabled = carPlaySteeringEnabled(),
+                    )
+                    if (route == CarPlaySteeringKeyPolicy.Route.CARPLAY) {
+                        val command = CarPlaySteeringKeyPolicy.mediaCommandFor(event.keyCode)
+                            ?: return super.onMediaButtonEvent(mediaButtonIntent)
+                        if (!isDown) {
+                            // sendMedia 已含按下+抬起；配对的抬起吞掉，未配对的交回系统。
+                            val paired = carPlayDownForwardedKeyCode == event.keyCode
+                            if (paired) carPlayDownForwardedKeyCode = null
+                            return paired || super.onMediaButtonEvent(mediaButtonIntent)
+                        }
+                        val sent = CarPlayRuntime.sendMediaKey(command)
+                        AppLog.i(
+                            "SteeringWheel: CarPlay HID media command=$command sent=$sent"
+                        )
+                        if (sent) carPlayDownForwardedKeyCode = event.keyCode
+                        return sent || super.onMediaButtonEvent(mediaButtonIntent)
+                    }
                     val forwarded = commManager.sendKey(event.keyCode, isDown, event.downTime, "media-session")
                     // 已交给手机就吃掉事件；转发失败（未连接等）时交回系统默认处理。
                     return forwarded || super.onMediaButtonEvent(mediaButtonIntent)

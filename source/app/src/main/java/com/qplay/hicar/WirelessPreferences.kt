@@ -26,16 +26,17 @@ class WirelessPreferences(context: Context) {
     }
 
     /**
-     * 只用数据线连接（默认关）：开着时完全不做无线——不发 BLE 广播、不等手机回连、不理会手机蓝牙连上，
-     * 「开始无线连接」也开始不了。只影响无线，有线照常。
+     * 旧「只用数据线连接」（无 UI、恒默认，已废弃）：自动拨号/无线开始改按
+     * 协议+档位推导（UsbArbitrationPolicy.hiCarAutoDialAllowed），不再读它。
+     * 保留键只为兼容旧存档，勿新用。
      */
     var wiredOnly: Boolean
         get() = prefs.getBoolean(KEY_WIRED_ONLY, false)
         set(value) = prefs.edit { putBoolean(KEY_WIRED_ONLY, value) }
 
     /**
-     * 自动连接手机（默认开；存储的键沿用旧名「蓝牙连上自动连接」）：手机和车机的经典蓝牙一连上（打电话、听歌用的那种连接），
-     * 或者打开本应用时（含开机自动打开），车机主动去拨用无线连成功过的手机（[knownPhones]）。本应用没在运行时由系统拉起来。
+     * 旧「自动连接手机」（无 UI、恒默认，已废弃）：同上改按协议+档位推导
+     * （HiCar 无线档才自动拨），不再读它。保留键只为兼容旧存档，勿新用。
      */
     var connectOnBluetooth: Boolean
         get() = prefs.getBoolean(KEY_CONNECT_ON_BLUETOOTH, true)
@@ -84,7 +85,13 @@ class WirelessPreferences(context: Context) {
         get() = prefs.getString(KEY_CAR_HOTSPOT_PASSWORD, null).orEmpty()
         set(value) = prefs.edit { putString(KEY_CAR_HOTSPOT_PASSWORD, value) }
 
-    /** 车机自带热点开在 5 GHz（默认）还是 2.4 GHz：报给手机的频率按它推测。 */
+    /**
+     * 车机自带热点实际开在哪个频段（默认 2.4 GHz）：只决定报给手机的推测频率
+     * （5 GHz 报 149 信道、2.4 GHz 报 6 信道，见 platform 的 estimateFrequency），
+     * **不会改变车机热点的实际频段**——热点频段要在车机系统设置里改，这里要选得和它一致，
+     * 选错手机可能找不到热点。只在「车机自带热点」方式且名称/密码填好时起作用；
+     * WLAN 直连（P2P）方式下这个值不参与建网。下次连接生效。
+     */
     var carHotspotFiveGhz: Boolean
         get() = prefs.getBoolean(KEY_CAR_HOTSPOT_5G, false)
         set(value) = prefs.edit { putBoolean(KEY_CAR_HOTSPOT_5G, value) }

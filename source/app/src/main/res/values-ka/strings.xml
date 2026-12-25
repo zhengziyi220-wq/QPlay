@@ -75,8 +75,6 @@
     <string name="gps_for_navigation_description">GPS-ის გამოყენება ნავიგაციისთვის</string>
     <string name="enabled">ჩართულია</string>
     <string name="disabled">გამორთულია</string>
-    <string name="resolution">გაფართოება</string>
-    <string name="change_resolution">გაფართოების შეცვლა</string>
     <string name="change_dpi">DPI-ს შეცვლა</string>
     <string name="change_view_mode">ხედვის რეჟიმის შეცვლა</string>
     <string name="view_mode">ხედვის რეჟიმი</string>
@@ -183,8 +181,6 @@
     <string name="auto_start_settings">ავტო-გაშვების პარამეტრები</string>
     <string name="auto_start_settings_description">კონფიგურაცია, თუ როდის ჩაირთოს აპლიკაცია ავტომატურად</string>
     <string name="auto_start_oem_warning">ამ მოწყობილობაზე შესაძლოა საჭირო გახდეს ავტო-გაშვების ნებართვის ჩართვა და ამ აპისთვის ელემენტის ოპტიმიზაციის ან ფონური შეზღუდვების მოხსნა.\n\nსწრაფი ჩატვირთვის (Quick Boot) მქონე მონიტორებზე ავტო-გაშვება შეიძლება საიმედოდ არ იმუშაოს. მოძებნეთ \"DuraSpeed\" სისტემურ პარამეტრებში და ჩართეთ ეს აპი იქ. ზოგიერთ მონიტორზე DuraSpeed დამალულია და მის საპოვნელად შესაძლოა დაგჭირდეთ აპლიკაცია \"Hidden Settings\". თუ DuraSpeed არ გაქვთ, სცადეთ Quick Boot-ის გამორთვა.</string>
-    <string name="auto_start_on_boot_label">გაშვება ჩატვირთვისას (Boot)</string>
-    <string name="auto_start_on_boot_description">აპლიკაციის ავტომატური გახსნა მოწყობილობის ჩართვისას. საჭიროებს \'სხვა აპებზე ჩვენების\' (Display over other apps) ნებართვას Android 10+ ვერსიებზე</string>
     <string name="auto_start_screen_on_label">გაშვება ეკრანის ჩართვისას</string>
     <string name="auto_start_screen_on_description">აპლიკაციის გახსნა ეკრანის ყოველ ჩართვაზე. იდეალურია იმ მონიტორებისთვის, რომლებიც არასდროს ითიშება სრულად ან იყენებენ სწრაფი ჩატვირთვის რეჟიმებს, სადაც ავტო-გაშვების სხვა ვარიანტები არ მუშაობს. არ არის რეკომენდებული ტელეფონებისა და ტაბლეტებისთვის.</string>
     <string name="select_bt_device">აირჩიეთ Bluetooth მოწყობილობა</string>
@@ -202,7 +198,6 @@
     <string name="overlay_permission_description">იმისათვის, რომ Open Headunit ავტომატურად გაიხსნას Bluetooth-ის დაკავშირებისას, გთხოვთ, შემდეგ ეკრანზე ჩართოთ ნებართვა \"ჩვენება სხვა აპების ზემოთ\" (Display over other apps).</string>
     <string name="open_settings">პარამეტრები</string>
     <string name="right_hand_drive">მარჯვენასაჭიანი მართვა</string>
-    <string name="right_hand_drive_description">ინტერფეისის მორგება მარჯვენა საჭის მქონე ავტომობილებისთვის</string>
     <string name="wireless_connection_settings">უსადენო კავშირი</string>
     <string name="category_graphic">გრაფიკა</string>
     <string name="custom_insets">საკუთარი ჩანართები (Insets / Margins)</string>
@@ -216,8 +211,6 @@
     <string name="enable_rotary_description">ფიზიკური სატრიალებელი ღილაკების და მართვის ბორბლების მხარდაჭერის გააქტიურება. გამორთეთ ეს ფუნქცია, თუ სენსორული ეკრანი გამართულად არ მუშაობს.</string>
 
     <string name="category_video">ვიდეო</string>
-    <string name="force_software_decoding">პროგრამული დეკოდირების იძულება</string>
-    <string name="force_software_decoding_description">შეიძლება გამოასწოროს პრობლემები ზოგიერთ მოწყობილობაზე, თუმცა ნაკლებად წარმადია</string>
     <string name="wireless_mode">უსადენო რეჟიმი</string>
     <string name="wireless_mode_description">აირჩიეთ, როგორ დაუკავშირდეს აპი უსადენოდ (მექანიკური სია, ტელეფონის ავტო-ძებნა ან Wireless Launcher რეჟიმი)</string>
     <string-array name="wireless_connection_modes">
@@ -239,8 +232,6 @@
     <string name="move_up">ზემოთ გადაადგილება</string>
     <string name="move_down">ქვემოთ გადაადგილება</string>
     <string name="auto_connecting_single_usb">მიმდინარეობს ავტო-კავშირი USB მოწყობილობასთან…</string>
-    <string name="video_codec">ვიდეო კოდეკი</string>
-    <string name="fps_limit">FPS ლიმიტი</string>
     <string name="save">შენახვა</string>
     <string name="save_and_restart">შენახვა (საჭიროებს ხელახალ კავშირს)</string>
     <string name="add_new">ახლის დამატება</string>
@@ -458,31 +449,9 @@
     <string name="bt_not_enabled">Bluetooth გამორთულია</string>
     <string name="bt_permission_denied">Bluetooth ნებართვა უარყოფილია. მოწყობილობების ძებნა შეუძლებელია.</string>
 
-    <string name="vehicle_info_settings">ავტომობილის ინფორმაცია</string>
-    <string name="vehicle_info_settings_description">მოახდინეთ თქვენი ავტომობილის იდენტიფიკაციის მორგება ტელეფონისთვის</string>
     <string name="ui_scale">ინტერფეისის მასშტაბი</string>
     <string name="ui_scale_home">მთავარი ეკრანი</string>
     <string name="ui_scale_settings">პარამეტრების ეკრანი</string>
-    <string name="category_vehicle">ავტომობილი</string>
-    <string name="category_head_unit">მონიტორი (Head Unit)</string>
-    <string name="vehicle_display_name_label">სასურველი სახელი</string>
-    <string name="vehicle_display_name_description">სახელი, რომელიც გამოჩნდება თქვენს ტელეფონში ამ ავტომობილისთვის</string>
-    <string name="vehicle_make_label">მარკა</string>
-    <string name="vehicle_make_description">ავტომობილის მწარმოებელი (მაგ. Honda, Toyota, Volkswagen)</string>
-    <string name="vehicle_model_label">მოდელი</string>
-    <string name="vehicle_model_description">ავტომობილის მოდელი (მაგ. Civic, Corolla, ID.4)</string>
-    <string name="vehicle_year_label">წელი</string>
-    <string name="vehicle_year_description">ავტომობილის გამოშვების წელი</string>
-    <string name="vehicle_id_label">ავტომობილის ID</string>
-    <string name="vehicle_id_description">მხოლოდ შიდა იდენტიფიკატორი. ამის შეცვლა აიძულებს ტელეფონს ჩათვალოს ეს სხვა ავტომობილად, რაც ჩამოყრის თქვენს Android Auto-ს პარამეტრებს ამ მანქანისთვის.</string>
-    <string name="head_unit_make_label">მონიტორის მარკა</string>
-    <string name="head_unit_make_description">მონიტორის მწარმოებელი</string>
-    <string name="head_unit_make_hint">თქვენი ტელეფონი ამ სახელს აჩვენებს Android Auto-ს პარამეტრებში.</string>
-    <string name="head_unit_model_label">მონიტორის მოდელი</string>
-    <string name="head_unit_model_description">მონიტორის მოდელი</string>
-    <string name="vehicle_year_error_invalid">შეიყვანეთ ვალიდური წელი</string>
-    <string name="vehicle_year_error_max">წელი არ შეიძლება იყოს %1$d-ზე გვიანდელი</string>
-    <string name="vehicle_info_restart_note">ეს მონაცემები ეგზავნება Android Auto-ს ყოველი დაკავშირებისას.</string>
 
 
     <string name="supported_nativeaa">გაუმჯობესებული უსადენო მხარდაჭერა</string>
@@ -621,7 +590,6 @@
     <string name="onb_night_light_sensor_available">აღმოჩენილია სინათლის სენსორი, ამიტომ ავტომატურ რეჟიმს შეუძლია გარემო განათებას მიჰყვეს.</string>
     <string name="onb_night_no_light_sensor">სინათლის სენსორი ვერ მოიძებნა, ამიტომ ავტომატური რეჟიმი მიჰყვება მზის ამოსვლასა და ჩასვლას.</string>
     <string name="onb_ready_title">ყველაფერი მზადაა</string>
-    <string name="onb_ready_summary">კავშირი: %1$s\nგაფართოება: %2$s\nკოდეკი: %3$s\n\nყველაფრის ზუსტად მორგება პარამეტრებში შეგიძლიათ.</string>
     <string name="onb_language_help">აირჩიეთ აპლიკაციის ენა.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">ტელეფონი USB-ით არის დაკავშირებული: პირდაპირი კაბელით ან USB უსადენო ადაპტერით.</string>
@@ -648,22 +616,9 @@
     <string name="connection_kind_all">ყველა</string>
     <string name="onb_connection_all_detail">აჩვენებს როგორც USB, ისე WiFi პარამეტრებს.</string>
     <string name="onb_connection_warning">კავშირის ტიპის არჩევა მალავს შეუსაბამო პარამეტრებს როგორც ძირითად, ისე გაფართოებულ ჩანართში. ისევ სანახავად, მოგვიანებით აირჩიეთ სხვა რეჟიმი კავშირის პარამეტრებში.</string>
-    <string name="resolution_recommended_format">%1$s (რეკომენდებული)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · მაღალი გამტარუნარიანობა</string>
-    <string name="resolution_too_high_title">გარჩევადობა ეკრანზე მაღალია</string>
-    <string name="resolution_too_high_message">ეს თქვენს პანელზე მხარდაჭერილ მაჩვენებელზე მაღალია. გამოსახულება შეზღუდულია იმით, რისი ჩვენებაც თქვენს პანელს შეუძლია (%1$s), ამიტომ უფრო მაღალი გარჩევადობა მხოლოდ მეტ გამტარუნარიანობას ხარჯავს ხარისხის გაუმჯობესების გარეშე.</string>
-    <string name="resolution_high_bandwidth_title">საჭიროა მეტი გამტარუნარიანობა</string>
-    <string name="resolution_high_bandwidth_message">ეს გარჩევადობა გაცილებით მეტ გამტარუნარიანობას ხარჯავს და საჭიროებს მდგრад კავშირს: კარგ 5GHz WiFi-ს ან სტაბილურ USB-ს. თუ შეფერხებას შეამჩნევთ, აირჩიეთ დაბალი გარჩევადობა.</string>
-    <string name="resolution_use_anyway">მაინც გამოყენება</string>
-    <string name="resolution_use_recommended">რეკომენდებულის გამოყენება</string>
     <string name="dpi_automatic_desc_format">იყენებს მოწყობილობის სიმკვრივეს (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">უზარმაზარი</string>
-    <string name="onb_vehicle_title">თქვენი მანქანა</string>
-    <string name="onb_vehicle_input_hint">მარკა ან სახელი</string>
-    <string name="onb_vehicle_help_aa">ეს სახელი იგზავნება Android Auto-ში. ის ჩანს ტელეფონის კავშირების ისტორიაში და Android Auto-ს მისალმების ეკრანზე.</string>
-    <string name="onb_vehicle_help_advanced">მანქანის დამატებითი დეტალები შეგიძლიათ დააკონფიგუროთ ჩანართში დამატებითი. ჩვენ არ ვიყენებთ ამ მონაცემებს; ისინი იგზავნება მხოლოდ Android Auto-ში, რადგან ის ამას მოითხოვს.</string>
-    <string name="onb_summary_vehicle_format">მანქანა: %1$s</string>
 
     <string name="support">პრობლემის შეტყობინება</string>
     <string name="support_description">GitHub-ზე ხარვეზების ძებნა ან შეტყობინება</string>
@@ -725,32 +680,6 @@
     <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
     <string name="perm_storage_title">Storage</string>
     <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -786,7 +715,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

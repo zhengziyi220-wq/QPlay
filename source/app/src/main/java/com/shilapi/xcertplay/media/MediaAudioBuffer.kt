@@ -1,19 +1,23 @@
 package com.shilapi.xcertplay.media
 
 /**
- * Jitter buffer for CarPlay music. Wireless CarPlay delivers audio over the same Wi-Fi link as
- * video; radio gaps of several hundred milliseconds are normal, so music needs a buffer that
- * outlasts them. Calls, Siri and navigation prompts keep the small low-latency buffer.
+ * Jitter buffer for CarPlay music. Default 100 ms aligns with the H5 head unit
+ * (user-adjustable 50–500 ms via CarPlayAudioPreferences.mediaBufferMs);
+ * wireless links with radio gaps can raise it. Calls, Siri and navigation
+ * prompts keep the small low-latency buffer regardless.
  */
 object MediaAudioBuffer {
-    const val DEFAULT_MILLIS = 300
-    val presets = listOf(DEFAULT_MILLIS, 500, 1000)
+    const val DEFAULT_MILLIS = CarPlayAudioSettings.DEFAULT_MEDIA_BUFFER_MS
+    const val MIN_MILLIS = CarPlayAudioSettings.MIN_MEDIA_BUFFER_MS
+    const val MAX_MILLIS = CarPlayAudioSettings.MAX_MEDIA_BUFFER_MS
+    val presets = listOf(50, DEFAULT_MILLIS, 200, 300, MAX_MILLIS)
 
     private const val HEADROOM_MILLIS = 200 // room above the start level so bursts after a gap fit
     private const val MIN_TRACK_BUFFER_BYTES = 16 * 1024
     private const val MIN_START_BUFFER_BYTES = 4 * 1024
 
-    fun sanitize(millis: Int): Int = millis.takeIf { it in presets } ?: DEFAULT_MILLIS
+    /** 钳制到 50–500ms（不再只认预设档，设置页可给任意值）。 */
+    fun sanitize(millis: Int): Int = CarPlayAudioSettings.clampMediaBufferMs(millis)
 
     data class Plan(val trackBufferBytes: Int, val startBytes: Int)
 

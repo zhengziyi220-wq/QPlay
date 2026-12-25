@@ -50,6 +50,13 @@ data class Iap2IdentificationConfig(
     val wireless: Iap2WirelessIdentification? = null,
     /** Advertises and enables iAP2 LocationInformation from the accessory to the phone. */
     val locationInformationEnabled: Boolean = false,
+    /**
+     * Advertises the VehicleStatus component (outside temperature only, the one field
+     * this build can actually report) and the 0xA100/0xA101/0xA102 message trio.
+     * Default off: changing the identification manifest can make the phone reject it,
+     * so it is opt-in per connection (module C setting, next connection takes effect).
+     */
+    val vehicleStatusEnabled: Boolean = false,
 ) {
     constructor(
         name: String,
@@ -158,15 +165,22 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
         /** Builds the smallest honest LIVI-compatible wired or wireless IdentificationInformation. */
         fun identificationInformation(config: Iap2IdentificationConfig): Iap2Frame {
             val wireless = config.wireless
-            val sentMessages = if (config.locationInformationEnabled) {
+            var sentMessages = if (config.locationInformationEnabled) {
                 MESSAGES_SENT_BY_ACCESSORY + LOCATION_INFORMATION
             } else {
                 MESSAGES_SENT_BY_ACCESSORY
             }
-            val receivedMessages = if (config.locationInformationEnabled) {
+            var receivedMessages = if (config.locationInformationEnabled) {
                 MESSAGES_RECEIVED_FROM_PHONE + START_LOCATION_INFORMATION + STOP_LOCATION_INFORMATION
             } else {
                 MESSAGES_RECEIVED_FROM_PHONE
+            }
+            if (config.vehicleStatusEnabled) {
+                sentMessages += VEHICLE_STATUS_UPDATE
+                receivedMessages += intArrayOf(
+                    START_VEHICLE_STATUS_UPDATES,
+                    STOP_VEHICLE_STATUS_UPDATES,
+                )
             }
             return Iap2Messages.build(Iap2Endpoints.IDENTIFICATION_INFORMATION) {
                 string(0, config.name)
@@ -225,6 +239,15 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
                         u16(3, 1)
                         void(4)
                         void(5)
+                    }
+                }
+                if (config.vehicleStatusEnabled) {
+                    // VehicleStatus component: declare only outside temperature (4),
+                    // the field this build can report; range/rangeWarning stay undeclared.
+                    group(21) {
+                        u16(0, 0)
+                        string(1, config.name)
+                        void(4)
                     }
                 }
                 if (config.locationInformationEnabled) {
@@ -292,6 +315,9 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
         private const val LOCATION_INFORMATION = 0xfffb
         private const val START_LOCATION_INFORMATION = 0xfffa
         private const val STOP_LOCATION_INFORMATION = 0xfffc
+        private const val START_VEHICLE_STATUS_UPDATES = 0xa100
+        private const val VEHICLE_STATUS_UPDATE = 0xa101
+        private const val STOP_VEHICLE_STATUS_UPDATES = 0xa102
         private val WIRELESS_PHONE_MESSAGES = intArrayOf(0x4e0d, 0x4e0e, 0x5702)
     }
 }

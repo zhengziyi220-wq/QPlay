@@ -3,6 +3,9 @@ package com.andrerinas.openheadunit.utils
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.qplay.diagnostics.LogDropCounters
+import com.qplay.diagnostics.LogRotationPolicy
+import com.qplay.diagnostics.ModuleCDiagnostics
 
 import java.io.BufferedWriter
 import java.io.Closeable
@@ -38,7 +41,10 @@ object AppLog {
          * log lines is always better than stalling the thread that produces them, and the count is
          * reported so a capture never silently under-reports.
          */
-        class File(val fileInit: IoFile) : Logger, Closeable {
+        class File(
+            val fileInit: IoFile,
+            private val limits: LogRotationPolicy.Limits = LogRotationPolicy.current,
+        ) : Logger, Closeable {
             @Volatile var file: IoFile = fileInit
             @Volatile private var writer: BufferedWriter = BufferedWriter(OutputStreamWriter(FileOutputStream(fileInit, true), Charsets.UTF_8))
             private val dateFormat = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
@@ -73,6 +79,7 @@ object AppLog {
                 while (!queue.offer(line)) {
                     if (queue.poll() == null) return
                     dropped.incrementAndGet()
+                    LogDropCounters.appLogFileDropped.incrementAndGet()
                 }
             }
 
@@ -95,7 +102,7 @@ object AppLog {
                             if (queue.isEmpty()) {
                                 writer.flush()
                                 // 单文件超上限就切新文件，防止一个会话写太大（0.7.10）。
-                                if (file.length() > LogFilesHelper.MAX_SINGLE_FILE_SIZE) rotateFile()
+                                if (file.length() > limits.maxSingleFileBytes) rotateFile()
                             }
                         } catch (e: IOException) {
                             Log.e(TAG, "Failed to write AppLog file ${file.absolutePath}", e)
@@ -121,8 +128,12 @@ object AppLog {
                 }
                 file = next
                 writer = BufferedWriter(OutputStreamWriter(FileOutputStream(next, true), Charsets.UTF_8))
-                // 会话中途也可能切出好几个 10MB 文件，这里顺手把总量超限的旧文件清掉。
-                LogFilesHelper.rotateLogs(dir)
+                // 会话中途也可能切出好几个文件，这里顺手把总量超限的旧文件清掉。
+                LogFilesHelper.rotateLogs(
+                    dir,
+                    maxFiles = limits.maxFiles,
+                    maxTotalSizeBytes = limits.maxTotalBytes,
+                )
             }
 
             /**
@@ -155,7 +166,11 @@ object AppLog {
     @Volatile private var currentLogSource: Settings.LogSource = Settings.LogSource.LOGCAT
 
     fun init(settings: Settings?, context: Context? = null) {
-        context?.let { DiagnosticJournal.init(it.applicationContext) }
+        context?.let {
+            DiagnosticJournal.init(it.applicationContext)
+            // 模块 C：装载日志轮转上限、抓帧器与诊断会话（幂等）。
+            ModuleCDiagnostics.init(it.applicationContext)
+        }
         // Cache the level rather than resolving it per call: every call site below, and every
         // LOG_VERBOSE/LOG_DEBUG guard, used to reach SharedPreferences.getInt() through
         // Settings.exporterLogLevel — a lock plus a map lookup for lines that are mostly discarded.
@@ -188,11 +203,16 @@ object AppLog {
         }
 
         val logDir = LogFilesHelper.resolveLogDirectory(appContext, settings) ?: appContext.filesDir
-        LogFilesHelper.rotateLogs(logDir)
+        val limits = LogRotationPolicy.current
+        LogFilesHelper.rotateLogs(
+            logDir,
+            maxFiles = limits.maxFiles,
+            maxTotalSizeBytes = limits.maxTotalBytes,
+        )
 
         val logFile = LogFilesHelper.createTimestampedLogFile(logDir)
         try {
-            appLogFileLogger = Logger.File(logFile)
+            appLogFileLogger = Logger.File(logFile, limits)
             LOGGER = appLogFileLogger!!
             lastAppLogFile = logFile
         } catch (e: IOException) {

@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/da_background">
+    android:background="@drawable/bg_scenic_scrim">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
@@ -47,7 +47,9 @@
             android:text="@string/device_info_copy"
             android:textAllCaps="false"
             android:textSize="15sp"
-            app:cornerRadius="16dp" />
+            android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/share_device_info"
@@ -59,7 +61,9 @@
             android:text="@string/device_info_share"
             android:textAllCaps="false"
             android:textSize="15sp"
-            app:cornerRadius="16dp" />
+            android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/refresh_device_info"
@@ -71,7 +75,9 @@
             android:text="@string/device_info_refresh"
             android:textAllCaps="false"
             android:textSize="15sp"
-            app:cornerRadius="16dp" />
+            android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/ble_self_test"
@@ -83,7 +89,9 @@
             android:text="@string/device_info_ble_self_test"
             android:textAllCaps="false"
             android:textSize="15sp"
-            app:cornerRadius="16dp" />
+            android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
     </LinearLayout>
 
     <ScrollView

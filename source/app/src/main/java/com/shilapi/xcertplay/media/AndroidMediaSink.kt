@@ -1,11 +1,11 @@
 package com.shilapi.xcertplay.media
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat as AndroidAudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.MediaCodec
-import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Build
 import android.util.Log
@@ -37,15 +37,44 @@ class AndroidMediaSink(
     private val videoWidth: Int = 1280,
     private val videoHeight: Int = 720,
     private val preferSoftwareHevcDecoder: Boolean = false,
-    private val advancedAudioChannelMapping: Boolean = false,
+    /**
+     * AAOS 总线映射：null（默认）= 读 CarPlayAudioPreferences.automotiveBusMappingEnabled
+     * （默认关，与旧写死 false 一致）；显式传值则以传值为准，忽略偏好。
+     * 构造时定版，下一次连接生效。
+     */
+    advancedAudioChannelMapping: Boolean? = null,
     onScreenStreamActiveChanged: ((Int, Boolean) -> Unit)? = null,
-    private val mediaBufferMillis: Int = MediaAudioBuffer.DEFAULT_MILLIS,
+    /**
+     * 主媒体缓冲毫秒：null（默认）= 每条新流建轨时读
+     * CarPlayAudioPreferences.mediaBufferMs（默认 100ms）；显式传值则以传值为准。
+     */
+    private val mediaBufferMillis: Int? = null,
     private val onAudioDiagnostic: (String) -> Unit = {},
     private val onClosed: () -> Unit = {},
     private val encodedVideo: EncodedVideoSink? = null,
     private val frameDecoderFactory: ((ByteArray) -> VideoFrameDecoder?)? = null,
     private val remoteAudio: RemoteAudioRoute? = null,
+    /**
+     * 音频焦点与 CarPlay 音频设置（ducking 档位、麦克风增益等）需要 Context。
+     * 为 null 时焦点申请跳过、设置取默认值，ducking 仍按默认档位工作。
+     */
+    context: Context? = null,
 ) : MediaSink, MediaOutputControl {
+    private val appContext = context?.applicationContext
+    private val audioPreferences = context?.let { CarPlayAudioPreferences(it) }
+    private val audioSettingsProvider: () -> CarPlayAudioSettings =
+        { audioPreferences?.snapshot() ?: CarPlayAudioSettings() }
+    /** 本次会话定版的 AAOS 总线映射开关（焦点申请与建轨共用，避免中途不一致）。 */
+    private val effectiveAdvancedAudioChannelMapping: Boolean =
+        advancedAudioChannelMapping
+            ?: audioPreferences?.automotiveBusMappingEnabled
+            ?: false
+    private val focusController = CarPlayAudioFocusController(
+        context = context,
+        channelMode = AudioChannelMapper.modeFor(effectiveAdvancedAudioChannelMapping),
+        settingsProvider = audioSettingsProvider,
+        report = onAudioDiagnostic,
+    )
     @Volatile private var localMediaAllowed = false
     @Volatile private var localMediaRequested: (() -> Unit)? = null
     private val localMediaDemandPending = AtomicBoolean(false)
@@ -71,6 +100,18 @@ class AndroidMediaSink(
         if (remoteMediaPlayback == remote) return
         remoteMediaPlayback = remote
         routeListeners.forEach { it(remote) }
+    }
+
+    /** alt 仪表流宣告尺寸（宽 to 高）；未宣告副屏时为 null。HEVC 探测须与主屏一并纳入。 */
+    @Volatile private var alternateVideoSize: Pair<Int, Int>? = null
+
+    /** 宣告 alt 仪表流后告知其尺寸，HEVC 解码器选择按主+alt 两尺寸探测。 */
+    fun setAlternateVideoSize(widthPixels: Int, heightPixels: Int) {
+        alternateVideoSize = if (widthPixels > 0 && heightPixels > 0) {
+            widthPixels to heightPixels
+        } else {
+            null
+        }
     }
 
     private val screenStateLock = Any()
@@ -217,6 +258,7 @@ class AndroidMediaSink(
 
     override fun onAudioStarted(type: Int, format: AudioFormat, firstSample: Int) {
         if (closed) return
+        focusController.onStreamStarted(type, format)
         audioRenderer(type, format).start()
     }
 
@@ -226,6 +268,7 @@ class AndroidMediaSink(
     }
 
     override fun onAudioStopped(type: Int) {
+        focusController.onStreamStopped(type)
         audioRenderers.remove(type)?.close()
         remoteAudio?.audioStopped(type)
     }
@@ -241,8 +284,13 @@ class AndroidMediaSink(
     private fun startMicrophone(type: Int, config: MicrophoneConfig) {
         if (remoteAudio?.microphoneEnabled == false) return
         val uplink = microphoneUplinks.computeIfAbsent(type) {
-            MicrophoneUplink(config, remoteAudio?.microphone(type, config),
-                microphoneCounters.getOrPut(type) { MicrophoneCounters() }).also {
+            MicrophoneUplink(
+                config,
+                remoteAudio?.microphone(type, config),
+                microphoneCounters.getOrPut(type) { MicrophoneCounters() },
+                settingsProvider = audioSettingsProvider,
+                context = appContext,
+            ).also {
                     microphoneWorkers.removeIf { it.isStopped }
                     microphoneWorkers.add(it)
                 }
@@ -267,6 +315,7 @@ class AndroidMediaSink(
             microphoneUplinks.clear(); microphoneConfigs.clear(); microphoneCounters.clear()
         }
         microphoneExecutor.shutdownNow()
+        focusController.close()
         remoteAudio?.close()
         localMediaRequested = null
         localMediaAllowed = false
@@ -297,13 +346,32 @@ class AndroidMediaSink(
         onClosed()
     }
 
+    /** 这路流的宣告尺寸：alt 仪表流（111）用副屏尺寸，其余用主屏尺寸。 */
+    private fun videoSizeFor(type: Int): Pair<Int, Int> =
+        if (type == STREAM_TYPE_ALT_SCREEN) {
+            alternateVideoSize ?: (videoWidth to videoHeight)
+        } else {
+            videoWidth to videoHeight
+        }
+
     private fun videoDecoder(type: Int): VideoDecoder =
         videoDecoders.computeIfAbsent(type) {
             VideoDecoder(
                 surfaces[type] ?: defaultSurface,
-                videoWidth,
-                videoHeight,
+                // 尺寸现取：alt 解码器按副屏尺寸 configure/探测，不拿
+                // 主屏尺寸去配副屏流（候选支持主屏未必支持副屏尺寸，
+                // configure 过了也可能解不出 alt 画面）；副屏尺寸迟到
+                // 告知时下一次 configure 也能跟上。
+                sizeProvider = { videoSizeFor(type) },
                 preferSoftwareHevcDecoder,
+                hevcDecoderNames = {
+                    // 探测什么用什么：只按这路流自己的尺寸探测（主屏流
+                    // 主屏尺寸、alt 流副屏尺寸），候选名即创建顺序，
+                    // 不让 createDecoderByType 选到探测判定不能解的硬解。
+                    val (w, h) = videoSizeFor(type)
+                    HevcDecoderAvailability.probe(w, h)
+                        .decoderNamesInCreationOrder(preferSoftwareHevcDecoder)
+                },
                 requestKeyFrame = { requestVideoRecovery(type) },
                 report = { videoDiagnosticHandlers[type]?.invoke(it) },
             ).also {
@@ -317,8 +385,18 @@ class AndroidMediaSink(
         val existing = audioRenderers[type]
         if (existing?.format == format) return existing
         existing?.close()
+        focusController.onStreamStarted(type, format)
         val isMusic = format.isMediaPlayback()
-        return AudioRenderer(format, advancedAudioChannelMapping, mediaBufferMillis, onAudioDiagnostic,
+        // 缓冲在建轨时读偏好：设置页改完下一条媒体流即生效，不必重连。
+        val resolvedBufferMillis = MediaAudioBuffer.sanitize(
+            mediaBufferMillis ?: audioSettingsProvider().mediaBufferMs,
+        )
+        return AudioRenderer(format, effectiveAdvancedAudioChannelMapping, resolvedBufferMillis, onAudioDiagnostic,
+            onNavigationPacket = { focusController.onNavigationPacket() },
+            onNavigationPcmQueued = { focusController.onNavigationPcmQueued(it) },
+            onNavigationPlaybackStarted = { focusController.onNavigationPlaybackStarted(it) },
+            onNavigationPcmDiscarded = { focusController.onNavigationPcmDiscarded() },
+            entertainmentGain = { focusController.entertainmentGain() },
             localAllowed = { !isMusic || localMediaAllowed },
             localRequested = {
                 val listener = localMediaRequested
@@ -340,12 +418,17 @@ class AndroidMediaSink(
     }
 }
 
+/** alt 仪表流类型（与协议栈 STREAM_TYPE_ALT_SCREEN 一致）。 */
+private const val STREAM_TYPE_ALT_SCREEN = 111
+
 /** Serial MediaCodec video decoder: one worker owns configure and frame feeding. */
 private class VideoDecoder(
     surface: Surface?,
-    private val width: Int,
-    private val height: Int,
+    /** 这路流当前宣告尺寸（宽 to 高）；alt 流为副屏尺寸，configure 时现取。 */
+    private val sizeProvider: () -> Pair<Int, Int>,
     private val preferSoftwareHevcDecoder: Boolean,
+    /** HEVC 探测选中的候选解码器名（创建顺序）；空表示探测无可用解码器。 */
+    private val hevcDecoderNames: () -> List<String> = { emptyList() },
     private val requestKeyFrame: () -> Unit,
     private val report: (String) -> Unit,
 ) : Closeable {
@@ -354,6 +437,9 @@ private class VideoDecoder(
     @Volatile private var decoder: MediaCodec? = null
     private var outputSurface: Surface? = surface
     private var lastConfig: VideoJob.Config? = null
+    private var lastConfiguredSize: Pair<Int, Int>? = null
+    private val width: Int get() = sizeProvider().first
+    private val height: Int get() = sizeProvider().second
     private var renderedFrameLogged = false
     private var submittedFrameLogged = false
     private var duplicateConfigLogged = false
@@ -424,11 +510,13 @@ private class VideoDecoder(
     }
 
     private fun configureDecoder(config: VideoJob.Config) {
+        val size = sizeProvider()
         val previous = lastConfig
         if (
             decoder != null &&
             previous?.codec == config.codec &&
-            previous.codecData.contentEquals(config.codecData)
+            previous.codecData.contentEquals(config.codecData) &&
+            lastConfiguredSize == size
         ) {
             if (!duplicateConfigLogged) {
                 duplicateConfigLogged = true
@@ -437,42 +525,90 @@ private class VideoDecoder(
             return
         }
         lastConfig = config
+        lastConfiguredSize = size
         duplicateConfigLogged = false
         releaseDecoder()
         referenceChain.reset()
         val surface = outputSurface ?: return
         val codec = config.codec
         val codecData = config.codecData
+        val (width, height) = size
         val mime = if (codec == VideoCodec.H265) MediaFormat.MIMETYPE_VIDEO_HEVC
         else MediaFormat.MIMETYPE_VIDEO_AVC
-        val format = MediaFormat.createVideoFormat(mime, width, height).apply {
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_INPUT_SIZE)
-            setInteger(MediaFormat.KEY_PRIORITY, 0)
-        }
-        if (codec == VideoCodec.H265) {
-            val csd = MediaCodecSupport.hevcCodecSpecificData(codecData)
-            if (csd.isNotEmpty()) format.setByteBuffer("csd-0", ByteBuffer.wrap(csd))
-        } else {
-            val (sps, pps) = MediaCodecSupport.avcParameterSets(codecData)
-            if (sps.isNotEmpty()) format.setByteBuffer("csd-0", ByteBuffer.wrap(START_CODE + sps))
-            if (pps.isNotEmpty()) format.setByteBuffer("csd-1", ByteBuffer.wrap(START_CODE + pps))
-        }
-        var candidate: MediaCodec? = null
-        val next = try {
-            createDecoder(mime).also {
-                candidate = it
+
+        fun buildFormat(): MediaFormat =
+            MediaFormat.createVideoFormat(mime, width, height).apply {
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_INPUT_SIZE)
+                setInteger(MediaFormat.KEY_PRIORITY, 0)
+                if (codec == VideoCodec.H265) {
+                    val csd = MediaCodecSupport.hevcCodecSpecificData(codecData)
+                    if (csd.isNotEmpty()) setByteBuffer("csd-0", ByteBuffer.wrap(csd))
+                } else {
+                    val (sps, pps) = MediaCodecSupport.avcParameterSets(codecData)
+                    if (sps.isNotEmpty()) setByteBuffer("csd-0", ByteBuffer.wrap(START_CODE + sps))
+                    if (pps.isNotEmpty()) setByteBuffer("csd-1", ByteBuffer.wrap(START_CODE + pps))
+                }
+            }
+
+        // HEVC 按探测候选顺序逐个试「按名创建 + configure + start」全流程：
+        // 此前只在创建失败时换候选，首选创建成功但 configure 失败（尺寸/
+        // profile 不支持等）就整路黑屏，下一帧还重试同一台。现在 configure
+        // 失败释放该候选、试下一候选；探测候选全失败才退回系统自选
+        // （总比没有解码器强），并打日志标明已偏离探测结论。
+        // 非 HEVC / 老系统无候选名时只有系统自选一个尝试。
+        val candidateNames: List<String?> =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP &&
+                mime == MediaFormat.MIMETYPE_VIDEO_HEVC
+            ) {
+                hevcDecoderNames().map { it as String? } + listOf(null)
+            } else {
+                listOf(null)
+            }
+        var next: MediaCodec? = null
+        var lastError: Exception? = null
+        for (name in candidateNames) {
+            var candidate: MediaCodec? = null
+            try {
+                val created = if (name != null) {
+                    MediaCodec.createByCodecName(name)
+                } else {
+                    if (candidateNames.size > 1) {
+                        Log.w(
+                            TAG,
+                            "no probed HEVC decoder could be configured; " +
+                                "falling back to createDecoderByType",
+                        )
+                    }
+                    MediaCodec.createDecoderByType(mime)
+                }
+                candidate = created
+                val format = buildFormat()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                    it.codecInfo.getCapabilitiesForType(mime).isFeatureSupported("low-latency")) {
+                    created.codecInfo.getCapabilitiesForType(mime)
+                        .isFeatureSupported("low-latency")) {
                     format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
                 }
-                it.configure(format, surface, null, 0)
-                it.start()
+                created.configure(format, surface, null, 0)
+                created.start()
+                next = created
+                break
+            } catch (error: Exception) {
+                lastError = error
+                runCatching { candidate?.release() }
+                Log.w(
+                    TAG,
+                    "video decoder candidate failed name=${name ?: "system"} " +
+                        "mime=$mime size=${width}x$height; trying next candidate",
+                    error,
+                )
             }
-        } catch (error: Exception) {
-            runCatching { candidate?.release() }
-            Log.e(TAG, "video decoder configure failed mime=$mime size=${width}x$height", error)
-            report("decoder configuration failed mime=$mime size=${width}x$height error=${error.javaClass.simpleName}")
-            null
+        }
+        if (next == null) {
+            Log.e(TAG, "video decoder configure failed mime=$mime size=${width}x$height", lastError)
+            report(
+                "decoder configuration failed mime=$mime size=${width}x$height " +
+                    "error=${lastError?.javaClass?.simpleName}",
+            )
         }
         decoder = next
         renderedFrameLogged = false
@@ -484,25 +620,6 @@ private class VideoDecoder(
                 "video decoder configured name=${next.name} mime=$mime size=${width}x$height",
             )
         }
-    }
-
-    private fun createDecoder(mime: String): MediaCodec {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP &&
-            mime == MediaFormat.MIMETYPE_VIDEO_HEVC &&
-            preferSoftwareHevcDecoder
-        ) {
-            val software = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull {
-                !it.isEncoder && VideoCodecNames.isSoftware(it) && mime in it.supportedTypes
-            }
-            if (software != null) {
-                try {
-                    return MediaCodec.createByCodecName(software.name)
-                } catch (error: Exception) {
-                    Log.w(TAG, "software HEVC decoder unavailable name=${software.name}", error)
-                }
-            }
-        }
-        return MediaCodec.createDecoderByType(mime)
     }
 
     private fun changeSurface(surface: Surface?) {
@@ -677,7 +794,22 @@ private class AudioRenderer(
     private val remoteOutput: (ByteArray, Int, Int) -> Boolean = { _, _, _ -> false },
     private val localAllowed: () -> Boolean = { true },
     private val localRequested: () -> Unit = {},
+    /** 导航包到达时通知 ducking 控制器开始 duck/刷新安全超时。 */
+    private val onNavigationPacket: () -> Unit = {},
+    /** 导航 PCM 真正写入播放队列时通知其时长，ducking 按播放进度恢复。 */
+    private val onNavigationPcmQueued: (Long) -> Unit = {},
+    /** 导航轨真正起播时通知已排队时长，ducking 校正短提示尾段截止。 */
+    private val onNavigationPlaybackStarted: (Long) -> Unit = {},
+    /** 已排队导航 PCM 被 flush 丢弃（没播）时通知，ducking 撤掉截止。 */
+    private val onNavigationPcmDiscarded: () -> Unit = {},
+    /** 娱乐声道当前增益（导航 ducking/焦点 duck）；非娱乐流不应用。 */
+    private val entertainmentGain: () -> Float = { 1.0f },
 ) : Closeable {
+    private val isNavigationPrompt =
+        NavDuckingPolicy.isNavigationPrompt(format.audioType, format.payloadType)
+    private val isEntertainment =
+        NavDuckingPolicy.isEntertainment(format.audioType, format.payloadType)
+    private var appliedGain = 1.0f
     private data class AudioPacket(val rtp: ByteArray, val sample: Int)
 
     private val queue = LinkedBlockingQueue<AudioPacket>(MAX_QUEUED_PACKETS)
@@ -724,6 +856,7 @@ private class AudioRenderer(
     }
 
     fun submit(rtp: ByteArray, sample: Int) {
+        if (isNavigationPrompt) onNavigationPacket()
         if (started) {
             packetsReceived.incrementAndGet()
             val now = System.nanoTime()
@@ -757,12 +890,17 @@ private class AudioRenderer(
         try {
             when (format.codec) {
                 AudioCodecKind.AAC_LC -> configureCodec(MediaFormat.MIMETYPE_AUDIO_AAC)
+                AudioCodecKind.AAC_ELD -> configureCodec(
+                    MediaFormat.MIMETYPE_AUDIO_AAC,
+                    aacProfile = AudioCodecAvailability.AAC_OBJECT_ELD,
+                )
                 AudioCodecKind.OPUS -> configureOpus()
                 AudioCodecKind.LPCM -> Unit
             }
             createTrack()
             while (running) {
                 queue.poll(AUDIO_POLL_MILLIS, TimeUnit.MILLISECONDS)?.let(::handle)
+                applyEntertainmentGain()
                 // Output becomes ready asynchronously, including after the last packet of a burst.
                 // Waiting for the next UDP packet can strand decoded sound for hundreds of ms.
                 codec?.let(::drainCodec)
@@ -783,15 +921,26 @@ private class AudioRenderer(
         }
     }
 
-    private fun configureCodec(mime: String) {
+    private fun configureCodec(mime: String, aacProfile: Int = AAC_OBJECT_TYPE_LC) {
+        val isAacEld = aacProfile == AudioCodecAvailability.AAC_OBJECT_ELD
         val mediaFormat = MediaFormat().apply {
             setString(MediaFormat.KEY_MIME, mime)
             setInteger(MediaFormat.KEY_SAMPLE_RATE, format.sampleRate)
             setInteger(MediaFormat.KEY_CHANNEL_COUNT, format.channels)
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 64 * 1024)
             if (mime == MediaFormat.MIMETYPE_AUDIO_AAC) {
-                setInteger(MediaFormat.KEY_IS_ADTS, 1)
-                setByteBuffer("csd-0", ByteBuffer.wrap(aacAudioSpecificConfig()))
+                setInteger(MediaFormat.KEY_AAC_PROFILE, aacProfile)
+                // AAC-LC 下行包被包成 ADTS 喂解码器；ELD 的 profile ADTS 表示不了，
+                // 只能以原始 access unit + csd-0 的方式喂（未经真机验证）。
+                setInteger(MediaFormat.KEY_IS_ADTS, if (isAacEld) 0 else 1)
+                setByteBuffer(
+                    "csd-0",
+                    ByteBuffer.wrap(
+                        MediaCodecSupport.aacAudioSpecificConfig(
+                            format.sampleRate, format.channels, aacProfile,
+                        ),
+                    ),
+                )
             } else {
                 setByteBuffer("csd-0", ByteBuffer.wrap(opusHead()))
                 setByteBuffer("csd-1", ByteBuffer.wrap(opusCodecDelay()))
@@ -801,8 +950,11 @@ private class AudioRenderer(
         if (mime == MediaFormat.MIMETYPE_AUDIO_AAC) {
             Log.i(
                 TAG,
-                "audio AAC config rate=${format.sampleRate} channels=${format.channels} " +
-                    "csd0=${aacAudioSpecificConfig().toHexString()}",
+                "audio AAC config profile=$aacProfile rate=${format.sampleRate} " +
+                    "channels=${format.channels} csd0=" +
+                    MediaCodecSupport.aacAudioSpecificConfig(
+                        format.sampleRate, format.channels, aacProfile,
+                    ).toHexString(),
             )
         }
         codec = try {
@@ -935,20 +1087,8 @@ private class AudioRenderer(
         )
     }
 
-    private fun aacAudioSpecificConfig(): ByteArray {
-        val frequencyIndex = MediaCodecSupport.aacFrequencyIndex(format.sampleRate)
-        val value = (AAC_OBJECT_TYPE_LC shl 11) or
-            (frequencyIndex shl 7) or
-            (format.channels.coerceIn(1, 7) shl 3)
-        return byteArrayOf((value ushr 8).toByte(), value.toByte())
-    }
-
     private fun audioAttributes(): AudioAttributes {
-        val mode = if (advancedAudioChannelMapping) {
-            AudioChannelMappingMode.AUTOMOTIVE_BUS
-        } else {
-            AudioChannelMappingMode.MOBILE_COMPATIBLE
-        }
+        val mode = AudioChannelMapper.modeFor(advancedAudioChannelMapping)
         val selection = AudioChannelMapper.map(
             audioType = format.audioType,
             payloadType = format.payloadType,
@@ -1029,6 +1169,21 @@ private class AudioRenderer(
                         MediaCodecSupport.adtsFrame(accessUnit, format.sampleRate, format.channels),
                         timestampUs,
                     )
+                }
+            }
+            AudioCodecKind.AAC_ELD -> {
+                // 原始 access unit 直喂 ELD 解码器（ADTS 表示不了 ELD profile）。
+                val accessUnit = rtp.copyOfRange(12, rtp.size)
+                if (accessUnit.isNotEmpty()) {
+                    if (!firstAacPayloadLogged) {
+                        firstAacPayloadLogged = true
+                        Log.i(
+                            TAG,
+                            "audio AAC-ELD access unit bytes=${accessUnit.size} " +
+                                "head=${accessUnit.copyOf(minOf(accessUnit.size, 16)).toHexString()}",
+                        )
+                    }
+                    feedCodec(accessUnit, timestampUs)
                 }
             }
             AudioCodecKind.OPUS -> {
@@ -1145,8 +1300,23 @@ private class AudioRenderer(
         }
     }
 
+    /**
+     * 导航 PCM 真正播出/排队后才推 duck 截止：远程转发成功、或本地
+     * AudioTrack 实际写入的字节才算。没播的 PCM（本地不允许、轨未建、
+     * 写入失败/只写了一部分）不推截止——否则解出来却没声音的提示音
+     * 会把音乐白压一截。时长按实际字节数算。
+     */
+    private fun notifyNavigationPcmPlayed(bytes: Int) {
+        if (!isNavigationPrompt || bytes <= 0) return
+        val bytesPerSecond = format.sampleRate.toLong() * maxOf(1, format.channels) * 2
+        if (bytesPerSecond <= 0) return
+        onNavigationPcmQueued((bytes * 1000L / bytesPerSecond).coerceIn(1, 5_000))
+    }
+
     private fun writePcm(data: ByteArray, offset: Int = 0, length: Int = data.size) {
         if (remoteOutput(data, offset, length)) {
+            // 远程已播出这段提示音，计入 duck 时长。
+            notifyNavigationPcmPlayed(length)
             if (!remotePlayback) {
                 track?.pause(); track?.flush()
                 playbackStarted = false; prebufferBytes = 0
@@ -1191,6 +1361,9 @@ private class AudioRenderer(
             written += count
             bufferProgress.written(count)
             lastPcmWriteNs = System.nanoTime()
+            // 逐块在真正写入后通知（起播校正要排在已排队时长之后）：
+            // 写失败/没写的部分不推 duck 截止。
+            notifyNavigationPcmPlayed(count)
             if (!playbackStarted) {
                 prebufferBytes += count
                 if (prebufferBytes >= startThresholdBytes) {
@@ -1201,11 +1374,36 @@ private class AudioRenderer(
         }
     }
 
+    /**
+     * 把导航 ducking / 焦点 duck 的增益应用到娱乐声道。渲染线程每轮询一次，
+     * 安全超时恢复也在这里生效。远程输出（remotePlayback）不压本地轨。
+     */
+    private fun applyEntertainmentGain() {
+        if (!isEntertainment || remotePlayback) return
+        val track = track ?: return
+        val gain = entertainmentGain().coerceIn(0.0f, 1.0f)
+        if (kotlin.math.abs(gain - appliedGain) < 0.01f) return
+        appliedGain = gain
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                track.setVolume(gain)
+            } else {
+                @Suppress("DEPRECATION")
+                track.setStereoVolume(gain, gain)
+            }
+            Log.i(TAG, "audio entertainment gain=$gain audioType=${format.audioType}")
+        } catch (error: Exception) {
+            Log.w(TAG, "audio setVolume failed gain=$gain", error)
+        }
+    }
+
     private fun pauseLocal() {
         if (playbackStarted || prebufferBytes > 0) {
             track?.pause(); track?.flush()
             playbackStarted = false; prebufferBytes = 0
             bufferProgress.reset()
+            // flush 掉的导航 PCM 没播：撤掉它推的 duck 截止。
+            if (isNavigationPrompt) onNavigationPcmDiscarded()
         }
     }
 
@@ -1213,6 +1411,13 @@ private class AudioRenderer(
         underrunsAtPlaybackStart = track.underrunCount
         track.play()
         playbackStarted = true
+        if (isNavigationPrompt && prebufferBytes > 0 && bytesPerSecond > 0) {
+            // 短提示攒在预缓冲里尾等后才起播：按起播时刻 + 已排队时长
+            // 校正 duck 截止，尾段继续压低，不按入队时刻提前恢复。
+            onNavigationPlaybackStarted(
+                (prebufferBytes * 1000L / bytesPerSecond).coerceIn(1, 5_000),
+            )
+        }
     }
 
     private fun maintainPlaybackBuffer() {

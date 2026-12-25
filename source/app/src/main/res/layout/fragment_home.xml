@@ -8,20 +8,40 @@
   现在只保留一份：竖屏 / 横屏的差异全部由 HomeFragment.applyResponsiveLayout() 在运行时
   按 screenWidthDp 调整（行 → 列、间距、字号），布局文件不再分叉，也就不可能再漂移。
 
-  卡片内容顺序：模式选择 → 连接方式 → 分辨率 → 帧率 → 热点 → 状态 + 配对码 + 赞赏码。
+  卡片内容顺序：模式选择 → 连接方式 → 分辨率 → 帧率 → 热点 → 状态 + 配对码。
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- E·实景氛围版（0.8.3）：全屏 AI 生成落日海岸图 centerCrop + 左/下渐变遮罩，
+     内容列透明浮在图上；滚动区+底部固定操作区结构不变，全部控件 id 不变。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/da_background"
-    android:orientation="vertical">
+    android:background="@color/da_background">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_scenic_coast" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_scenic_scrim" />
+
+    <LinearLayout
+        android:id="@+id/home_outer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
     <!-- 内容区：可滚动。操作区（设置 / 返回主屏幕 / 更新检测 / **旋转显示**）固定在最底部 ——
          内容一长（CarLife 档的说明文本比 CarLink 长）2×2 网格就被顶到屏幕外，
          uiautomator 里直接查不到 rotate_button，用户也就点不到「旋转显示」。
          车机上这类"随时要用"的按钮不该藏在滚动区里。 -->
     <ScrollView
+        android:id="@+id/home_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -37,15 +57,18 @@
 
         <!-- Header: brand + version + return to the car's own home screen -->
         <LinearLayout
+            android:id="@+id/home_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_pill_translucent"
                 android:importantForAccessibility="no"
+                android:padding="6dp"
                 android:src="@drawable/ic_qplay_tree" />
 
             <TextView
@@ -54,22 +77,33 @@
                 android:layout_marginStart="14dp"
                 android:layout_weight="0"
                 android:fontFamily="sans-serif-medium"
+                android:shadowColor="#66000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="6"
                 android:text="@string/da_brand"
                 android:textColor="@color/da_text"
-                android:textSize="24sp" />
+                android:textSize="27sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/version_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_pill_translucent"
                 android:fontFamily="sans-serif-medium"
+                android:paddingStart="10dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="3dp"
                 android:textColor="@color/da_muted"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- 关注公众号提示：更新与适配进展通过「轻消息」推送（2026-12-04 用户要求） -->
         <TextView
+            android:id="@+id/follow_wechat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -78,13 +112,20 @@
             android:textSize="12sp" />
 
         <TextView
-            android:layout_width="match_parent"
+            android:id="@+id/home_tagline"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:letterSpacing="0.16"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_pill_translucent"
+            android:letterSpacing="0.14"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp"
             android:text="@string/da_tagline"
-            android:textColor="@color/da_accent"
-            android:textSize="12sp" />
+            android:textColor="@color/da_warm"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/headline"
@@ -92,16 +133,26 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:fontFamily="sans-serif-medium"
+            android:shadowColor="#66000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
             android:text="@string/da_headline"
             android:textColor="@color/da_text"
-            android:textSize="30sp" />
+            android:textSize="56sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/description"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:lineSpacingExtra="5dp"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="4dp"
+            android:maxWidth="620dp"
+            android:shadowColor="#66000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="5"
             android:text="@string/da_description"
             android:textColor="@color/da_muted"
             android:textSize="16sp" />
@@ -111,10 +162,10 @@
             android:id="@+id/link_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/da_card"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/da_glass_panel"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="18dp">
 
             <!-- ── 投屏模式（CarLink / CarPlay；CarLife 于 2026-12-04 下线） ── -->
             <TextView
@@ -123,8 +174,9 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.1"
                 android:text="@string/mode_selection_title"
-                android:textColor="@color/da_accent"
-                android:textSize="12sp" />
+                android:textColor="@color/da_warm"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:id="@+id/mode_toggle_group"
@@ -133,58 +185,82 @@
                 android:layout_marginTop="8dp"
                 android:orientation="horizontal">
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_carlink"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/da_surface"
+                    app:backgroundTint="@color/da_surface"
                     android:text="@string/mode_carlink"
                     android:textAllCaps="false"
                     android:textColor="@color/da_text"
-                    android:textSize="15sp" />
+                    android:textSize="16sp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp"
+                    app:elevation="0dp"
+                    app:strokeColor="@color/da_border"
+                    app:strokeWidth="1dp" />
 
                 <!-- CarLife 档 2026-12-04 下线（用户决定只做 CarLink + CarPlay）：
                      无线必须由用户在手机「车+ 车连」里手点、USB 有线声音未解决，
                      入口先隐藏，代码与布局保留以便日后恢复（改成 visible 即可）。 -->
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_carlife"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/da_surface"
+                    app:backgroundTint="@color/da_surface"
                     android:text="@string/mode_carlife"
                     android:textAllCaps="false"
                     android:textColor="@color/da_text"
-                    android:textSize="15sp"
+                    android:textSize="16sp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp"
+                    app:elevation="0dp"
+                    app:strokeColor="@color/da_border"
+                    app:strokeWidth="1dp"
                     android:visibility="gone" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_carplay"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/da_surface"
+                    app:backgroundTint="@color/da_surface"
                     android:text="@string/mode_carplay"
                     android:textAllCaps="false"
                     android:textColor="@color/da_text"
-                    android:textSize="15sp" />
+                    android:textSize="16sp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp"
+                    app:elevation="0dp"
+                    app:strokeColor="@color/da_border"
+                    app:strokeWidth="1dp" />
 
                 <!-- HiCar 是第三种连接方式（2026-12-05 用户要求）：与 CarLink/CarPlay 并排做 Tab，样式完全一致；
                      点它进入 HiCar 独立页面（有线 USB / 无线扫码），不参与本页的投屏模式切换。 -->
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_hicar"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:layout_marginStart="4dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/da_surface"
+                    app:backgroundTint="@color/da_surface"
                     android:text="@string/mode_hicar"
                     android:textAllCaps="false"
                     android:textColor="@color/da_text"
-                    android:textSize="15sp" />
+                    android:textSize="16sp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp"
+                    app:elevation="0dp"
+                    app:strokeColor="@color/da_border"
+                    app:strokeWidth="1dp" />
             </LinearLayout>
 
             <TextView
@@ -204,8 +280,8 @@
             <LinearLayout
                 android:id="@+id/link_action_row"
                 android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginTop="14dp"
+                android:layout_height="60dp"
+                android:layout_marginTop="12dp"
                 android:baselineAligned="false"
                 android:orientation="horizontal">
 
@@ -219,10 +295,15 @@
                     android:text="@string/da_reconnect"
                     android:textAllCaps="false"
                     android:textColor="@color/da_background"
-                    android:textSize="18sp"
+                    android:textSize="19sp"
+                    android:textStyle="bold"
+                    android:minHeight="56dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:elevation="0dp"
                     android:visibility="gone"
                     app:backgroundTint="@color/da_accent"
-                    app:cornerRadius="20dp" />
+                    app:cornerRadius="28dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/disconnect_button"
@@ -234,11 +315,96 @@
                     android:maxLines="1"
                     android:text="@string/shortcut_disconnect_title"
                     android:textAllCaps="false"
-                    android:textColor="@color/da_background"
+                    android:textColor="@color/da_text"
                     android:textSize="18sp"
+                    android:minHeight="56dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:visibility="gone"
-                    app:backgroundTint="@color/da_accent"
-                    app:cornerRadius="20dp" />
+                    app:backgroundTint="#26FFFFFF"
+                    app:cornerRadius="28dp"
+                    app:elevation="0dp"
+                    app:strokeColor="@color/da_border"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
+
+            <!-- ── 状态 / 配对码 ── -->
+            <LinearLayout
+                android:id="@+id/status_qr_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/status_col"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/connection_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:text="@string/da_ready"
+                        android:textColor="@color/da_text"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <!-- 配对码：只在 SDK 真的发过码、且(配对中 或 码未过期) 时可见，
+                         不随阶段抖动隐藏 —— 见 IcocaBridge.updatePhase 的 keepPin。 -->
+                    <LinearLayout
+                        android:id="@+id/pairing_code_block"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.1"
+                            android:text="@string/da_pin_label"
+                            android:textColor="@color/da_warm"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/pairing_code"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="monospace"
+                            android:letterSpacing="0.18"
+                            android:textColor="@color/da_text"
+                            android:textSize="48sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/refresh_pin_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="12dp"
+                        android:minWidth="0dp"
+                        android:text="@string/da_refresh_pin"
+                        android:textAllCaps="false"
+                        android:textColor="@color/da_text"
+                        android:textSize="15sp"
+                        android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="26dp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    app:elevation="0dp" />
+                </LinearLayout>
+
             </LinearLayout>
 
             <!-- ── 连接方式（无线 / 有线），CarLink 专属 ── -->
@@ -254,17 +420,18 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.1"
                     android:text="@string/link_mode_label"
-                    android:textColor="@color/da_accent"
-                    android:textSize="12sp" />
+                    android:textColor="@color/da_warm"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
                 <!-- 无线/有线 Tab：通道严格互斥——切 Tab 立即断开当前连接，只走选中的通道。 -->
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/link_mode_tabs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     app:checkedButton="@id/link_mode_wireless"
-                    app:cornerRadius="16dp"
+                    app:cornerRadius="24dp"
                     app:selectionRequired="true"
                     app:singleSelection="true">
 
@@ -276,7 +443,16 @@
                         android:layout_weight="1"
                         android:text="@string/link_mode_wireless"
                         android:textAllCaps="false"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/link_mode_usb"
@@ -286,8 +462,252 @@
                         android:layout_weight="1"
                         android:text="@string/link_mode_usb"
                         android:textAllCaps="false"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            </LinearLayout>
+
+            <!-- ══ 投屏设置（0.8.5 层级优化）：次要项收进可折叠区，折叠时摘要行显示当前值；
+                 宽屏展开为两列网格，窄屏/短高横屏默认折叠，主区只留协议+连接方式+主按钮+状态。 -->
+            <LinearLayout
+                android:id="@+id/cast_settings_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/da_glass_panel"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="6dp">
+
+                <LinearLayout
+                    android:id="@+id/cast_settings_header"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/cast_settings_title"
+                        android:textColor="@color/da_text"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/cast_settings_summary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:gravity="end"
+                        android:maxLines="1"
+                        android:textColor="@color/da_muted"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/cast_settings_chevron"
+                        android:layout_width="28dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:text="▾"
+                        android:textColor="@color/da_muted"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cast_settings_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="10dp">
+
+                    <LinearLayout
+                        android:id="@+id/cast_row_1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+            <!-- ── 分辨率档（2K / 1080p），CarLink 专属 ── -->
+            <LinearLayout
+                android:id="@+id/block_resolution"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.1"
+                    android:text="@string/cast_res_label"
+                    android:textColor="@color/da_warm"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/cast_resolution_tabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:checkedButton="@id/cast_resolution_2k"
+                    app:cornerRadius="24dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cast_resolution_2k"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/cast_res_2k"
+                        android:textAllCaps="false"
+                        android:textSize="15sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cast_resolution_1080"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/cast_res_1080"
+                        android:textAllCaps="false"
+                        android:textSize="15sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </LinearLayout>
+
+            <!-- ── 帧率档（30 / 60），CarLink 专属 ── -->
+            <LinearLayout
+                android:id="@+id/block_fps"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.1"
+                    android:text="@string/cast_fps_quick"
+                    android:textColor="@color/da_warm"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/cast_fps_tabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:checkedButton="@id/cast_fps_60"
+                    app:cornerRadius="24dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cast_fps_30"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/cast_fps_30"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cast_fps_60"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/cast_fps_60"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </LinearLayout>
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/cast_row_2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+            <!-- 无线建网方式（次要项，0.8.5 收进投屏设置） -->
+            <LinearLayout
+                android:id="@+id/block_wifi_mode"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
+                    android:text="@string/wifi_mode_label"
+                    android:textColor="@color/da_warm"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
                 <!-- CarLink 无线建网方式（2026-12-10 用户要求）：和 HiCar Tab 一样直接放在首页，
                      不再藏进「连接设置」。建网方式只在 SDK 首次初始化时读取，切换后需重启。 -->
@@ -295,9 +715,9 @@
                     android:id="@+id/carlink_wifi_tabs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="6dp"
                     app:checkedButton="@id/carlink_wifi_direct"
-                    app:cornerRadius="16dp"
+                    app:cornerRadius="24dp"
                     app:selectionRequired="true"
                     app:singleSelection="true">
 
@@ -309,7 +729,16 @@
                         android:layout_weight="1"
                         android:text="@string/hicar_wifi_direct"
                         android:textAllCaps="false"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/carlink_wifi_hotspot"
@@ -319,15 +748,100 @@
                         android:layout_weight="1"
                         android:text="@string/hicar_wifi_hotspot"
                         android:textAllCaps="false"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            </LinearLayout>
+
+            <!-- ── 车机热点频段（2.4G / 5G），CarLink 专属 ──
+                 2026-12-13 用户要求：像 HiCar 一样放在启动页帧率下面、常显，
+                 不要藏进只在「车机热点」档才出现的热点配置里（上一版放错了位置）。
+                 读写的就是全局 ask-five-ghz，与 IccoaFiveGhzGate 建网时同一个值。 -->
+            <LinearLayout
+                android:id="@+id/block_carlink_band"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.1"
+                    android:text="@string/hicar_band_title"
+                    android:textColor="@color/da_warm"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/carlink_band_tabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:checkedButton="@id/carlink_band_24"
+                    app:cornerRadius="24dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/carlink_band_24"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/hicar_band_value_24"
+                        android:textAllCaps="false"
+                        android:textSize="15sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/carlink_band_5"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/hicar_band_value_5"
+                        android:textAllCaps="false"
+                        android:textSize="15sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </LinearLayout>
+
+                    </LinearLayout>
 
                 <!-- 车载热点内联配置（0.6.8）：选「车机热点」时显示，回车即保存。 -->
                 <LinearLayout
                     android:id="@+id/carlink_hotspot_config"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="12dp"
                     android:orientation="vertical"
                     android:visibility="gone">
 
@@ -346,7 +860,13 @@
                         android:hint="@string/hotspot_name_hint"
                         android:inputType="text"
                         android:maxLines="1"
-                        android:singleLine="true" />
+                        android:singleLine="true" android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/da_text"
+                        android:textColorHint="@color/da_muted" />
 
                     <EditText
                         android:id="@+id/carlink_hotspot_password"
@@ -356,157 +876,14 @@
                         android:hint="@string/hotspot_password_hint"
                         android:inputType="text"
                         android:maxLines="1"
-                        android:singleLine="true" />
+                        android:singleLine="true" android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/da_text"
+                        android:textColorHint="@color/da_muted" />
                 </LinearLayout>
-            </LinearLayout>
-
-            <!-- ── 分辨率档（2K / 1080p），CarLink 专属 ── -->
-            <LinearLayout
-                android:id="@+id/block_resolution"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.1"
-                    android:text="@string/cast_res_label"
-                    android:textColor="@color/da_accent"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/cast_resolution_tabs"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:checkedButton="@id/cast_resolution_2k"
-                    app:cornerRadius="16dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/cast_resolution_2k"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/cast_res_2k"
-                        android:textAllCaps="false"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/cast_resolution_1080"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/cast_res_1080"
-                        android:textAllCaps="false"
-                        android:textSize="15sp" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-            </LinearLayout>
-
-            <!-- ── 帧率档（30 / 60），CarLink 专属 ── -->
-            <LinearLayout
-                android:id="@+id/block_fps"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.1"
-                    android:text="@string/cast_fps_quick"
-                    android:textColor="@color/da_accent"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/cast_fps_tabs"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:checkedButton="@id/cast_fps_60"
-                    app:cornerRadius="16dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/cast_fps_30"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/cast_fps_30"
-                        android:textAllCaps="false"
-                        android:textSize="14sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/cast_fps_60"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/cast_fps_60"
-                        android:textAllCaps="false"
-                        android:textSize="14sp" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-            </LinearLayout>
-
-            <!-- ── 车机热点频段（2.4G / 5G），CarLink 专属 ──
-                 2026-12-13 用户要求：像 HiCar 一样放在启动页帧率下面、常显，
-                 不要藏进只在「车机热点」档才出现的热点配置里（上一版放错了位置）。
-                 读写的就是全局 ask-five-ghz，与 IccoaFiveGhzGate 建网时同一个值。 -->
-            <LinearLayout
-                android:id="@+id/block_carlink_band"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.1"
-                    android:text="@string/hicar_band_title"
-                    android:textColor="@color/da_accent"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/carlink_band_tabs"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:checkedButton="@id/carlink_band_24"
-                    app:cornerRadius="16dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/carlink_band_24"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/hicar_band_value_24"
-                        android:textAllCaps="false"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/carlink_band_5"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/hicar_band_value_5"
-                        android:textAllCaps="false"
-                        android:textSize="15sp" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-            </LinearLayout>
-
             <!-- 车机热点与 Wi-Fi Direct 抢射频：常驻一行提示，探测到热点开着时升级成红色警告。 -->
             <TextView
                 android:id="@+id/hotspot_notice"
@@ -537,7 +914,19 @@
                     android:minWidth="0dp"
                     android:text="@string/hotspot_open_system_settings"
                     android:textAllCaps="false"
-                    android:textSize="14sp" />
+                    android:textSize="14sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
+            </LinearLayout>
+
+                </LinearLayout>
             </LinearLayout>
 
             <!-- ── HiCar：第三种连接方式的设置全部留在首页，不跳独立页面（2026-12-05 用户要求）── -->
@@ -554,8 +943,9 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.1"
                     android:text="@string/hicar_panel_label"
-                    android:textColor="@color/da_accent"
-                    android:textSize="12sp" />
+                    android:textColor="@color/da_warm"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
                 <!-- 原车 HiCar 冲突提示（2026-12-09 用户要求）：检测到原厂 HiCar 包时显示，停用后自动隐藏。 -->
                 <LinearLayout
@@ -592,9 +982,9 @@
                     android:id="@+id/hicar_link_tabs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     app:checkedButton="@id/hicar_link_wireless"
-                    app:cornerRadius="16dp"
+                    app:cornerRadius="24dp"
                     app:selectionRequired="true"
                     app:singleSelection="true">
 
@@ -606,7 +996,16 @@
                         android:layout_weight="1"
                         android:text="@string/hicar_wireless"
                         android:textAllCaps="false"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/hicar_link_wired"
@@ -616,7 +1015,16 @@
                         android:layout_weight="1"
                         android:text="@string/hicar_wired"
                         android:textAllCaps="false"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 <!-- 无线方式：WLAN 直连（P2P，推荐）/ 车机自带热点。有线时隐藏。 -->
@@ -624,9 +1032,9 @@
                     android:id="@+id/hicar_wifi_tabs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     app:checkedButton="@id/hicar_wifi_direct"
-                    app:cornerRadius="16dp"
+                    app:cornerRadius="24dp"
                     app:selectionRequired="true"
                     app:singleSelection="true">
 
@@ -638,7 +1046,16 @@
                         android:layout_weight="1"
                         android:text="@string/hicar_wifi_direct"
                         android:textAllCaps="false"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/hicar_wifi_hotspot"
@@ -648,7 +1065,16 @@
                         android:layout_weight="1"
                         android:text="@string/hicar_wifi_hotspot"
                         android:textAllCaps="false"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 <!-- HiCar 内联配置（0.7.1 用户要求）：蓝牙地址 + 车机热点名称/密码直接放在
@@ -677,7 +1103,21 @@
                         android:hint="@string/hicar_bt_hint"
                         android:inputType="text"
                         android:maxLines="1"
-                        android:singleLine="true" />
+                        android:singleLine="true" android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/da_text"
+                        android:textColorHint="@color/da_muted" />
+
+                    <TextView
+                        android:id="@+id/hicar_bt_source"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/da_muted"
+                        android:textSize="12sp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -710,7 +1150,13 @@
                             android:hint="@string/hotspot_name_hint"
                             android:inputType="text"
                             android:maxLines="1"
-                            android:singleLine="true" />
+                            android:singleLine="true" android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/da_text"
+                        android:textColorHint="@color/da_muted" />
 
                         <EditText
                             android:id="@+id/hicar_hotspot_password"
@@ -720,7 +1166,13 @@
                             android:hint="@string/hotspot_password_hint"
                             android:inputType="text"
                             android:maxLines="1"
-                            android:singleLine="true" />
+                            android:singleLine="true" android:background="@drawable/da_input_bg"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/da_text"
+                        android:textColorHint="@color/da_muted" />
 
                         <!-- 车机热点频段（0.7.2 从「设置 → 连接设置 → HiCar 设置」搬来）：只在车机热点档有意义。 -->
                         <TextView
@@ -737,7 +1189,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             app:checkedButton="@id/hicar_band_24"
-                            app:cornerRadius="16dp"
+                            app:cornerRadius="24dp"
                             app:selectionRequired="true"
                             app:singleSelection="true">
 
@@ -749,7 +1201,16 @@
                                 android:layout_weight="1"
                                 android:text="@string/hicar_band_value_24"
                                 android:textAllCaps="false"
-                                android:textSize="15sp" />
+                                android:textSize="15sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/hicar_band_5"
@@ -759,7 +1220,16 @@
                                 android:layout_weight="1"
                                 android:text="@string/hicar_band_value_5"
                                 android:textAllCaps="false"
-                                android:textSize="15sp" />
+                                android:textSize="15sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
                     </LinearLayout>
                 </LinearLayout>
@@ -781,7 +1251,16 @@
                         android:layout_weight="1"
                         android:maxLines="1"
                         android:textAllCaps="false"
-                        android:textSize="14sp" />
+                        android:textSize="14sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/hicar_media_stream_button"
@@ -792,7 +1271,16 @@
                         android:layout_weight="1"
                         android:maxLines="1"
                         android:textAllCaps="false"
-                        android:textSize="14sp" />
+                        android:textSize="14sp"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
                 </LinearLayout>
 
                 <!-- 有线网络方式（0.7.3 移植 OpenHC 用户态协议栈）：自动 / 总是 TUN / 总是用户态协议栈。
@@ -806,7 +1294,16 @@
                     android:maxLines="1"
                     android:textAllCaps="false"
                     android:textSize="14sp"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="24dp"
+                    app:elevation="0dp" />
 
                 <!-- 有线 VPN 前置检查：QPlay 风格内嵌卡片，替代跳独立页面。 -->
                 <LinearLayout
@@ -823,7 +1320,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/hicar_vpn_title"
-                        android:textColor="@color/da_accent"
+                        android:textColor="@color/da_warm"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -892,96 +1389,9 @@
                     android:textColor="@color/da_background"
                     android:textSize="18sp"
                     app:backgroundTint="@color/da_accent"
-                    app:cornerRadius="20dp" />
-            </LinearLayout>
-
-            <!-- ── 状态 / 配对码 / 赞赏码：宽屏左右排，窄屏上下排（代码里改 orientation） ── -->
-            <LinearLayout
-                android:id="@+id/status_qr_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/status_col"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/connection_status"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:accessibilityLiveRegion="polite"
-                        android:text="@string/da_ready"
-                        android:textColor="@color/da_text"
-                        android:textSize="22sp" />
-
-                    <!-- 配对码：只在 SDK 真的发过码、且(配对中 或 码未过期) 时可见，
-                         不随阶段抖动隐藏 —— 见 IcocaBridge.updatePhase 的 keepPin。 -->
-                    <LinearLayout
-                        android:id="@+id/pairing_code_block"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0.1"
-                            android:text="@string/da_pin_label"
-                            android:textColor="@color/da_accent"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/pairing_code"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:fontFamily="monospace"
-                            android:letterSpacing="0.18"
-                            android:textColor="@color/da_text"
-                            android:textSize="48sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/refresh_pin_button"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="12dp"
-                        android:minWidth="0dp"
-                        android:text="@string/da_refresh_pin"
-                        android:textAllCaps="false"
-                        android:textColor="@color/da_accent"
-                        android:textSize="15sp"
-                        app:cornerRadius="16dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/qr_col"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="24dp"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <ImageView
-                        android:id="@+id/reward_qr"
-                        android:layout_width="170dp"
-                        android:layout_height="wrap_content"
-                        android:adjustViewBounds="true"
-                        android:contentDescription="@string/setup_reward_qr_desc"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/wechat_tip" />
-                </LinearLayout>
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -996,142 +1406,19 @@
                 android:textSize="18sp"
                 android:visibility="gone"
                 app:backgroundTint="@color/da_accent"
-                app:cornerRadius="20dp" />
+                android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
 
             <TextView
                 android:id="@+id/hint_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:lineSpacingExtra="4dp"
                 android:text="@string/da_hint"
                 android:textColor="@color/da_muted"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <!-- ══════════════ IP / 连接指南：宽屏并排，窄屏堆叠 ══════════════ -->
-        <LinearLayout
-            android:id="@+id/info_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/ip_card"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/da_card"
-                android:orientation="vertical"
-                android:padding="20dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.12"
-                    android:text="@string/home_ip_label"
-                    android:textColor="@color/da_accent"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/home_ip_address"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:fontFamily="monospace"
-                    android:text="@string/home_ip_unavailable"
-                    android:textColor="@color/da_text"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <!-- QQ 群（0.7.12 用户要求）：放在 ADB 端口下面，报障/交流用；长按可选中复制群号。 -->
-                <TextView
-                    android:id="@+id/home_qq_group"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:fontFamily="monospace"
-                    android:text="@string/home_qq_group"
-                    android:textColor="@color/da_muted"
-                    android:textIsSelectable="true"
-                    android:textSize="16sp" />
-
-                <!-- 报障日志指引（0.7.14）：有线/无线连不上都有日志，指到设置→设备信息导出。 -->
-                <TextView
-                    android:id="@+id/home_log_guide"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="3dp"
-                    android:text="@string/home_log_guide"
-                    android:textColor="@color/da_muted"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/guide_card"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_weight="1"
-                android:background="@drawable/da_card"
-                android:orientation="vertical"
-                android:padding="20dp">
-
-                <TextView
-                    android:id="@+id/guide_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.12"
-                    android:text="@string/home_carlink_guide"
-                    android:textColor="@color/da_accent"
-                    android:textSize="12sp" />
-
-                <!-- 渠道/机型支持总述（0.7.14 用户要求）：放最上面、白字，避免 OPPO 用户
-                     看到「Wi-Fi 直连」就以为不能用 USB 有线。仅 CarLink 档显示。 -->
-                <TextView
-                    android:id="@+id/guide_line0"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:lineSpacingExtra="4dp"
-                    android:text="@string/home_carlink_all_android"
-                    android:textColor="@color/da_text"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/guide_line1"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:lineSpacingExtra="4dp"
-                    android:text="@string/home_carlink_oppo"
-                    android:textColor="@color/da_text"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/guide_line2"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:lineSpacingExtra="4dp"
-                    android:text="@string/home_carlink_xiaomi"
-                    android:textColor="@color/da_text"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/guide_line3"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:lineSpacingExtra="4dp"
-                    android:text="@string/home_carlink_all_android"
-                    android:textColor="@color/da_muted"
-                    android:textSize="13sp" />
-            </LinearLayout>
+                android:textSize="13sp" />
         </LinearLayout>
 
     </LinearLayout>
@@ -1139,56 +1426,64 @@
 
     <!-- 固定操作区：与内容滚动解耦，任何时候都能点到「旋转显示」。 -->
     <!-- 分隔线：内容滚到底时会贴在底栏下沿，没有这条线看不出边界。 -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/da_surface" />
-
     <LinearLayout
+        android:id="@+id/home_bottom_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/da_glass_panel"
         android:orientation="vertical"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="16dp">
+        android:padding="8dp">
 
             <!-- ══════════════ 操作区：2×2 网格（设置 / 返回主屏幕 / 更新检测 / 旋转显示） ══════════════ -->
             <LinearLayout
                 android:id="@+id/action_row_1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/settings_button"
                     style="@style/Widget.MaterialComponents.Button"
                     android:layout_width="0dp"
-                    android:layout_height="60dp"
+                    android:layout_height="52dp"
                     android:layout_weight="1"
                     android:minWidth="0dp"
                     android:text="@string/da_settings"
                     android:textAllCaps="false"
                     android:textColor="@color/da_background"
                     android:textSize="16sp"
+                    android:textStyle="bold"
+                    app:icon="@drawable/ic_settings_white"
+                    app:iconTint="@color/da_background"
+                    app:iconGravity="textStart"
                     app:backgroundTint="@color/da_accent"
-                    app:cornerRadius="16dp" />
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
 
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/exit_button"
                     style="@style/Widget.MaterialComponents.Button"
                     android:layout_width="0dp"
-                    android:layout_height="60dp"
+                    android:layout_height="52dp"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:minWidth="0dp"
                     android:text="@string/da_close"
                     android:textAllCaps="false"
-                    android:textColor="@color/da_background"
-                    android:textSize="16sp"
-                    app:backgroundTint="@color/da_accent"
-                    app:cornerRadius="16dp" />
+                    android:textColor="@color/da_text"
+                    android:textSize="14sp"
+                    app:backgroundTint="#26FFFFFF"
+                    app:strokeColor="@color/da_border"
+                    app:strokeWidth="1dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -1202,15 +1497,19 @@
                     android:id="@+id/update_check_button"
                     style="@style/Widget.MaterialComponents.Button"
                     android:layout_width="0dp"
-                    android:layout_height="60dp"
+                    android:layout_height="52dp"
                     android:layout_weight="1"
                     android:minWidth="0dp"
                     android:text="@string/home_update_check"
                     android:textAllCaps="false"
-                    android:textColor="@color/da_background"
-                    android:textSize="16sp"
-                    app:backgroundTint="@color/da_accent"
-                    app:cornerRadius="16dp" />
+                    android:textColor="@color/da_text"
+                    android:textSize="14sp"
+                    app:backgroundTint="#26FFFFFF"
+                    app:strokeColor="@color/da_border"
+                    app:strokeWidth="1dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
 
                 <!-- 旋转显示（2026-12-03 用户要求）：横↔竖一键切换，同时把投屏画布上报序
                      改成同一方向（设置页的「屏幕方向」与此同源），旋转状态持久化。
@@ -1219,18 +1518,23 @@
                     android:id="@+id/rotate_button"
                     style="@style/Widget.MaterialComponents.Button"
                     android:layout_width="0dp"
-                    android:layout_height="60dp"
+                    android:layout_height="52dp"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:minWidth="0dp"
                     android:text="@string/home_rotate_display"
                     android:textAllCaps="false"
-                    android:textColor="@color/da_background"
-                    android:textSize="16sp"
-                    app:backgroundTint="@color/da_accent"
-                    app:cornerRadius="16dp" />
+                    android:textColor="@color/da_text"
+                    android:textSize="14sp"
+                    app:backgroundTint="#26FFFFFF"
+                    app:strokeColor="@color/da_border"
+                    app:strokeWidth="1dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="28dp" />
             </LinearLayout>
 
     </LinearLayout>
 
 </LinearLayout>
+</FrameLayout>

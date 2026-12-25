@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E 胶囊选中态：选中白底，未选浅玻璃。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:color="@color/da_accent" />
+    <item android:state_enabled="false" android:color="#1AFFFFFF" />
+    <item android:color="#26FFFFFF" />
+</selector>

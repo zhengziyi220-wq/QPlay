@@ -7,6 +7,8 @@ import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbRequest
 import android.os.Build
 import android.util.Log
+import com.qplay.diagnostics.NcmDumpDirection
+import com.qplay.diagnostics.NcmDumpRecorder
 import java.io.Closeable
 import java.nio.ByteBuffer
 import java.util.ArrayDeque
@@ -111,6 +113,8 @@ class NcmUsbBridge internal constructor(
             loggedWriteTimeout = false
             Log.i(IphoneCarPlayConfiguration.TAG, "ncm bulk-out became ready")
         }
+        // 模块 C 抓帧：只抓真正发出去的帧；开关关时 recorder 一次 volatile 读就返回。
+        NcmDumpRecorder.capture(NcmDumpDirection.TX, frame)
     }
 
     /**
@@ -296,6 +300,8 @@ class NcmUsbBridge internal constructor(
         }
         frames.addLast(frame)
         queuedBytes += frame.size
+        // 模块 C 抓帧（RX）：完整以太帧入队点，TUN/lwIP 两条路都经过这里。
+        NcmDumpRecorder.capture(NcmDumpDirection.RX, frame)
     }
 
     private fun pollFrame(): ByteArray {

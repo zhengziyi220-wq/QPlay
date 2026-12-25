@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E 输入框：浅一档玻璃 + 半透明白描边，白字可读。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#33FFFFFF" />
+    <corners android:radius="16dp" />
+    <stroke android:width="1dp" android:color="@color/da_border" />
+</shape>

@@ -29,10 +29,12 @@ import java.net.Socket
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Hosts the AirPlay TCP listener for both NCM/VPN and local-only Wi-Fi transports.
+ * Hosts the AirPlay TCP listener for wired NCM and local-only Wi-Fi transports.
  *
- * The wired path also owns the Android VPN tunnel and NCM IPv6 bridge. VPN consent is requested
- * with [prepare] before binding.
+ * Wired has two network paths (see CarPlayWiredNetworkPreferences): the lwIP
+ * user-space IPv6 stack (default, no VPN at all) and the legacy VpnService TUN
+ * bridge. The class keeps its historical name because the manifest service
+ * declaration and the Tesla tunnel still live here.
  */
 open class CarPlayVpnService : VpnService() {
     inner class LocalBinder : Binder() {
@@ -41,7 +43,12 @@ open class CarPlayVpnService : VpnService() {
     }
 
     sealed class AttachResult {
-        data class Started(val port: Int) : AttachResult()
+        /** [actual] 本次实际走的模式；[note] 决策/降级原因（日志与状态显示）。 */
+        data class Started(
+            val port: Int,
+            val actual: ActualWiredNetwork = ActualWiredNetwork.TUN,
+            val note: String = "",
+        ) : AttachResult()
 
         data object AlreadyStarted : AttachResult()
 
@@ -66,6 +73,7 @@ open class CarPlayVpnService : VpnService() {
     @Volatile private var attachment: AirPlayAttachment? = null
     private var serverSocket: ServerSocket? = null
     private var bridge: Ipv6NcmBridge? = null
+    private var lwipTransport: LwipCarPlayTransport? = null
     private var tun: ParcelFileDescriptor? = null
     private var attachGeneration = 0
     private var teslaAddress: String? = null
@@ -211,6 +219,7 @@ open class CarPlayVpnService : VpnService() {
         mfi: MfiAuthenticator?,
         listener: AirPlaySessionListener,
         media: AirPlayMediaHandler,
+        mode: CarPlayWiredNetworkMode = CarPlayWiredNetworkMode.AUTO,
     ): AttachResult {
         releaseLocked()
         active.set(true)
@@ -222,20 +231,71 @@ open class CarPlayVpnService : VpnService() {
             }
             require(hostMac.size == 6) { "hostMac must be 6 bytes" }
 
-            val tunFd = activateWiredTunnel(linkLocal)
+            // 双模（0.9.0，仿红旗 H5）：AUTO 已授权/隐藏 prepareVpn 成功时优先 TUN，
+            // 否则不弹窗静默降级 lwIP；手动用户态真免 VPN；手动 TUN 不降级。
+            // lwIP：用户态栈终结连接转发 127.0.0.1，RTSP 绑 loopback，不建 TUN。
+            val vpnAuthorized = mode != CarPlayWiredNetworkMode.USER_STACK &&
+                runCatching { prepare(this) == null }.getOrDefault(false)
+            val hiddenPrepared = mode != CarPlayWiredNetworkMode.USER_STACK &&
+                !vpnAuthorized && PrivilegedPaths.tryHiddenPrepareVpn(this)
+            var decision = WiredNetworkDecisionPolicy.decide(mode, vpnAuthorized, hiddenPrepared)
+            Log.i(TAG, "有线网络决策 mode=$mode → ${decision.actual}（${decision.reason}）")
 
-            val ipv6Bridge =
-                Ipv6NcmBridge(ncm, tunFd, hostMac) { error ->
+            fun startLwip(): InetAddress? {
+                val transport = LwipCarPlayTransport(ncm) { error ->
                     onTransportError(generation, listener, error)
                 }
-            ipv6Bridge.start()
-            bridge = ipv6Bridge
+                if (!transport.start(address.address, hostMac)) {
+                    transport.close()
+                    return null
+                }
+                lwipTransport = transport
+                return InetAddress.getByName("127.0.0.1")
+            }
+
+            var bindAddress: InetAddress? = null
+            if (decision.actual == ActualWiredNetwork.LWIP) {
+                bindAddress = startLwip() ?: run {
+                    releaseLocked()
+                    return AttachResult.Failed(
+                        "lwIP 用户态协议栈启动失败（native 库不可用），" +
+                            "可在 CarPlay 设置里把有线网络方式切回 TUN",
+                    )
+                }
+            } else {
+                try {
+                    val tunFd = activateWiredTunnel(linkLocal)
+                    val ipv6Bridge =
+                        Ipv6NcmBridge(ncm, tunFd, hostMac) { error ->
+                            onTransportError(generation, listener, error)
+                        }
+                    ipv6Bridge.start()
+                    bridge = ipv6Bridge
+                    bindAddress = address
+                } catch (error: Exception) {
+                    if (mode != CarPlayWiredNetworkMode.AUTO) throw error
+                    // AUTO 二次降级：establish 返回 null/抛错不报错，静默切 lwIP。
+                    Log.w(TAG, "AUTO 档 TUN 建立失败，降级 lwIP：${error.message}")
+                    runCatching { tun?.close() }; tun = null
+                    decision = WiredNetworkDecision(
+                        ActualWiredNetwork.LWIP,
+                        "自动：TUN 建立失败（${error.message}），降级 lwIP",
+                    )
+                    bindAddress = startLwip() ?: run {
+                        releaseLocked()
+                        return AttachResult.Failed(
+                            "TUN 建立失败且 lwIP 用户态协议栈启动失败（native 库不可用）",
+                        )
+                    }
+                }
+            }
 
             val port = startAirPlayServer(
                 generation,
-                AirPlayAttachment(address, config, identity, pairings, mfi, listener, media),
+                AirPlayAttachment(bindAddress!!, config, identity, pairings, mfi, listener, media),
             )
-            AttachResult.Started(port)
+            Log.i(TAG, "有线网络实际模式=${decision.actual}（${decision.reason}）")
+            AttachResult.Started(port, decision.actual, decision.reason)
         } catch (error: Exception) {
             releaseLocked()
             AttachResult.Failed(error.message ?: error.javaClass.simpleName)
@@ -299,8 +359,11 @@ open class CarPlayVpnService : VpnService() {
         teslaFailure =
             getString(UiR.string.ui_vpn_permission_revoked_authorize_it_in_settings_and_try)
         val listener = if (bridge != null) attachment?.listener else null
-        // Wireless AirPlay does not depend on the wired VPN.
-        if (bridge != null) releaseLocked() else closeTunnelLocked()
+        // Wireless and lwIP wired AirPlay do not depend on the VPN: only
+        // the TUN bridge dies with a revoke. Closing the lwIP transport
+        // here would black-hole a live session when another VPN (e.g.
+        // Clash) takes the slot -- exactly the coexistence this enables.
+        if (bridge != null) releaseLocked() else closeVpnTunnelLocked()
         closeTeslaLocked()
         teslaVpnStatus = TeslaHttpStatus(error = teslaFailure, mode = TeslaHttpMode.VPN)
         listener?.onTransportError("CarPlay VPN permission revoked")
@@ -445,6 +508,13 @@ open class CarPlayVpnService : VpnService() {
     }
 
     private fun closeTunnelLocked() {
+        closeVpnTunnelLocked()
+        lwipTransport?.close()
+        lwipTransport = null
+    }
+
+    /** TUN/VPN resources only; the lwIP transport needs no VPN consent. */
+    private fun closeVpnTunnelLocked() {
         bridge?.close()
         bridge = null
         tun?.close()

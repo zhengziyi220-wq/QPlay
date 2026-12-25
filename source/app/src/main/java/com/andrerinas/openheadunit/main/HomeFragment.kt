@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +19,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -31,6 +33,7 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.carlife.CarLifeManager
 import com.andrerinas.openheadunit.carlife.CarLifeProjectionActivity
+import com.andrerinas.openheadunit.carplay.CarPlayLinkPreferences
 import com.andrerinas.openheadunit.carplay.CarPlayRuntime
 import com.andrerinas.openheadunit.connection.IcocaBridge
 import com.andrerinas.openheadunit.icoca.IcocaProjectionActivity
@@ -43,9 +46,13 @@ import com.andrerinas.openheadunit.utils.SystemHome
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.qplay.app.ApReusePrefs
+import com.qplay.app.ProtocolEpoch
+import com.qplay.app.UsbArbitrationPolicy
+import com.qplay.app.UsbArbitrationPolicy.Protocol
 import com.qplay.hicar.AppSettings
 import com.qplay.hicar.AudioPreferences
 import com.qplay.hicar.BluetoothAddressPolicy
+import com.qplay.hicar.BluetoothAutoChannel
 import com.qplay.hicar.ConnectionService
 import com.qplay.hicar.ConnectionUiState
 import com.qplay.hicar.DeviceInfo
@@ -109,16 +116,19 @@ class HomeFragment : Fragment() {
      */
     private var aoaResidueLogged = false
 
+    /** 投屏设置折叠区展开状态：null=未手动操作，按屏幕尺寸默认（宽屏展开、窄屏/短高折叠）。 */
+    private var castSettingsExpanded: Boolean? = null
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View =
         inflater.inflate(R.layout.fragment_home, container, false)
 
     override fun onResume() {
         super.onResume()
         // WiFi 站点 IP 可能在设置页/系统设置里变化，回到首页刷新一次（iCAR03，2026-11-28）。
-        updateIpAddress()
         // 回到首页时恢复上次停留的 Tab（用户 2026-12-05：之前默认跳回 CarPlay）。
         hicarSelected = WirelessPreferences(requireContext()).homeHiCarTab
         setupModeSelection()
+        refreshCastSettingsSummary()
         logAoaResidueIfAny()
     }
 
@@ -164,40 +174,57 @@ class HomeFragment : Fragment() {
         // 横屏车机可用高度很小（1080x2340 手机横过来只有 393dp），30sp 的大标题 + 两段
         // 说明会把整张卡片顶出首屏 —— 横屏时单独走「紧凑」档（2026-12-03）。
         val short = cfg.screenHeightDp < 520
-        val pad = dp(if (short) 14 else if (narrow) 16 else 24)
-        view.findViewById<View>(R.id.home_root)?.setPadding(pad, pad, pad, pad)
+        // 0.8.6 横屏双区：宽>高且宽≥720dp 才触发（手机横屏/车机横屏），
+        // 竖屏（含宽屏平板竖屏）完全走 0.8.5 原排布，一行不改。
+        val landscape = cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp >= 720
+        if (landscape) applyLandscapeTwoPane(view, cfg)
+        val pad = dp(if (short) 12 else if (narrow) 14 else 20)
+        if (!landscape) {
+            view.findViewById<View>(R.id.home_root)?.setPadding(pad, pad, pad, pad)
+        }
 
+        // E·实景氛围版：headline 是 hero 大标题（「上车即连」），宽屏 56sp；
+        // 窄屏/短高横屏逐档收小但不消失，实景图+大标题是这一版的识别度。
         view.findViewById<TextView>(R.id.headline)?.setTextSize(
             TypedValue.COMPLEX_UNIT_SP,
-            if (short) 21f else if (narrow) 24f else 30f
+            // 横屏左区是 hero 区，大标题放大回参考图 E 的量级，不再被短高压到 32sp。
+            if (landscape) (if (short) 44f else 56f)
+            else if (short) 32f else if (narrow) 36f else 52f
         )
         view.findViewById<TextView>(R.id.description)?.setTextSize(
             TypedValue.COMPLEX_UNIT_SP,
-            if (short) 13f else if (narrow) 14f else 16f
+            if (landscape) 14f else if (short) 13f else if (narrow) 14f else 16f
         )
         view.findViewById<TextView>(R.id.pairing_code)?.setTextSize(
-            TypedValue.COMPLEX_UNIT_SP, if (narrow) 44f else 48f
+            // 横屏配对码在左区（约 36% 宽），48sp+字距会溢出，收一档。
+            TypedValue.COMPLEX_UNIT_SP, if (landscape) 40f else if (narrow) 44f else 48f
         )
 
-        // 横屏（可用高 < 520dp）时把品牌 slogan 整块收起来：393dp 的高度里，标题 + 两段
-        // 说明要吃掉 250dp，剩下的空间连「选择投屏模式」都露不出来。车机横屏是常态，
-        // slogan 没必要常驻；卡片和操作区才是要看的（2026-12-03）。
-        view.findViewById<View>(R.id.headline)?.visibility = if (short) View.GONE else View.VISIBLE
-        view.findViewById<View>(R.id.description)?.visibility = if (short) View.GONE else View.VISIBLE
+        // 短高横屏（可用高 < 520dp）只收 tagline / 说明 / 公众号行，hero 大标题保留
+        // （E 版参考图就是横屏大标题）；连接面板在滚动区内下滑可达，底部操作区固定。
+        // 横屏左区有纵向空间，tagline/说明回到 hero 区展示；公众号行短高时仍收起省高。
+        view.findViewById<View>(R.id.home_tagline)?.visibility =
+            if (short && !landscape) View.GONE else View.VISIBLE
+        view.findViewById<View>(R.id.follow_wechat)?.visibility =
+            if (short) View.GONE else View.VISIBLE
+        view.findViewById<View>(R.id.description)?.visibility =
+            if (short && !landscape) View.GONE else View.VISIBLE
 
-        // 横屏再把 2×2 操作区压成 1×4：两行按钮在 393dp 高度里要吃掉 160dp，
-        // 压成一行多出的 80dp 正好够卡片露出「状态 + 打开投屏」。
+        // 底部操作区压成 1×4 一行（0.8.5）：设置保留醒目（权重更大），
+        // 返回主屏幕/更新检测/旋转显示降权为同行小按钮，不再占两行大胶囊与主操作抢权重。
         view.findViewById<LinearLayout>(R.id.action_row_1)?.let { row1 ->
             val row2 = view.findViewById<LinearLayout>(R.id.action_row_2)
-            if (short && row2 != null && row2.visibility == View.VISIBLE && row2.childCount > 0) {
+            (row1.getChildAt(0)?.layoutParams as? LinearLayout.LayoutParams)?.weight = 1.3f
+            if (row2 != null && row2.visibility == View.VISIBLE && row2.childCount > 0) {
                 val moved = (0 until row2.childCount).map { row2.getChildAt(it) }
                 row2.removeAllViews()
                 moved.forEach { child ->
                     (child.layoutParams as LinearLayout.LayoutParams).apply {
                         width = 0
                         weight = 1f
-                        marginStart = dp(8)
+                        marginStart = dp(6)
                         topMargin = 0
+                        if (landscape) height = dp(if (cfg.screenHeightDp >= 600) 56 else 48)
                     }
                     row1.addView(child)
                 }
@@ -205,67 +232,37 @@ class HomeFragment : Fragment() {
             }
         }
 
-        // 状态 / 配对码 / 赞赏码：宽屏左右，窄屏上下。
-        view.findViewById<LinearLayout>(R.id.status_qr_row)?.let { row ->
-            val statusCol = row.findViewById<View>(R.id.status_col)
-            val qrCol = row.findViewById<View>(R.id.qr_col)
-            if (narrow) {
-                row.orientation = LinearLayout.VERTICAL
-                (statusCol.layoutParams as LinearLayout.LayoutParams).apply {
-                    width = LinearLayout.LayoutParams.MATCH_PARENT
-                    weight = 0f
-                }
-                (qrCol.layoutParams as LinearLayout.LayoutParams).apply {
-                    width = LinearLayout.LayoutParams.MATCH_PARENT
-                    weight = 0f
-                    marginStart = 0
-                    topMargin = dp(16)
-                }
-            } else {
-                row.orientation = LinearLayout.HORIZONTAL
-                (statusCol.layoutParams as LinearLayout.LayoutParams).apply {
-                    width = 0
-                    weight = 1f
-                }
-                (qrCol.layoutParams as LinearLayout.LayoutParams).apply {
-                    width = 0
-                    weight = 1f
-                    marginStart = dp(24)
-                    topMargin = 0
+        // 投屏设置两列网格：宽屏两列并排一屏放下，窄屏展开时竖排（每项满宽好点）。
+        // 横屏右区约占 2/3 宽，整屏 <1000dp 时两列会把分段标签挤窄，改竖排。
+        val castTwoCol = !narrow && (!landscape || cfg.screenWidthDp >= 1000)
+        listOf(R.id.cast_row_1, R.id.cast_row_2).forEach { rowId ->
+            view.findViewById<LinearLayout>(rowId)?.let { row ->
+                row.orientation = if (castTwoCol) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                for (i in 0 until row.childCount) {
+                    val lp = row.getChildAt(i).layoutParams as LinearLayout.LayoutParams
+                    if (!castTwoCol) {
+                        lp.width = LinearLayout.LayoutParams.MATCH_PARENT
+                        lp.weight = 0f
+                        lp.marginStart = 0
+                        lp.topMargin = if (i > 0) dp(14) else 0
+                    } else {
+                        lp.width = 0
+                        lp.weight = 1f
+                        lp.marginStart = if (i > 0) dp(12) else 0
+                        lp.topMargin = 0
+                    }
                 }
             }
         }
-
-        // IP 卡 / 连接指南：宽屏并排，窄屏堆叠。
-        view.findViewById<LinearLayout>(R.id.info_row)?.let { row ->
-            val ip = row.findViewById<View>(R.id.ip_card)
-            val guide = row.findViewById<View>(R.id.guide_card)
-            if (narrow) {
-                row.orientation = LinearLayout.VERTICAL
-                (ip.layoutParams as LinearLayout.LayoutParams).apply {
-                    width = LinearLayout.LayoutParams.MATCH_PARENT
-                    weight = 0f
-                }
-                (guide.layoutParams as LinearLayout.LayoutParams).apply {
-                    width = LinearLayout.LayoutParams.MATCH_PARENT
-                    weight = 0f
-                    marginStart = 0
-                    topMargin = dp(12)
-                }
-            } else {
-                row.orientation = LinearLayout.HORIZONTAL
-                (ip.layoutParams as LinearLayout.LayoutParams).apply {
-                    width = 0
-                    weight = 1f
-                }
-                (guide.layoutParams as LinearLayout.LayoutParams).apply {
-                    width = 0
-                    weight = 1f
-                    marginStart = dp(16)
-                    topMargin = 0
-                }
-            }
-        }
+        // 折叠默认（0.8.8 高度分档）：横屏高 ≥600dp 是舒展档，右面板填满全高，
+        // 投屏设置默认展开两列网格填纵向空间；横屏高 <600dp 紧凑档默认折叠摘要，
+        // 保主操作一屏可见。竖屏维持 0.8.5：宽屏且高度够才展开。
+        setCastSettingsExpanded(
+            view,
+            castSettingsExpanded ?: castSettingsDefaultExpanded(
+                landscape, narrow, short, cfg.screenHeightDp
+            )
+        )
 
         // 热点两颗按钮在窄屏上太窄：直接竖排。
         view.findViewById<LinearLayout>(R.id.hotspot_row)?.let { row ->
@@ -284,8 +281,88 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * 0.8.6 横屏双区（向参考图 E 靠）：左 1/3 hero 区（字标/大标题/协议说明/状态/配对码/提示），
+     * 右 2/3 毛玻璃控制面板（协议/连接/连接方式/投屏设置/HiCar），左右各自独立滚动，
+     * 底部四按钮全宽 slim 底栏。只在横屏调用，竖屏视图树原样不动；旋转会重建 Activity，
+     * 这里再加 tag 守卫防同一视图重复重排。控件只是换父容器，id 与接线全不变。
+     */
+    private fun applyLandscapeTwoPane(view: View, cfg: Configuration) =
+        applyLandscapeTwoPane(view, cfg, resources.displayMetrics.density)
+
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    /** 投屏设置折叠区展开/收起（0.8.5）：内容显隐 + 箭头方向，摘要行始终显示当前值。 */
+    private fun setCastSettingsExpanded(root: View, expanded: Boolean) {
+        root.findViewById<View>(R.id.cast_settings_content)?.visibility =
+            if (expanded) View.VISIBLE else View.GONE
+        root.findViewById<TextView>(R.id.cast_settings_chevron)?.text = if (expanded) "▴" else "▾"
+        root.findViewById<View>(R.id.cast_settings_header)?.contentDescription =
+            getString(R.string.cast_settings_title)
+    }
+
+    /** 折叠摘要：把当前档位拼成一行（建网方式 · 分辨率 · 帧率 · 频段），折叠时一眼看到当前值。 */
+    private fun refreshCastSettingsSummary() {
+        val v = view ?: return
+        val summary = v.findViewById<TextView>(R.id.cast_settings_summary) ?: return
+        if (hicarSelected) return
+        if (currentMode == ProjectionMode.CARPLAY) {
+            // CarPlay 摘要带上连接方式档位（独立偏好，与 CarLink 的有线/无线互不影响）。
+            val wired = CarPlayLinkPreferences(requireContext()).transportWired
+            summary.text = (if (wired) "USB 有线" else "无线") + " · " +
+                getString(R.string.hotspot_open_system_settings)
+            return
+        }
+        fun checkedText(groupId: Int, blockId: Int): String? {
+            if (v.findViewById<View>(blockId)?.visibility != View.VISIBLE) return null
+            val group = v.findViewById<MaterialButtonToggleGroup>(groupId) ?: return null
+            val id = group.checkedButtonId
+            if (id == View.NO_ID) return null
+            return v.findViewById<Button>(id)?.text?.toString()?.takeIf { it.isNotBlank() }
+        }
+        summary.text = listOfNotNull(
+            checkedText(R.id.carlink_wifi_tabs, R.id.block_wifi_mode),
+            checkedText(R.id.cast_resolution_tabs, R.id.block_resolution),
+            checkedText(R.id.cast_fps_tabs, R.id.block_fps),
+            checkedText(R.id.carlink_band_tabs, R.id.block_carlink_band),
+        ).joinToString(" · ")
+    }
+
+    /** 投屏设置折叠区接线：点标题行展开/收起；任一档位变化刷新摘要。 */
+    private fun setupCastSettings(view: View) {
+        view.findViewById<View>(R.id.cast_settings_header)?.setOnClickListener {
+            val content = view.findViewById<View>(R.id.cast_settings_content)
+            val expand = content?.visibility != View.VISIBLE
+            castSettingsExpanded = expand
+            setCastSettingsExpanded(view, expand)
+        }
+        listOf(
+            R.id.link_mode_tabs, R.id.carlink_wifi_tabs, R.id.cast_resolution_tabs,
+            R.id.cast_fps_tabs, R.id.carlink_band_tabs,
+        ).forEach { groupId ->
+            view.findViewById<MaterialButtonToggleGroup>(groupId)?.let { group ->
+                // 选中态不只靠白底：选中加粗，未选常规（0.8.5）。
+                fun paintChecked() {
+                    for (i in 0 until group.childCount) {
+                        (group.getChildAt(i) as? Button)?.setTypeface(
+                            null,
+                            if (group.getChildAt(i).id == group.checkedButtonId)
+                                android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
+                        )
+                    }
+                }
+                paintChecked()
+                group.addOnButtonCheckedListener { _, _, isChecked ->
+                    if (isChecked) {
+                        paintChecked()
+                        refreshCastSettingsSummary()
+                    }
+                }
+            }
+        }
+        refreshCastSettingsSummary()
+    }
 
     // ------------------------------------------------------------------
     // 三模式选择
@@ -333,7 +410,9 @@ class HomeFragment : Fragment() {
     /** 无线 HiCar 的运行时权限：齐了再真正开始。 */
     private val hicarPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted.values.all { it }) {
-            beginHiCarWireless()
+            // 授权框期间可能切了协议/档位：回来先复查，别在新协议下起 HiCar 无线。
+            if (hicarSelected && !WirelessPreferences(requireContext()).hicarWired) beginHiCarWireless()
+            else AppLog.i("HomeFragment: 权限回来时已切协议/档位，不起 HiCar 无线")
         } else {
             Toast.makeText(requireContext(), "缺少权限，无法开始 HiCar 无线连接", Toast.LENGTH_LONG).show()
         }
@@ -342,34 +421,81 @@ class HomeFragment : Fragment() {
     /** 有线 HiCar 的 VPN 授权：在首页拉系统授权页，同意后直接建连，不再跳冗余配置页。 */
     private val hicarVpnLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
-            beginHiCarWired()
+            if (hicarSelected && WirelessPreferences(requireContext()).hicarWired) beginHiCarWired()
+            else AppLog.i("HomeFragment: VPN 授权回来时已切协议/档位，不起 HiCar 有线")
         } else {
             Toast.makeText(requireContext(), "未授予 VPN 权限，无法用数据线连接", Toast.LENGTH_LONG).show()
         }
     }
 
+    /**
+     * 停掉一条协议的会话（完整互斥的一格）：没在跑时必须是无副作用的。
+     * HiCar 有线/无线两条都停——离开 HiCar 只停无线时，有线会话还在后台占解码器/音频。
+     */
+    private fun stopProtocol(protocol: Protocol) {
+        // 世代令牌：排队中的 start（状态还没变 active）一并作废——
+        // 旧实现只停 active 会话，排队 start 会在新协议下把旧链路拉起来。
+        ProtocolEpoch.bump()
+        when (protocol) {
+            Protocol.CARLINK -> {
+                if (app.icocaBridge.isStarted ||
+                    app.icocaBridge.state.value.phase != IcocaBridge.Phase.Idle
+                ) {
+                    app.icocaBridge.disconnectSession()
+                    AppLog.i("HomeFragment: 已停掉 CarLink(ICCOA) 链路")
+                }
+                ProjectionArbiter.release(ProjectionMode.CARLINK)
+            }
+            Protocol.CARLIFE -> {
+                runCatching { CarLifeManager.disconnect() }
+                ProjectionArbiter.release(ProjectionMode.CARLIFE)
+            }
+            Protocol.CARPLAY -> {
+                runCatching { CarPlayRuntime.stop() }
+                ProjectionArbiter.release(ProjectionMode.CARPLAY)
+            }
+            Protocol.HICAR -> {
+                val hiCarApp = requireActivity().application as? HiCarApp
+                // 无条件停：pending/延时拨号不在 active 里，只停 active 会漏掉待办。
+                hiCarApp?.wireless?.stop()
+                hiCarApp?.connection?.takeIf { it.state.value.active }?.stop()
+                hicarProjectionOpened = false
+                AppLog.i("HomeFragment: 已停掉 HiCar 有线+无线会话")
+            }
+        }
+    }
+
+    /** 切到目标协议前，把其它三条全部收干净（不看从哪来，残留会话一并清）。 */
+    private fun stopOtherProtocols(target: Protocol) {
+        UsbArbitrationPolicy.protocolsToStop(target).forEach { stopProtocol(it) }
+    }
+
     private fun selectHiCar() {
         hicarSelected = true
         WirelessPreferences(requireContext()).homeHiCarTab = true
-        // 严格互斥：进 HiCar tab 先停 CarLink（ICCOA）链路，否则手机端继续弹 CarWith 配对、
-        // 占着蓝牙/Wi-Fi，用户看到的就是「点 HiCar 却唤醒了 CarLink」（2026-12-10 用户反馈）。
-        if (app.icocaBridge.isStarted) {
-            app.icocaBridge.disconnectSession()
-            AppLog.i("HomeFragment: 进入 HiCar Tab —— 已停掉 CarLink(ICCOA) 链路")
-        }
+        // 完整互斥：进 HiCar 先停 CarLink/CarLife/CarPlay 三条，否则手机端继续弹
+        // CarWith 配对、占着蓝牙/Wi-Fi/USB（2026-12-10 用户反馈「点 HiCar 却唤醒了 CarLink」）。
+        stopOtherProtocols(Protocol.HICAR)
         highlightHiCarButton(true)
         applyHiCarVisibility()
         refreshHicarOptions()
         // 每次进入 HiCar Tab 重新检测原车 HiCar（用户可能刚停用/恢复）。
         refreshNativeHiCarWarning()
-        (requireActivity().application as? HiCarApp)?.let { renderHiCarInline(it.wireless.state.value) }
+        (requireActivity().application as? HiCarApp)?.let {
+            it.wireless.onProtocolChanged()
+            renderHiCarInline(it.wireless.state.value)
+        }
         AppLog.i("HomeFragment: HiCar tab selected")
+        // 切协议补扫已插设备并做跳页判定（先插线再切 HiCar 有线档也要进页）。
+        (activity as? MainActivity)?.rescanPluggedDevices("切到 HiCar")
     }
 
     /** HiCar Tab 的可见性收口：收起 CarLink 的档位字段，只显示 HiCar 面板。 */
     private fun applyHiCarVisibility() {
         val v = view ?: return
         v.findViewById<View>(R.id.block_link_mode)?.visibility = View.GONE
+        v.findViewById<View>(R.id.cast_settings_section)?.visibility = View.GONE
+        v.findViewById<View>(R.id.block_wifi_mode)?.visibility = View.GONE
         v.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility = View.GONE
         v.findViewById<View>(R.id.block_resolution)?.visibility = View.GONE
         v.findViewById<View>(R.id.block_fps)?.visibility = View.GONE
@@ -377,12 +503,11 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.hotspot_notice)?.visibility = View.GONE
         v.findViewById<View>(R.id.hotspot_row)?.visibility = View.GONE
         v.findViewById<View>(R.id.link_action_row)?.visibility = View.GONE
-        // CarLink 的状态/二维码区不能在 HiCar Tab 下露出（否则显示「等待插入数据线」）。
+        // CarLink 的状态区不能在 HiCar Tab 下露出（否则显示「等待插入数据线」）。
         v.findViewById<View>(R.id.status_qr_row)?.visibility = View.GONE
         v.findViewById<View>(R.id.hint_text)?.visibility = View.GONE
         v.findViewById<View>(R.id.mode_hint)?.let { (it as TextView).text = getString(R.string.hicar_hint_common) }
         v.findViewById<View>(R.id.block_hicar)?.visibility = View.VISIBLE
-        updateGuideCard()
     }
 
     private fun highlightHiCarButton(on: Boolean) {
@@ -394,12 +519,14 @@ class HomeFragment : Fragment() {
         view?.findViewById<Button>(R.id.mode_hicar)?.let { button ->
             button.backgroundTintList = if (on) accent else surface
             button.setTextColor(if (on) selected else normal)
+            button.setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
         if (on) {
             listOf(R.id.mode_carlink, R.id.mode_carplay).forEach { id ->
                 view?.findViewById<Button>(id)?.let {
                     it.backgroundTintList = surface
                     it.setTextColor(normal)
+                    it.setTypeface(null, android.graphics.Typeface.NORMAL)
                 }
             }
         }
@@ -418,13 +545,17 @@ class HomeFragment : Fragment() {
                 val wired = checkedId == R.id.hicar_link_wired
                 if (prefs.hicarWired == wired) return@addOnButtonCheckedListener
                 // 切通道先停掉两条会话：旧的只停无线，切到无线档时有线会话还在后台占解码器/音频。
+                ProtocolEpoch.bump()
                 val app = requireActivity().application as? HiCarApp
-                app?.wireless?.takeIf { it.state.value.active }?.stop()
+                app?.wireless?.stop()
                 app?.connection?.takeIf { it.state.value.active }?.stop()
                 hicarProjectionOpened = false
                 prefs.hicarWired = wired
+                app?.wireless?.onGearChanged()
                 AppLog.i("HomeFragment: HiCar 连接方式 → ${if (wired) "有线(USB)" else "无线"}")
                 refreshHicarOptions()
+                // 切档补扫：已插着华为手机切有线档 → 跳页判定；切无线档不跳。
+                (activity as? MainActivity)?.rescanPluggedDevices("HiCar 切档")
             }
         }
         v.findViewById<MaterialButtonToggleGroup>(R.id.hicar_wifi_tabs)?.let { tabs ->
@@ -462,23 +593,56 @@ class HomeFragment : Fragment() {
                 val five = checkedId == R.id.hicar_band_5
                 if (prefs.carHotspotFiveGhz == five) return@addOnButtonCheckedListener
                 prefs.carHotspotFiveGhz = five
-                AppLog.i("HomeFragment: HiCar 车机热点频段 → ${if (five) "5G" else "2.4G"}")
-                // 频段参与建网协商：会话在跑时先停掉，保证下次按新频段协商（同设置页口径）。
+                AppLog.i("HomeFragment: HiCar 上报频段 → ${if (five) "5G" else "2.4G"}")
+                // 上报频段参与建网协商：会话在跑时先停掉，保证下次按新频段协商（同设置页口径）。
+                // 只改报给手机的频率，不改热点本身（热点频段在车机系统设置里改）。
                 val app = requireActivity().application as? HiCarApp
                 val wasActive = app?.wireless?.state?.value?.active == true
                 if (wasActive) app?.wireless?.stop()
                 Toast.makeText(
                     requireContext(),
-                    if (wasActive) "频段已切换，已停止当前连接，请重新连接" else "频段已切换，下次连接生效",
+                    if (wasActive) "上报频段已切换，已停止当前连接，请重新连接" else "上报频段已切换，下次连接生效",
                     Toast.LENGTH_SHORT,
                 ).show()
             }
         }
         setupHicarAudioButtons()
         setupHicarWiredNetButton()
+        setupHiCarSettingsEntry()
         startHiCarInlineWatch()
         refreshHicarOptions()
         refreshNativeHiCarWarning()
+    }
+
+    /**
+     * HiCar 设置入口（清晰度/帧率/界面大小/全屏/声音延后/频段/蓝牙手填）：
+     * 面板底部加一颗按钮进 ModeSettingsFragment(mode=hicar)，逐行可达。
+     * setupHicarPanel 每次 onResume 都跑，用 tag 防重复添加。
+     */
+    private fun setupHiCarSettingsEntry() {
+        val block = view?.findViewById<LinearLayout>(R.id.block_hicar) ?: return
+        if (block.findViewWithTag<View>(HICAR_SETTINGS_ENTRY_TAG) != null) return
+        val ctx = requireContext()
+        val button = com.google.android.material.button.MaterialButton(ctx).apply {
+            tag = HICAR_SETTINGS_ENTRY_TAG
+            text = "HiCar 设置（清晰度 / 帧率 / 界面大小 / 声音延后）"
+            isAllCaps = false
+            textSize = 16f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (52 * resources.displayMetrics.density).toInt(),
+            ).apply { topMargin = (10 * resources.displayMetrics.density).toInt() }
+            setOnClickListener {
+                runCatching {
+                    androidx.navigation.fragment.NavHostFragment.findNavController(this@HomeFragment)
+                        .navigate(
+                            R.id.modeSettingsFragment,
+                            android.os.Bundle().apply { putString("mode", "hicar") },
+                        )
+                }.onFailure { AppLog.w("HomeFragment: 打开 HiCar 设置失败：${it.message}") }
+            }
+        }
+        block.addView(button)
     }
 
     /**
@@ -533,8 +697,9 @@ class HomeFragment : Fragment() {
         val wired = prefs.hicarWired
         v.findViewById<MaterialButtonToggleGroup>(R.id.hicar_link_tabs)?.visibility = View.VISIBLE
         v.findViewById<MaterialButtonToggleGroup>(R.id.hicar_wifi_tabs)?.visibility = if (wired) View.GONE else View.VISIBLE
-        // 内联配置区（0.7.1）：蓝牙地址只在无线档显示；热点名称/密码只在选「车机热点」时显示。
-        v.findViewById<View>(R.id.hicar_config)?.visibility = if (wired) View.GONE else View.VISIBLE
+        // 内联配置区（0.7.1）：蓝牙地址手填有线档也要可达（提前填好、切无线即用，
+        // 以前有线档整区隐藏根本进不去）；热点名称/密码只在选「车机热点」时显示。
+        v.findViewById<View>(R.id.hicar_config)?.visibility = View.VISIBLE
         v.findViewById<View>(R.id.hicar_hotspot_config)?.visibility =
             if (!wired && prefs.carHotspot) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hicar_vpn_card)?.visibility = if (wired) View.VISIBLE else View.GONE
@@ -568,6 +733,44 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /** 蓝牙地址来源行：自动获取（带渠道）/ 手填 / 未读到，一眼看懂当前生效的是哪个。 */
+    private fun refreshHicarBtSource() {
+        val v = view ?: return
+        val ctx = context ?: return
+        val sourceView = v.findViewById<TextView>(R.id.hicar_bt_source) ?: return
+        val manual = BluetoothAddressPolicy.normalize(AppSettings(ctx).manualBluetoothAddress)
+        val auto = DeviceInfo.autoBluetoothAddress(ctx)
+        sourceView.text = when {
+            auto != null && manual != null && manual != auto.address -> getString(
+                R.string.hicar_bt_source_auto_manual_diff,
+                getString(
+                    when (auto.channel) {
+                        BluetoothAutoChannel.SECURE_SETTING -> R.string.hicar_bt_channel_secure
+                        BluetoothAutoChannel.SYSTEM_PROPERTY -> R.string.hicar_bt_channel_property
+                        BluetoothAutoChannel.VENDOR_PROPERTY -> R.string.hicar_bt_channel_vendor
+                        BluetoothAutoChannel.ADAPTER -> R.string.hicar_bt_channel_adapter
+                    },
+                ),
+                auto.address,
+                manual,
+            )
+            auto != null -> getString(
+                R.string.hicar_bt_source_auto,
+                getString(
+                    when (auto.channel) {
+                        BluetoothAutoChannel.SECURE_SETTING -> R.string.hicar_bt_channel_secure
+                        BluetoothAutoChannel.SYSTEM_PROPERTY -> R.string.hicar_bt_channel_property
+                        BluetoothAutoChannel.VENDOR_PROPERTY -> R.string.hicar_bt_channel_vendor
+                        BluetoothAutoChannel.ADAPTER -> R.string.hicar_bt_channel_adapter
+                    },
+                ),
+                auto.address,
+            )
+            manual != null -> getString(R.string.hicar_bt_source_manual, manual)
+            else -> getString(R.string.hicar_bt_source_missing)
+        } + "\n有线优先手填地址，无线优先系统真实地址"
+    }
+
     /**
      * HiCar 内联配置（0.7.1 用户要求）：蓝牙地址、车机热点名称/密码直接放在首页 Tab，
      * 位于「WLAN 直连 / 车机热点」与「开始连接」之间，与 CarLink 同口径 —— 不再进
@@ -580,17 +783,17 @@ class HomeFragment : Fragment() {
         val appSettings = AppSettings(ctx)
 
         val btInput = v.findViewById<EditText>(R.id.hicar_bt_input)
-        // 预填：手填值优先，否则显示系统读到的地址（让用户看到当前生效的是哪个）。
-        val shownAddress = BluetoothAddressPolicy.normalize(appSettings.manualBluetoothAddress)
-            ?: BluetoothAddressPolicy.normalize(DeviceInfo.systemBluetoothAddress(ctx))
-        btInput.setText(shownAddress.orEmpty())
+        // 输入框只预填手填值：自动获取的地址显示在下方来源行，避免失焦保存时把自动地址误存成手填。
+        btInput.setText(BluetoothAddressPolicy.normalize(appSettings.manualBluetoothAddress).orEmpty())
+        refreshHicarBtSource()
         fun saveBt() {
             val raw = btInput.text?.toString()?.trim().orEmpty()
             if (raw.isEmpty()) {
-                // 清空 = 回落系统地址（系统读不到时，开始连接会再提示填写）。
+                // 清空 = 回落自动获取地址（读不到时，开始连接会再提示填写）。
                 if (appSettings.manualBluetoothAddress != null) {
                     appSettings.manualBluetoothAddress = null
-                    Toast.makeText(ctx, "已清除，将使用系统蓝牙地址", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, "已清除，将使用自动获取的蓝牙地址", Toast.LENGTH_SHORT).show()
+                    refreshHicarBtSource()
                 }
                 return
             }
@@ -606,6 +809,7 @@ class HomeFragment : Fragment() {
             }
             appSettings.manualBluetoothAddress = normalized
             btInput.setText(normalized)
+            refreshHicarBtSource()
             Toast.makeText(ctx, "已保存：$normalized", Toast.LENGTH_SHORT).show()
         }
         btInput.setOnEditorActionListener { _, actionId, _ ->
@@ -765,6 +969,7 @@ class HomeFragment : Fragment() {
                     settings.manualBluetoothAddress = normalized
                     // 首页内联输入框同步刷新（0.7.1）。
                     view?.findViewById<EditText>(R.id.hicar_bt_input)?.setText(normalized)
+                    refreshHicarBtSource()
                     Toast.makeText(ctx, "已保存：$normalized", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -1177,30 +1382,13 @@ class HomeFragment : Fragment() {
         WirelessNotice.BluetoothOff -> "请打开车机蓝牙"
         WirelessNotice.HotspotUnsupported -> "这台车机是安卓 8.0 以下，用不了无线连接"
         WirelessNotice.WiredActive -> "有线连接正在进行，先停止有线再用无线"
-        WirelessNotice.WiredOnly -> "设置里开着「只用数据线连接」，无线已关闭"
+        WirelessNotice.WiredOnly -> "当前是 USB 有线档，无线已关闭（切到无线档再连）"
         is WirelessNotice.PermissionsDenied -> "缺少权限：${notice.missing.joinToString("、")}"
         is WirelessNotice.StartFailed -> "启动失败：${notice.reason}"
         is WirelessNotice.Ended -> "上次连接结束：${notice.cause}"
         is WirelessNotice.IdentityInvalid -> "身份文件无效：${notice.reason}"
         is WirelessNotice.TrustStoreCorrupt -> "配对记录损坏：${notice.reason}"
         is WirelessNotice.TrustStoreUnavailable -> "配对记录不可用：${notice.reason}"
-    }
-
-    private fun openHiCar() {
-        val ctx = requireContext()
-        val prefs = WirelessPreferences(ctx)
-        if (!prefs.hicarWired) {
-            val manual = AppSettings(ctx).manualBluetoothAddress
-            val system = DeviceInfo.systemBluetoothAddress(ctx)
-            if (BluetoothAddressPolicy.normalize(manual) == null && BluetoothAddressPolicy.normalize(system) == null) {
-                Toast.makeText(ctx, R.string.hicar_need_bt, Toast.LENGTH_LONG).show()
-                editHicarBluetoothAddress()
-                return
-            }
-        }
-        val intent = Intent(ctx, HiCarActivity::class.java)
-            .putExtra(HiCarActivity.EXTRA_WIRED, prefs.hicarWired)
-        startActivity(intent)
     }
 
     /**
@@ -1212,11 +1400,10 @@ class HomeFragment : Fragment() {
     private fun switchMode(mode: ProjectionMode) {
         val leavingHiCar = hicarSelected
         if (leavingHiCar) {
-            // 从 HiCar 面板切回 CarLink/CarPlay：停掉 HiCar 会话（两种连接不能同时占音频/解码器），收起面板。
+            // 从 HiCar 面板切回 CarLink/CarPlay：有线+无线都停（不能同时占音频/解码器），收起面板。
             hicarSelected = false
             WirelessPreferences(requireContext()).homeHiCarTab = false
-            (requireActivity().application as? HiCarApp)?.wireless?.takeIf { it.state.value.active }?.stop()
-            hicarProjectionOpened = false
+            stopProtocol(Protocol.HICAR)
             highlightHiCarButton(false)
             view?.findViewById<View>(R.id.block_hicar)?.visibility = View.GONE
             view?.findViewById<View>(R.id.hicar_qr)?.visibility = View.GONE
@@ -1226,11 +1413,22 @@ class HomeFragment : Fragment() {
                 highlightModeButton(mode)
                 updateModeHint(mode)
                 applyModeVisibility(mode)
-                // 从 HiCar 切回 CarLink：进 HiCar 时已 disconnectSession() 停掉 ICCOA，
-                // 这里必须重新起链，否则模式按钮亮着却永远连不上（2026-12-10）。
-                if (mode == ProjectionMode.CARLINK && !app.icocaBridge.isStarted) {
-                    MainActivityBridge.startLink(requireActivity() as MainActivity)
+                // 从 HiCar 切回 CarLink 必须重新起链：进 HiCar 时 disconnectSession()
+                // 停了 ICCOA 但不清 started，只看 !isStarted 永远起不来——
+                // restartLinkAfterProtocolSwitch 按状态机恢复停机态。
+                if (mode == ProjectionMode.CARLINK) {
+                    (activity as? MainActivity)?.restartLinkAfterProtocolSwitch("从 HiCar 切回 CarLink")
                 }
+                if (mode == ProjectionMode.CARLIFE) {
+                    // 切回 CarLife 待机：重挂 UDP 监听（disconnect 时停掉的），
+                    // 同模式早退不重挂的话手机广播没人收，待机是死的。
+                    CarLifeManager.ensureStandby(
+                        requireContext().applicationContext,
+                        wireless = !app.settings.usbLinkPreferred,
+                    )
+                }
+                (requireActivity().application as? HiCarApp)?.wireless?.onProtocolChanged()
+                (activity as? MainActivity)?.rescanPluggedDevices("从 HiCar 切回 $mode")
                 // 从 HiCar 面板切回同一个 Tab 时，link_action_row 是被 applyHiCarVisibility() 收起的；
                 // 这里不多画一次，「打开投屏 / 断开连接」就会一直不出现（用户 2026-12-05 反馈）。
                 render(app.icocaBridge.state.value)
@@ -1239,7 +1437,15 @@ class HomeFragment : Fragment() {
         }
         if (mode == currentMode) {
             // 重复点同一个模式：当作「重试一次」，但仍然不打断正在跑的会话。
+            // CarLife 待机监听可能被 disconnect 停掉：同模式重点也要重挂 UDP，
+            // 否则切回来待机是死的（旧实现直接早退）。
             AppLog.i("HomeFragment: mode already $mode — ignoring")
+            if (mode == ProjectionMode.CARLIFE) {
+                CarLifeManager.ensureStandby(
+                    requireContext().applicationContext,
+                    wireless = !app.settings.usbLinkPreferred,
+                )
+            }
             render(app.icocaBridge.state.value)
             return
         }
@@ -1248,40 +1454,18 @@ class HomeFragment : Fragment() {
         ProjectionMode.save(requireContext(), mode)
         AppLog.i("HomeFragment: mode $previous -> $mode")
 
-        // ① 先停旧链路：三模式共用同一个 USB AOA 配件会话，旧链路没收干净就起新链路，
-        //    手机会收到两次 accessory ident —— ACCESSORY_STRING_COUNT 从 6 累加到 11，
-        //    最终 Accessory handshake timeout（AOA 没有「主机让设备退出配件模式」的命令）。
-        when (mode) {
-            ProjectionMode.CARLINK -> {
-                // CarLife 侧先收干净，避免两个 SDK 同时抢 USB/AOA。
-                runCatching { CarLifeManager.disconnect() }
-                ProjectionArbiter.release(ProjectionMode.CARLIFE)
-            }
-
-            ProjectionMode.CARLIFE -> {
-                // ICCOA 彻底停：广播停掉，手机不会再弹 CarWith 配对。
-                if (app.icocaBridge.isStarted) app.icocaBridge.disconnectSession()
-                ProjectionArbiter.release(ProjectionMode.CARLINK)
-            }
-
-            ProjectionMode.CARPLAY -> {
-                // 没有 MFi 芯片就不可能有 CarPlay 会话；把两条链路都停掉，别让用户对着
-                // 一个永远连不上的界面等。
-                runCatching { CarLifeManager.disconnect() }
-                ProjectionArbiter.release(ProjectionMode.CARLIFE)
-                if (app.icocaBridge.isStarted) app.icocaBridge.disconnectSession()
-                ProjectionArbiter.release(ProjectionMode.CARLINK)
-            }
-        }
-        // CarPlay 的会话不挂在 Activity 上（2026-12-03 晚改为跨页面持续）：切走时必须真停，
-        // 否则 Wi-Fi P2P 组和 AirPlay 监听一直占着，CarLink/CarLife 起链路时会抢 Wi-Fi/USB。
-        if (previous == ProjectionMode.CARPLAY) {
-            AppLog.i("HomeFragment: 离开 CarPlay，停掉 CarPlay 会话")
-            runCatching { CarPlayRuntime.stop() }
-        }
-
-        // 旧模式可能是 CarPlay：它没有链路但照样占着租约（防止 CarLife 抢 USB），切走时也要还，
-        // 否则下一次 acquire() 会被自己上一次的占位挡住。
+        // ① 先停其它全部链路（完整互斥）：共用同一个 USB AOA 配件会话，旧链路没收干净
+        //    就起新链路，手机会收到两次 accessory ident —— ACCESSORY_STRING_COUNT
+        //    从 6 累加到 11，最终 Accessory handshake timeout（AOA 没有主机侧退出命令）。
+        //    CarPlay 会话跨页面持续、HiCar 有线+无线两条，都在 stopProtocol 里收干净；
+        //    租约也一并归还，否则下一次 acquire() 会被自己上一次的占位挡住。
+        stopOtherProtocols(
+            when (mode) {
+                ProjectionMode.CARLINK -> Protocol.CARLINK
+                ProjectionMode.CARLIFE -> Protocol.CARLIFE
+                ProjectionMode.CARPLAY -> Protocol.CARPLAY
+            },
+        )
         ProjectionArbiter.release(previous)
 
         // ② 停完旧链路后看车机 host 侧是否还枚举得到 0x18D1：还在 = 手机没退出配件模式，
@@ -1306,27 +1490,32 @@ class HomeFragment : Fragment() {
             val holder = ProjectionArbiter.owner()?.label ?: "其它模式"
             Toast.makeText(requireContext(), "$holder 会话占用中，先断开再切换", Toast.LENGTH_LONG).show()
             AppLog.w("HomeFragment: acquire($mode) 失败，owner=${ProjectionArbiter.owner()}，不起目标链路")
+            // 回滚：模式存档/UI 退回 previous，否则界面显示新模式、链路却没起，
+            // 下次开机还按新模式进。已停掉的旧会话不复活（用户重点一次即可）。
+            currentMode = previous
+            ProjectionMode.save(requireContext(), previous)
+            highlightModeButton(previous)
+            updateModeHint(previous)
+            applyModeVisibility(previous)
+            render(app.icocaBridge.state.value)
             return
         }
 
         // ④ 起目标链路。
         when (mode) {
             ProjectionMode.CARLINK -> {
-                if (!app.icocaBridge.isStarted) {
-                    (activity as? MainActivity)?.let { MainActivityBridge.startLink(it) }
-                }
+                // 切回 CarLink 自动起链：disconnectSession 不清 started，
+                // 不能用 !isStarted 当门——按状态机完整起链/恢复停机态。
+                (activity as? MainActivity)?.restartLinkAfterProtocolSwitch("切回 CarLink")
             }
 
             ProjectionMode.CARLIFE -> {
-                CarLifeManager.init(requireContext().applicationContext)
                 // 无线档：首页就把 UDP 7999 监听挂上 —— 手机端一打开 CarLife 就会广播，
                 // 车机停在首页也能直接连上，不必先点「打开投屏」再等（2026-12-03）。
-                if (!app.settings.usbLinkPreferred) {
-                    runCatching {
-                        com.baidu.carlifevehicle.connect.WifiConnectManager
-                            .getInstance().startWifiConnectThread()
-                    }
-                }
+                CarLifeManager.ensureStandby(
+                    requireContext().applicationContext,
+                    wireless = !app.settings.usbLinkPreferred,
+                )
             }
 
             ProjectionMode.CARPLAY -> {
@@ -1338,6 +1527,9 @@ class HomeFragment : Fragment() {
         highlightModeButton(mode)
         applyModeVisibility(mode)
         render(app.icocaBridge.state.value)
+        (requireActivity().application as? HiCarApp)?.wireless?.onProtocolChanged()
+        // 切协议补扫已插设备并做跳页判定（CarPlay 有线档插着 iPhone 切过来要进投屏页）。
+        (activity as? MainActivity)?.rescanPluggedDevices("切到 $mode")
     }
 
     /**
@@ -1349,7 +1541,9 @@ class HomeFragment : Fragment() {
      *    而是「手机与车机在同一局域网 + 手机端 CarLife App 往 UDP 7999 发广播」，
      *    车机收到广播后取手机 IP 连 6 条 TCP（7240/8240 等）。所以这里给「连接方式」这一个 Tab，
      *    分辨率/帧率仍由手机端协商，不显示。
-     *  · CarPlay：本机无 MFi 硬件，全部隐藏。
+     *  · CarPlay：只显示「连接方式」（无线 / USB 有线，读写 CarPlay 独立偏好
+     *    [CarPlayLinkPreferences.transportWired]，不串扰 CarLink 档位）；
+     *    分辨率/帧率/建网等 CarLink 专属档位隐藏。
      */
     private fun applyModeVisibility(mode: ProjectionMode) {
         // HiCar Tab 选中时首页只显示 HiCar 面板，绝不能被模式刷新重新点亮 CarLink/CarPlay 档位。
@@ -1362,9 +1556,15 @@ class HomeFragment : Fragment() {
         // AOA 线缆 / 同一局域网 UDP 广播。分辨率、帧率仍只属于 CarLink；「打开系统热点设置」
         // 2026-12-04 用户要求三档都显示：CarLife 有线复用 CarLink 有线，CarPlay 无线也依赖热点。
         v.findViewById<View>(R.id.block_link_mode)?.visibility =
-            if (carlink || carlife) View.VISIBLE else View.GONE
+            if (carlink || carlife || carplay) View.VISIBLE else View.GONE
+        // 同一颗档位控件按模式读写各自的偏好：切模式时先把选中态同步到该模式
+        // 的存量值（监听器里有等值守卫，同步本身不会触发切链）。
+        syncLinkModeTabs(mode)
         // 建网 Tab 只在 CarLink 无线档显示（USB 档、CarLife/CarPlay 下无意义）。
+        v.findViewById<View>(R.id.cast_settings_section)?.visibility = View.VISIBLE
         v.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility =
+            if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
+        v.findViewById<View>(R.id.block_wifi_mode)?.visibility =
             if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
         // 热点配置区只在「车机热点」(ap) 档显示，WLAN 直连 (p2p) 不需要。
         v.findViewById<View>(R.id.carlink_hotspot_config)?.visibility =
@@ -1384,57 +1584,22 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.status_qr_row)?.visibility = View.VISIBLE
         v.findViewById<View>(R.id.hint_text)?.visibility = View.VISIBLE
         if (!carlink) v.findViewById<View>(R.id.pairing_code_block)?.visibility = View.GONE
-        updateGuideCard()
+        refreshCastSettingsSummary()
     }
 
     /**
-     * 手机连接指南按 Tab 区分（0.7.1 用户要求）：
-     * CarLink → OPPO / 小米；CarPlay → iPhone；HiCar → 华为 / 荣耀。
-     * 切模式 / 切 HiCar Tab 都会走到这里，指南不再永远是 CarLink 那三段。
+     * 把「无线 / USB 有线」档位的选中态同步到当前模式的存量偏好：
+     * CarPlay 读独立键 [CarPlayLinkPreferences.transportWired]，
+     * CarLink/CarLife 读 `Settings.usbLinkPreferred`——两边互不串扰。
      */
-    private fun updateGuideCard() {
-        val v = view ?: return
-        val title = v.findViewById<TextView>(R.id.guide_title) ?: return
-        val line0 = v.findViewById<TextView>(R.id.guide_line0)
-        val line1 = v.findViewById<TextView>(R.id.guide_line1) ?: return
-        val line2 = v.findViewById<TextView>(R.id.guide_line2) ?: return
-        val line3 = v.findViewById<TextView>(R.id.guide_line3) ?: return
-        val base = getString(R.string.home_carlink_guide)
-        // 总述行（白字）默认收起，只有 CarLink 档用
-        line0?.visibility = View.GONE
-        when {
-            hicarSelected -> {
-                title.text = "$base · HiCar"
-                line1.setText(R.string.home_hicar_huawei)
-                line2.setText(R.string.home_hicar_connect)
-                line3.setText(R.string.home_hicar_tip)
-                line3.visibility = View.VISIBLE
-            }
-            currentMode == ProjectionMode.CARPLAY -> {
-                title.text = "$base · CarPlay"
-                line1.setText(R.string.home_carplay_iphone)
-                line2.setText(R.string.home_carplay_wireless)
-                line3.setText(R.string.home_carplay_tip)
-                line3.visibility = View.VISIBLE
-            }
-            else -> {
-                title.text = "$base · CarLink"
-                // 0.7.14：指南跟随「无线/有线」Tab —— 有线档给 USB 数据口 + 手机弹窗验证指引，
-                // 无线档保留原有 OPPO / 小米步骤。
-                // 0.7.14 后：支持范围总述提到最上面（白字），避免 OPPO 用户看到「Wi-Fi 直连」
-                // 以为不能用 USB 有线；有线档第一行也是这句，实际指引在后两行。
-                line0?.visibility = View.VISIBLE
-                line0?.setText(R.string.home_carlink_all_android)
-                if (app.settings.usbLinkPreferred) {
-                    line1.setText(R.string.home_carlink_wired)
-                    line2.setText(R.string.home_carlink_wired_check)
-                } else {
-                    line1.setText(R.string.home_carlink_oppo)
-                    line2.setText(R.string.home_carlink_xiaomi)
-                }
-                line3.visibility = View.GONE
-            }
+    private fun syncLinkModeTabs(mode: ProjectionMode) {
+        val wired = if (mode == ProjectionMode.CARPLAY) {
+            CarPlayLinkPreferences(requireContext()).transportWired
+        } else {
+            app.settings.usbLinkPreferred
         }
+        view?.findViewById<MaterialButtonToggleGroup>(R.id.link_mode_tabs)
+            ?.check(if (wired) R.id.link_mode_usb else R.id.link_mode_wireless)
     }
 
     private fun highlightModeButton(mode: ProjectionMode) {
@@ -1454,6 +1619,7 @@ class HomeFragment : Fragment() {
                 val on = m == mode
                 button.backgroundTintList = if (on) accent else surface
                 button.setTextColor(if (on) selected else normal)
+                button.setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             }
         }
     }
@@ -1473,49 +1639,12 @@ class HomeFragment : Fragment() {
         super.onDestroyView()
     }
 
-    /** 赞赏二维码放大弹窗：二维码小图在卡片里点开看，方便手机扫；下方附公众号。 */
-    private fun showRewardDialog() {
-        val size = (resources.displayMetrics.widthPixels * 0.55f).toInt()
-        val pad = size / 24
-        val image = ImageView(requireContext()).apply {
-            setImageResource(R.drawable.wechat_tip)
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setPadding(pad, pad, pad, pad)
-            layoutParams = ViewGroup.LayoutParams(size, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        // 2026-12-05 用户要求：赞赏二维码上面的文字去掉，只留二维码本身（弹窗里也不再挂公众号名）。
-        val container = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER_HORIZONTAL
-            addView(image)
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setView(container)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
-
-    /**
-     * 首页常驻显示车机在已连接 WiFi 上的 IP + adb 端口 5555，省掉另开工具查地址。
-     * 用 station IP（不是热点/AP 地址）—— adb connect <ip>:5555 走的就是这个网段。
-     */
-    private fun updateIpAddress() {
-        val root = view ?: return
-        val ip = com.andrerinas.openheadunit.utils.NetworkAddresses.stationIpv4(requireContext())
-        root.findViewById<TextView>(R.id.home_ip_address)?.text =
-            if (ip.isNullOrBlank()) getString(R.string.home_ip_unavailable)
-            else getString(R.string.home_ip_address, ip)
-    }
-
     override fun onViewCreated(view: View, state: Bundle?) {
         applyResponsiveLayout(view)
-        updateIpAddress()
+        setupCastSettings(view)
         // 首页左上角：品牌名后直接跟版本号（0.2.9.6 用户要求，便于一眼确认装的是哪版）。
         view.findViewById<TextView>(R.id.version_label)?.text =
             "v" + com.andrerinas.openheadunit.BuildConfig.VERSION_NAME
-        // 赞赏二维码（0.3.1 用户要求）：放在首页状态卡右半边，点开可放大扫码。
-        view.findViewById<View>(R.id.reward_qr)?.setOnClickListener { showRewardDialog() }
         view.findViewById<View>(R.id.settings_button).setOnClickListener {
             startActivity(Intent(requireContext(), SettingsActivity::class.java))
         }
@@ -1545,25 +1674,80 @@ class HomeFragment : Fragment() {
             tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 if (!isChecked) return@addOnButtonCheckedListener
                 val wantUsb = checkedId == R.id.link_mode_usb
+                // CarPlay 模式下这颗档位只管 CarPlay 独立偏好：绝不写
+                // usbLinkPreferred、不切 ICCOA 通道、不动 CarLife（防串扰）。
+                if (currentMode == ProjectionMode.CARPLAY && !hicarSelected) {
+                    val linkPrefs = CarPlayLinkPreferences(requireContext())
+                    if (linkPrefs.transportWired == wantUsb) return@addOnButtonCheckedListener
+                    ProtocolEpoch.bump()
+                    linkPrefs.transportWired = wantUsb
+                    AppLog.i(
+                        "Home: CarPlay 连接方式 → ${if (wantUsb) "USB 有线" else "无线"}" +
+                            "（独立偏好，不影响 CarLink 档位）"
+                    )
+                    refreshCastSettingsSummary()
+                    // 会话正在跑就立即按新档重启（严格互斥，同 CarLink 切档口径）；
+                    // 没在跑则下次打开投屏 / 插线拉起时生效。
+                    val restarted = CarPlayRuntime.restartIfRunning(requireContext())
+                    Toast.makeText(
+                        requireContext(),
+                        when {
+                            restarted && wantUsb -> "已切换到 USB 有线，正在重启 CarPlay，请插上数据线"
+                            restarted -> "已切换到无线，正在重启 CarPlay"
+                            wantUsb -> "已切换到 USB 有线，下次打开投屏或插线时生效"
+                            else -> "已切换到无线，下次连接生效"
+                        },
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    renderCarPlaySessionUi()
+                    // 切档补扫：已插着 iPhone 切有线档 → 跳页判定进投屏页。
+                    (activity as? MainActivity)?.rescanPluggedDevices("CarPlay 切档")
+                    return@addOnButtonCheckedListener
+                }
                 if (app.settings.usbLinkPreferred == wantUsb) return@addOnButtonCheckedListener
+                ProtocolEpoch.bump()
                 app.settings.usbLinkPreferred = wantUsb
                 AppLog.i("Home: 连接方式 Tab → ${if (wantUsb) "USB 有线" else "无线"}（严格互斥：断开当前连接并切换通道）")
                 // 建网 Tab 只在无线档有意义，切 USB 时收起。
                 view?.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility =
                     if (wantUsb) View.GONE else View.VISIBLE
+                view?.findViewById<View>(R.id.block_wifi_mode)?.visibility =
+                    if (wantUsb) View.GONE else View.VISIBLE
+                refreshCastSettingsSummary()
                 // 热点配置区跟随建网 Tab：有线档不显示。
                 view?.findViewById<View>(R.id.carlink_hotspot_config)?.visibility =
                     if (wantUsb) View.GONE else View.VISIBLE
-                app.icocaBridge.switchLinkChannel(wantUsb)
-                updateGuideCard()
-                // CarLife 之前完全没接这个 Tab：切了链路 CarLife 会话照旧跑在旧链路上，
+                // 只有当前协议是 CarLink 才切 ICCOA 通道：CarLife 模式拨档位
+                // 以前无条件 switchLinkChannel，等于误起 ICCOA 广播抢手机。
+                // CarLife/HiCar 下只写偏好，下次进 CarLink 时按新档起链。
+                val currentProtocol = when {
+                    hicarSelected -> Protocol.HICAR
+                    currentMode == ProjectionMode.CARLIFE -> Protocol.CARLIFE
+                    currentMode == ProjectionMode.CARPLAY -> Protocol.CARPLAY
+                    else -> Protocol.CARLINK
+                }
+                if (UsbArbitrationPolicy.shouldSwitchIccoaChannel(currentProtocol)) {
+                    app.icocaBridge.switchLinkChannel(wantUsb)
+                } else {
+                    AppLog.i("Home: 当前 $currentProtocol 拨连接方式档位 —— 只写偏好，不起 ICCOA")
+                }
+                        // CarLife 之前完全没接这个 Tab：切了链路 CarLife 会话照旧跑在旧链路上，
                 // 用户看到的就是「切换无线和有线没区别」（2026-12-03）。这里把旧会话断掉，
                 // 回到投屏页会按新档位重新 startConnect。
                 if (CarLifeManager.isSessionActive() || CarLifeManager.state.value.connected) {
                     runCatching { CarLifeManager.disconnect() }
                     AppLog.i("Home: 已断开 CarLife 旧链路，回投屏页按新档位重连")
                 }
+                // CarLife 切档：切回无线档待机 UDP 监听重挂（disconnect 时停掉的）；
+                // 切有线档真停监听，残留监听收到广播会走老协议自动建链抢有线。
+                if (currentProtocol == Protocol.CARLIFE) {
+                    CarLifeManager.ensureStandby(
+                        requireContext().applicationContext, wireless = !wantUsb,
+                    )
+                }
                 render(app.icocaBridge.state.value)
+                // 切档补扫已插设备（CarLink 有线档补授权请求，跳页判定一并做）。
+                (activity as? MainActivity)?.rescanPluggedDevices("连接方式切档")
             }
         }
         // CarLink 无线建网方式（2026-12-10 用户要求）：和 HiCar Tab 一样放在首页，
@@ -1653,8 +1837,14 @@ class HomeFragment : Fragment() {
                 val want1080 = checkedId == R.id.cast_resolution_1080
                 if (app.settings.castResolution == (if (want1080) 1 else 0)) return@addOnButtonCheckedListener
                 app.settings.castResolution = if (want1080) 1 else 0
-                AppLog.i("Home: 投屏分辨率档 → ${if (want1080) "1080p" else "2K"}（改档需重连生效）")
-                app.icocaBridge.reinitForResolution()
+                AppLog.i("Home: 投屏分辨率档 → ${if (want1080) "1080p" else "2K"}（拆 SDK 后立即按新档重启链路）")
+                // reinitForResolution 只拆不建（started 清零）：拆完必须重启链路，
+                // 否则改完分辨率链路一直死到下次 onResume。非 CarLink 协议下
+                // 只写偏好，不误起 ICCOA（下次进 CarLink 按新档起链）。
+                if (currentMode == ProjectionMode.CARLINK && !hicarSelected) {
+                    app.icocaBridge.reinitForResolution()
+                    (activity as? MainActivity)?.restartLinkAfterProtocolSwitch("改分辨率后重启")
+                }
                 Toast.makeText(requireContext(), R.string.cast_res_changed, Toast.LENGTH_SHORT).show()
                 render(app.icocaBridge.state.value)
             }
@@ -1845,12 +2035,13 @@ class HomeFragment : Fragment() {
             if (show) view.findViewById<TextView>(R.id.pairing_code)?.text = code
             block.visibility = if (show) View.VISIBLE else View.GONE
             // 只在「码真的变了 / 显隐真的变了」时落一行日志：判断「码是不是每 1 秒换一个」
-            // 只能靠这条，SDK 侧的 onPinCode 是 5 分钟节流过的。
+            // 靠本行出现频率，SDK 侧的 onPinCode 是 5 分钟节流过的。
+            // 码值不明文进日志（日志会分享出去），lastShownPin 只做变化比对。
             if (show && code != lastShownPin) {
-                AppLog.i("Home: 配对码显示 → $code")
+                AppLog.i("Home: 配对码显示（已更新）")
                 lastShownPin = code
             } else if (!show && lastShownPin != null) {
-                AppLog.i("Home: 配对码隐藏（上一枚 $lastShownPin）")
+                AppLog.i("Home: 配对码隐藏")
                 lastShownPin = null
             }
         }
@@ -2057,6 +2248,8 @@ class HomeFragment : Fragment() {
     }
 
     companion object {
+        private const val HICAR_SETTINGS_ENTRY_TAG = "hicar-settings-entry"
+
         // Retained for existing automation entry points; self projection has no standby control.
 
         /**
@@ -2075,14 +2268,169 @@ class HomeFragment : Fragment() {
          * 分开，再长用户会以为切模式没反应。
          */
         private const val AOA_STUCK_RECHECK_DELAY_MS = 800L
-    }
-}
 
-/** 小桥：HomeFragment 需要在切模式时按「新起一次链」的语义拉起 ICCOA。 */
-internal object MainActivityBridge {
-    fun startLink(activity: MainActivity) {
-        // ensureIcocaStarted 是 private，这里走公开的 startLinkFromReady / 权限路径即可：
-        // 权限不齐时 MainActivity 会自己请求，链路在 onResume 里续上。
-        activity.startLinkFromReady()
+        /** dp→px（companion 版，供横屏双区重排与布局单测共用）。 */
+        internal fun dpPx(density: Float, value: Int): Int = (value * density).toInt()
+
+        /**
+         * 投屏设置默认展开判据（0.8.8 高度分档）：横屏高 ≥600dp 舒展档默认展开填纵向空间，
+         * 横屏高 <600dp 紧凑档默认折叠保主操作一屏；竖屏宽屏且不短高才展开。
+         */
+        internal fun castSettingsDefaultExpanded(
+            landscape: Boolean, narrow: Boolean, short: Boolean, screenHeightDp: Int,
+        ): Boolean = !narrow && !short && (!landscape || screenHeightDp >= 600)
+
+        internal fun applyLandscapeTwoPane(view: View, cfg: Configuration, density: Float) {
+            val outer = view.findViewById<LinearLayout>(R.id.home_outer) ?: return
+            if (outer.tag == "landscape_two_pane") return
+            val scroll = view.findViewById<ScrollView>(R.id.home_scroll) ?: return
+            val homeRoot = view.findViewById<LinearLayout>(R.id.home_root) ?: return
+            outer.tag = "landscape_two_pane"
+
+            // 0.8.7 修根因：hero 控件都在 home_scroll 子树里，必须在摘下 scroll 之前
+            // 先把视图对象收集好。0.8.6 是摘下之后再 view.findViewById —— scroll 已脱离
+            // 视图树，全部返回 null，移动全部空转，结果左列空壳、全部内容挤在右列。
+            val heroViews: List<Pair<View, Int>> = listOf(
+                R.id.home_header to 0,
+                R.id.follow_wechat to 8,
+                R.id.home_tagline to 18,
+                R.id.headline to 12,
+                R.id.description to 10,
+                R.id.mode_hint to 18,
+                R.id.status_qr_row to 20,
+                R.id.hint_text to 14,
+            ).mapNotNull { (id, top) -> scroll.findViewById<View>(id)?.let { it to top } }
+
+            // 超宽屏（21:9 等）内容限宽 1680dp 居中，不摊平；普通横屏 padding 为 0。
+            val sidePad = dpPx(density, ((cfg.screenWidthDp - 1680) / 2).coerceAtLeast(0))
+            outer.setPadding(sidePad, 0, sidePad, 0)
+
+            val mainRow = LinearLayout(view.context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+                )
+            }
+            outer.removeView(scroll)
+            outer.addView(mainRow, 0)
+
+            // 0.8.8 高度分档：≥600dp 舒展档（双区填满全高、投屏设置默认展开、控件放大），
+            // <600dp 紧凑档（0.8.7 尺寸、投屏设置折叠、右区滚动）。
+            // 0.8.7 的问题是只分了左右没分纵向：面板 wrap 只占上半屏、hero 居中上挤下空。
+            val spacious = cfg.screenHeightDp >= 600
+
+            fun spacer(weight: Float): View = View(view.context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, weight
+                )
+            }
+
+            // 左 hero 区：顶边与右面板对齐（同为 16dp 上边距），内容纵向分布——
+            // 字标/tagline 在顶、大标题+说明中上、状态+配对码+提示沉底，弹性间隔吃掉余高。
+            val leftScroll = ScrollView(view.context).apply {
+                isVerticalScrollBarEnabled = false
+                isFillViewport = true
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f)
+            }
+            val left = LinearLayout(view.context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dpPx(density, 24), dpPx(density, 16), dpPx(density, 10), dpPx(density, 16))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+            leftScroll.addView(left)
+            mainRow.addView(leftScroll)
+
+            // heroViews 已在摘 scroll 前收集（见上），这里只换父容器。
+            for ((child, topMarginDp) in heroViews) {
+                if (child.id == R.id.headline) left.addView(spacer(0.55f))
+                if (child.id == R.id.status_qr_row) left.addView(spacer(1f))
+                (child.parent as? ViewGroup)?.removeView(child)
+                child.layoutParams = LinearLayout.LayoutParams(
+                    if (child.id == R.id.home_tagline) LinearLayout.LayoutParams.WRAP_CONTENT
+                    else LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dpPx(density, topMarginDp) }
+                left.addView(child)
+            }
+            view.findViewById<TextView>(R.id.mode_hint)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            view.findViewById<TextView>(R.id.connection_status)
+                ?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+
+            // 右控制面板：原滚动区收进右列；面板高度填满底栏上方全部可用高
+            // （home_scroll fillViewport 把 home_root 撑到视口高，link_card match_parent 跟满），
+            // 内容比视口高时 home_root 自然长高、右区滚动，紧凑档行为不变。
+            scroll.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.78f)
+            mainRow.addView(scroll)
+            homeRoot.setPadding(dpPx(density, 8), dpPx(density, 16), dpPx(density, 24), dpPx(density, 16))
+            val linkCard = view.findViewById<LinearLayout>(R.id.link_card)
+            linkCard?.let { card ->
+                (card.layoutParams as? LinearLayout.LayoutParams)?.apply {
+                    topMargin = 0
+                    height = LinearLayout.LayoutParams.MATCH_PARENT
+                }
+                val padH = if (spacious) 20 else 16
+                val padV = if (spacious) 18 else 14
+                card.setPadding(dpPx(density, padH), dpPx(density, padV), dpPx(density, padH), dpPx(density, padV))
+                // 舒展档面板内纵向分布：主操作区与投屏设置区之间、投屏设置之后各留弹性间隔，
+                // 内容不满时不全挤在面板顶部。紧凑档不插，保一屏主操作。
+                if (spacious) {
+                    val castIdx = card.indexOfChild(view.findViewById(R.id.cast_settings_section))
+                    if (castIdx >= 0) card.addView(spacer(0.6f), castIdx)
+                    card.addView(spacer(1f))
+                }
+            }
+
+            // 右区尺寸分档：舒展档控件放大（协议 60/主按钮 68/分段 56），
+            // 紧凑档维持 0.8.7（48/56），短高横屏一屏放下主操作。
+            fun setTopMargin(id: Int, marginDp: Int) {
+                (view.findViewById<View>(id)?.layoutParams as? LinearLayout.LayoutParams)
+                    ?.topMargin = dpPx(density, marginDp)
+            }
+            fun setHeight(id: Int, heightDp: Int) {
+                view.findViewById<View>(id)?.layoutParams?.height = dpPx(density, heightDp)
+            }
+            fun setGroupButtonHeight(id: Int, heightDp: Int) {
+                val group = view.findViewById<ViewGroup>(id) ?: return
+                for (i in 0 until group.childCount) {
+                    group.getChildAt(i).layoutParams?.height = dpPx(density, heightDp)
+                }
+            }
+            setTopMargin(R.id.mode_toggle_group, if (spacious) 10 else 6)
+            setGroupButtonHeight(R.id.mode_toggle_group, if (spacious) 60 else 48)
+            setTopMargin(R.id.link_action_row, if (spacious) 16 else 10)
+            setHeight(R.id.link_action_row, if (spacious) 68 else 56)
+            setTopMargin(R.id.block_link_mode, if (spacious) 16 else 10)
+            setTopMargin(R.id.cast_settings_section, if (spacious) 16 else 12)
+            setHeight(R.id.cast_settings_header, if (spacious) 56 else 48)
+            setTopMargin(R.id.block_hicar, if (spacious) 16 else 10)
+            setHeight(R.id.wifi_button, if (spacious) 64 else 56)
+            if (spacious) {
+                // 分段组统一 56dp：连接方式/投屏设置四组/HiCar 三组
+                listOf(
+                    R.id.link_mode_tabs, R.id.cast_resolution_tabs, R.id.cast_fps_tabs,
+                    R.id.carlink_wifi_tabs, R.id.carlink_band_tabs,
+                    R.id.hicar_link_tabs, R.id.hicar_wifi_tabs, R.id.hicar_band_tabs,
+                ).forEach { setGroupButtonHeight(it, 56) }
+            }
+
+            // 底部四按钮：与双区同宽对齐（左右边距 24dp = hero 左边距/面板右边距），
+            // 舒展档底栏稍高（56dp 按钮），紧凑档 slim 48dp。
+            view.findViewById<LinearLayout>(R.id.home_bottom_bar)?.let { bar ->
+                (bar.layoutParams as? LinearLayout.LayoutParams)?.apply {
+                    marginStart = dpPx(density, 24); marginEnd = dpPx(density, 24)
+                    topMargin = dpPx(density, if (spacious) 8 else 4)
+                    bottomMargin = dpPx(density, if (spacious) 14 else 10)
+                }
+                val pad = if (spacious) 8 else 6
+                bar.setPadding(dpPx(density, pad), dpPx(density, pad), dpPx(density, pad), dpPx(density, pad))
+            }
+            view.findViewById<LinearLayout>(R.id.action_row_1)?.let { row ->
+                for (i in 0 until row.childCount) {
+                    row.getChildAt(i).layoutParams.height = dpPx(density, if (spacious) 56 else 48)
+                }
+            }
+        }
     }
 }

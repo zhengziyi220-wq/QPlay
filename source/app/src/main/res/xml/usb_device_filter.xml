@@ -11,6 +11,8 @@
       255 厂商自定义（AOA 配件模式）
     另留 AOA 配件模式的 Google VID 0x18D1（6353）两种 PID（11520/11521 = 0x2D00/0x2D01），
     手机已被切进配件模式时按 VID/PID 精确认。厂商号、产品号写十进制，老系统不一定认十六进制。
+    Apple VID 0x05AC（1452）不限 PID 单列：CarPlay 有线档插 iPhone 必须拉起本应用，
+    不依赖 iPhone 当次枚举的设备类别是否落在上面几类里（重枚举前后类别会变）。
 -->
 <resources>
     <usb-device class="0" />
@@ -21,4 +23,5 @@
     <usb-device class="255" />
     <usb-device vendor-id="6353" product-id="11520" />
     <usb-device vendor-id="6353" product-id="11521" />
+    <usb-device vendor-id="1452" />
 </resources>

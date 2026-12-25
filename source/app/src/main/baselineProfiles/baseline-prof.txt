@@ -1,0 +1,38 @@
+# QPlay Baseline Profile（手写热点类规则，模块 D）
+#
+# 现状（已接入）：app/build.gradle.kts 已有
+# implementation("androidx.profileinstaller:profileinstaller:1.4.0")，
+# AGP 把本文件（src/main/baselineProfiles/baseline-prof.txt，唯一一份，
+# 勿再在 src/main/ 下放同名副本）编译为 APK 内 assets/dexopt/baseline.prof：
+# API 28+ 安装时 AOT，profileinstaller 负责 API 24-27 运行时安装，
+# <24 设备自动跳过、无副作用。playstore minSdk 21 / github 16 / low 15 共用同一文件。
+#
+# 后续改进（可选）：新建 baselineprofile 模块 + androidx.baselineprofile 插件，
+# 在真机/模拟器跑启动与 CarPlay 连接路径自动采集，产物覆盖本文件。
+# 手写规则只是过渡，自动采集的覆盖率与准确性都更好，建议有设备时做。
+#
+# 规则格式：HRF（human-readable format）。类级规则只预加载类；
+# 方法级 HSPL = Hot + Startup + Post-startup。只写已核对存在的方法签名，
+# 其余热点类用类级规则，避免签名写错导致 profgen 失败。
+# R8 混淆后 AGP 会按 mapping 重写规则，release 构建同样生效。
+
+# ---- 启动路径 ----
+HSPLcom/andrerinas/openheadunit/App;->onCreate()V
+HSPLcom/andrerinas/openheadunit/main/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lcom/andrerinas/openheadunit/main/HomeFragment;
+Lcom/andrerinas/openheadunit/utils/Settings;
+Lcom/qplay/hicar/ConnectionService;
+
+# ---- CarPlay 连接/投屏路径 ----
+HSPLcom/andrerinas/openheadunit/carplay/CarPlayProjectionActivity;->onCreate(Landroid/os/Bundle;)V
+Lcom/andrerinas/openheadunit/carplay/CarPlayRuntime;
+Lcom/shilapi/xcertplay/orchestration/CarPlayController;
+Lcom/shilapi/xcertplay/airplay/AirPlaySession;
+Lcom/shilapi/xcertplay/media/AndroidMediaSink;
+
+# ---- 副屏 / Web 显示（模块 D，默认关，开启时少冷启动抖动）----
+Lcom/andrerinas/openheadunit/cluster/ClusterProjectionController;
+Lcom/andrerinas/openheadunit/cluster/CarPlayClusterNativeController;
+Lcom/andrerinas/openheadunit/cluster/CarPlayClusterPolicy;
+Lcom/andrerinas/openheadunit/carplay/WebDisplayController;
+Lcom/andrerinas/openheadunit/carplay/WebDisplayServer;

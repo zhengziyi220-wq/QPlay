@@ -1,48 +1,77 @@
 <?xml version="1.0" ?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@color/da_background">
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@drawable/bg_scenic_scrim">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="32dp">
         <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar" android:layout_width="match_parent" android:layout_height="64dp" app:title="@string/da_settings" app:titleTextColor="@color/da_text" app:navigationIcon="@drawable/ic_arrow_back_white" app:navigationIconTint="@color/da_text"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/da_preferences" android:textSize="36sp" android:textColor="@color/da_text"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="18dp" android:text="@string/da_preferences_hint" android:textSize="18sp" android:textColor="@color/da_muted"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="@string/da_general_settings" android:textSize="22sp" android:textColor="@color/da_text"/>
         <LinearLayout android:id="@+id/da_connection_setup" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_network_wifi_white" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_network_wifi_white" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/da_connection_setup" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/da_connection_setup_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
             </LinearLayout>
         </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="@string/da_mode_settings" android:textSize="22sp" android:textColor="@color/da_text"/>
+        <LinearLayout android:id="@+id/da_carplay_settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_phone" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mode_settings_carplay" android:textSize="20sp" android:textColor="@color/da_text"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/mode_settings_carplay_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/da_carlink_settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_network_wifi_white" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mode_settings_carlink" android:textSize="20sp" android:textColor="@color/da_text"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/mode_settings_carlink_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/da_hicar_settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_phone" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mode_settings_hicar" android:textSize="20sp" android:textColor="@color/da_text"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/mode_settings_hicar_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
+            </LinearLayout>
+        </LinearLayout>
         <LinearLayout android:id="@+id/da_device_info" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_phone" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_phone" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/device_info" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/device_info_description" android:textSize="15sp" android:textColor="@color/da_muted"/>
             </LinearLayout>
         </LinearLayout>
         <LinearLayout android:id="@+id/da_automation" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_automation" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_automation" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/da_automation" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/da_automation_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
             </LinearLayout>
         </LinearLayout>
         <LinearLayout android:id="@+id/da_display" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_display" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_display" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/da_display" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/da_display_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
             </LinearLayout>
         </LinearLayout>
         <LinearLayout android:id="@+id/da_permissions" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_permissions" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_permissions" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/da_permissions" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/da_permissions_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
             </LinearLayout>
         </LinearLayout>
 
+        <LinearLayout android:id="@+id/da_diagnostics" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_diagnostics" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/da_diagnostics" android:textSize="20sp" android:textColor="@color/da_text"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/da_diagnostics_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
+            </LinearLayout>
+        </LinearLayout>
         <LinearLayout android:id="@+id/da_about" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_about" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_about" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/da_about" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/da_about_hint" android:textSize="15sp" android:textColor="@color/da_muted"/>
@@ -52,7 +81,7 @@
         <!-- 检查更新：入口直接放设置根层（红点 = UpdateChecker 有待提示新版本）。
              UI 编排与设置列表「信息」类目共用 UpdatePromptController。 -->
         <LinearLayout android:id="@+id/da_update" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_update" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_update" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/check_update" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/check_update_desc" android:textSize="15sp" android:textColor="@color/da_muted"/>
@@ -62,7 +91,7 @@
 
         <!-- 悬浮球：用户日常进的设置根页，开关必须在这里（旧完整列表页里那个是同一偏好）。 -->
         <LinearLayout android:id="@+id/da_floating_ball" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_permissions" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_permissions" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/floating_ball_title" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/floating_ball_description" android:textSize="15sp" android:textColor="@color/da_muted"/>
@@ -72,7 +101,7 @@
 
         <!-- 投屏下滑出口：默认直达桌面，不用先回 QPlay。可关掉恢复旧行为。 -->
         <LinearLayout android:id="@+id/da_projection_swipe" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card">
-            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_display" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+            <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_display" app:tint="@color/da_warm" android:importantForAccessibility="no"/>
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/projection_swipe_to_desktop" android:textSize="20sp" android:textColor="@color/da_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/projection_swipe_to_desktop_description" android:textSize="15sp" android:textColor="@color/da_muted"/>
@@ -80,6 +109,6 @@
             <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/da_projection_swipe_switch" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         </LinearLayout>
 
-        <!-- HiCar 配置入口已收进「连接设置」页（2026-12-07）；本页不再单列模式设置。 -->
+        <!-- HiCar 配置在首页 HiCar Tab；CarPlay/CarLink 模式设置入口在本页（0.10.1 修复不可达）。 -->
     </LinearLayout>
 </ScrollView>

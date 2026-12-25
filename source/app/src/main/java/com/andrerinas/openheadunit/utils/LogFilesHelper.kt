@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.utils
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import com.qplay.diagnostics.LogRotationPolicy
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -77,8 +78,9 @@ object LogFilesHelper {
     fun rotateLogs(
         logDir: File,
         prefix: String = LOG_FILE_PREFIX,
-        maxFiles: Int = DEFAULT_MAX_LOG_FILES,
-        maxTotalSizeBytes: Long = DEFAULT_MAX_TOTAL_SIZE
+        // 默认值读模块 C 轮转上限（设置可改，AppLog.init 时装载）；未装载时与旧常量一致。
+        maxFiles: Int = LogRotationPolicy.current.maxFiles,
+        maxTotalSizeBytes: Long = LogRotationPolicy.current.maxTotalBytes
     ) {
         val files = logDir.listFiles { _, name -> name.startsWith(prefix) }
             ?.sortedBy { it.lastModified() }

@@ -11,8 +11,8 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import com.andrerinas.openheadunit.app.AutoEnterCarPlay
 import com.andrerinas.openheadunit.main.MainActivity
-import com.qplay.hicar.UsbAutoConnect
 import io.github.gcbond.openhc.platform.log.Log
 import io.github.gcbond.openhc.platform.usb.PhoneUsbMode
 import io.github.gcbond.openhc.platform.usb.UsbDescriber
@@ -20,9 +20,16 @@ import com.qplay.hicar.WirelessPreferences
 import com.qplay.hicar.wireless.WirelessPermissions
 
 /**
- * 设置「开机自动打开 OpenHC」（默认关）的安卓接线。开关的状态就是开机广播接收器的启用状态，不另存：
- * 关着时接收器停用，开机时系统根本不会为它拉起进程。它下面的「开机静默连接」（默认关）另存一个值（[isSilent]），
- * 只在开机自动打开开着时起作用（[silentEffective]），接线见 SilentConnect.kt。
+ * 「开机进上次协议」统一开关下 HiCar 开机链路的安卓接线。HiCar 不再有自己的开机开关：
+ * 统一开关读 [AutoEnterCarPlay.isEnabled]（现有 key `auto-enter-carplay`，设备保护存储，
+ * 默认关；设置页文案由模块 A 改为「开机进上次协议」），上次协议是 HiCar
+ * （[WirelessPreferences.homeHiCarTab]）时开机打开界面。判定纯逻辑见
+ * [BootStartPolicy.receiverShouldBeEnabled] / [BootStartPolicy.shouldLaunchOnBoot]。
+ *
+ * 接收器启用状态由 [syncReceiver] 按统一开关同步：应用每次启动（HiCarApp 初始化）同步一次，
+ * 设置页切换统一开关时也应调一次（模块 A 接线），这样开关刚打开就重启也不会漏掉第一次开机。
+ * 关着时接收器停用，开机时系统根本不会为它拉起进程。「开机静默连接」（默认关）另存一个值
+ * （[isSilent]），只在统一开关开着时起作用（[silentEffective]），接线见 SilentConnect.kt。
  *
  * 开着时能不能真打开，还要过车机系统的两道门（设置页给出说明和跳转）：
  * - 安卓 10 起后台应用打开界面要悬浮窗权限（[canDrawOverlays]），没有的话打开请求不报错、但界面不出来；
@@ -38,7 +45,33 @@ internal object BootStart {
         false
     }
 
-    /** 关 = 回到清单里的默认（停用）。立即生效。 */
+    /** 统一开关「开机进上次协议」开着没有（与 CarPlay 共用同一个开关/key）。 */
+    fun unifiedAutoEnterEnabled(context: Context): Boolean = AutoEnterCarPlay.isEnabled(context)
+
+    /** 上次协议是不是 HiCar（首页 HiCar Tab 选中状态；读不到按不是处理）。 */
+    fun lastProtocolIsHiCar(context: Context): Boolean = try {
+        WirelessPreferences(context).homeHiCarTab
+    } catch (e: RuntimeException) {
+        // Direct Boot 未解锁时凭据存储读不了：按不是 HiCar 处理，等解锁后的广播/手动打开。
+        false
+    }
+
+    /** 这次开机广播 HiCar 要不要打开界面（统一开关 + 上次协议）。 */
+    fun shouldLaunchOnBoot(context: Context): Boolean = BootStartPolicy.shouldLaunchOnBoot(
+        unifiedAutoEnterEnabled = unifiedAutoEnterEnabled(context),
+        lastProtocolIsHiCar = lastProtocolIsHiCar(context),
+    )
+
+    /**
+     * 把接收器启用状态同步成统一开关的样子。调用点：应用启动初始化、设置页切换统一开关后、
+     * 接收器收到广播时（自愈：开关关了但接收器还启用着，下次开机前先停用）。
+     */
+    fun syncReceiver(context: Context) {
+        val want = BootStartPolicy.receiverShouldBeEnabled(unifiedAutoEnterEnabled(context))
+        if (isEnabled(context) != want) setEnabled(context, want)
+    }
+
+    /** 关 = 回到清单里的默认（停用）。立即生效。内部同步用，不再是用户设置。 */
     fun setEnabled(context: Context, enabled: Boolean) {
         val state = if (enabled) {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED
@@ -47,7 +80,7 @@ internal object BootStart {
         }
         try {
             context.packageManager.setComponentEnabledSetting(receiver(context), state, PackageManager.DONT_KILL_APP)
-            Log.i(TAG, "开机自动打开：${if (enabled) "开" else "关"}")
+            Log.i(TAG, "HiCar 开机接收器：${if (enabled) "启用（开机进上次协议开着）" else "停用"}")
         } catch (e: RuntimeException) {
             Log.e(TAG, "切换开机广播接收器失败", e)
         }
@@ -82,7 +115,7 @@ internal object BootStart {
         Log.i(TAG, "开机静默连接：${if (silent) "开" else "关"}")
     }
 
-    /** 开机静默连接真的起作用：开机自动打开也开着（开机广播接收器启用着）。 */
+    /** 开机静默连接真的起作用：统一开关也开着（开机广播接收器启用着）。 */
     fun silentEffective(context: Context): Boolean = isSilent(context) && isEnabled(context)
 
     /** 无线等回连要的运行时权限都有（开始无线连接必须的，加上发 BLE 广播的）。 */
@@ -94,18 +127,16 @@ internal object BootStart {
         return WirelessPermissions.missing(sdk, granted).isEmpty() && WirelessPermissions.advertise(sdk).all(granted)
     }
 
-    /** 开机打开界面以后要不要进入等插线，见 [BootStartPolicy.waitForCable]。 */
+    /** 开机打开界面以后要不要进入等插线（看档位），见 [BootStartPolicy.waitForCable]。 */
     fun waitForCable(context: Context): Boolean = BootStartPolicy.waitForCable(
         phonePlugged = phonePlugged(context),
-        usbAutoConnect = UsbAutoConnect.isEnabled(context),
         wirelessWanted = wirelessWanted(context),
+        hicarWired = WirelessPreferences(context).hicarWired,
     )
 
-    /** 开机后无线要不要自动连手机（只看设置）。 */
-    fun wirelessWanted(context: Context): Boolean {
-        val wireless = WirelessPreferences(context)
-        return BootStartPolicy.wirelessWanted(wireless.wiredOnly, wireless.connectOnBluetooth)
-    }
+    /** 开机后无线要不要自动连手机：无线档才拨（按档位推导）。 */
+    fun wirelessWanted(context: Context): Boolean =
+        BootStartPolicy.wirelessWanted(WirelessPreferences(context).hicarWired)
 
     /** 车机上插着能走有线的华为 / 荣耀手机（普通状态，或开着 USB 调试、等用户关掉）。 */
     fun phonePlugged(context: Context): Boolean {
@@ -153,6 +184,23 @@ internal object BootStart {
     }
 
     fun lastRecord(context: Context): BootRecord? = BootRecord.decode(prefs(context).getString(KEY_LAST_BOOT, null))
+
+    /**
+     * v1 开机自启合并迁移没覆盖、也没污染过的旧显式痕迹（迁移纠正时查，
+     * 见 UsbArbitrationPolicy.migratedBootEnabled）：
+     * - 「开机静默连接」旧键显式写过开（[isSilent] 被功能收起开关挡着，
+     *   这里读原始显式值，不看收起与否）；
+     * - 开机记录 [lastRecord] 存在：v1 起开机接收器只做恢复、不再写记录，
+     *   有记录说明 v1 前接收器启用过且真收到过开机广播。
+     * 读不到（锁屏等）按无痕迹处理，迁移本身只在解锁后跑。
+     */
+    fun hasLegacyBootEvidence(context: Context): Boolean = try {
+        val p = prefs(context)
+        (p.contains(KEY_SILENT) && p.getBoolean(KEY_SILENT, false)) ||
+            BootRecord.decode(p.getString(KEY_LAST_BOOT, null)) != null
+    } catch (e: RuntimeException) {
+        false
+    }
 
     fun saveRecord(context: Context, record: BootRecord) {
         prefs(context).edit { putString(KEY_LAST_BOOT, record.encode()) }

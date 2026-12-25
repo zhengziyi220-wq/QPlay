@@ -120,4 +120,33 @@ class AirPlayInfoPlistTest {
         assertNotNull((info["displays"] as List<*>).singleOrNull())
         assertNull(info["hevcInfo"])
     }
+
+    @Test fun mainDisplayParamsReachInfoDeclaration() {
+        val main = CarPlayDisplayPreferences.applyMainDisplayParams(
+            AirPlayDisplayConfig(widthPixels = 1920, heightPixels = 720),
+            MainDisplayParams(physicalWidthMm = 320, scale = 0.5f, fps = 45),
+        )
+        val info = AirPlayInfoPlist.build(config().copy(main = main))
+        val display = (info["displays"] as List<*>).single() as Map<*, *>
+        assertEquals(960, display["widthPixels"])
+        assertEquals(360, display["heightPixels"])
+        assertEquals(320, display["widthPhysical"])
+        // 物理高按缩放后宽高比推导：320 * 360 / 960 = 120。
+        assertEquals(120, display["heightPhysical"])
+        assertEquals(45, display["maxFPS"])
+    }
+
+    @Test fun displayFpsAndPhysicalWidthAreClampedNotSnapped() {
+        val info = AirPlayInfoPlist.build(
+            config().copy(
+                main = AirPlayDisplayConfig(
+                    widthPixels = 1280, heightPixels = 720,
+                    widthPhysicalMm = 123, fps = 47,
+                ),
+            ),
+        )
+        val display = (info["displays"] as List<*>).single() as Map<*, *>
+        assertEquals(123, display["widthPhysical"])
+        assertEquals(47, display["maxFPS"])
+    }
 }

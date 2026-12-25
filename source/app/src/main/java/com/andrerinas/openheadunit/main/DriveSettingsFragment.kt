@@ -22,8 +22,8 @@ import com.google.android.material.materialswitch.MaterialSwitch
  * 设置根页（2026-12-05 用户要求）：通用设置入口。
  *  - 连接设置 / 设备信息 / 自动连接 / 显示与性能 / 权限 / 关于 / 检查更新 / 悬浮球 / 投屏下滑。
  *  - HiCar 配置入口已随 2026-12-07 调整收进「连接设置」页（和连接方式放一起）。
- *  - CarLink 的连接方式/分辨率/帧率首页已有档位；CarPlay 设置卡内容就是首页
- *    mode_hint_carplay 同一串文案 —— 两者重复，已移除。
+ *  - CarPlay / CarLink 模式设置入口在本页（0.10.1 修复：此前入口卡被移除，
+ *    ModeSettingsFragment 里的 HEVC/仪表副屏/音频/麦克风等设置根本进不去）。
  */
 class DriveSettingsFragment : Fragment(R.layout.fragment_drive_settings) {
 
@@ -57,11 +57,31 @@ class DriveSettingsFragment : Fragment(R.layout.fragment_drive_settings) {
             R.id.da_automation to R.id.autoStartFragment,
             R.id.da_display to R.id.settingsFragment,
             R.id.da_permissions to R.id.permissionsFragment,
+            R.id.da_diagnostics to R.id.diagnosticsFragment,
             R.id.da_about to R.id.aboutFragment,
         ).forEach { (card, destination) ->
             view.findViewById<View>(card).setOnClickListener {
                 findNavController().navigate(destination)
             }
+        }
+        // 模式设置：同一 destination 按 mode 参数分 CarPlay / CarLink 两区。
+        view.findViewById<View>(R.id.da_carplay_settings).setOnClickListener {
+            findNavController().navigate(
+                R.id.modeSettingsFragment,
+                Bundle().apply { putString("mode", "carplay") },
+            )
+        }
+        view.findViewById<View>(R.id.da_carlink_settings).setOnClickListener {
+            findNavController().navigate(
+                R.id.modeSettingsFragment,
+                Bundle().apply { putString("mode", "carlink") },
+            )
+        }
+        view.findViewById<View>(R.id.da_hicar_settings).setOnClickListener {
+            findNavController().navigate(
+                R.id.modeSettingsFragment,
+                Bundle().apply { putString("mode", "hicar") },
+            )
         }
 
         // 检查更新：与设置列表「信息」类目共用 UpdatePromptController（门禁/对话框/文案一份实现）。

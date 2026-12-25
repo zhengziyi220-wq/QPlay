@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.utils
 
 import android.content.Context
 import android.os.Build
+import com.qplay.diagnostics.ModuleCDiagnostics
 import java.util.ArrayDeque
 
 /** Small, shareable report. Never exports saved credentials or raw protocol payloads. */
@@ -63,6 +64,8 @@ object DiagnosticReport {
             // 不写清楚的话，报表里的「流量=全设备」会被当成 P2P 专用速率误读。
             appendLine("BT link monitor=ACL+A2DP/HFP; P2P snapshot=requestGroupInfo; "
                     + "traffic=sysfs→/proc/net/dev→TrafficStats(iface)→全设备(降级口径见心跳「源=」)")
+            // 模块 C：诊断会话/抓帧/日志丢失计数/轮转上限，排查「日志为什么缺一段」先看这里。
+            ModuleCDiagnostics.summary().lineSequence().forEach { appendLine(it) }
             appendLine("Saved credentials, network addresses and protocol payloads are omitted.")
             appendLine("--- Recent app logs (up to $MAX_LINES lines) ---")
             if (lines.isEmpty()) appendLine("No recent app logs available. Reproduce the issue and save a new report.")

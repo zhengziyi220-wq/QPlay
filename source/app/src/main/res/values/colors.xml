@@ -5,32 +5,33 @@
     <color name="material_grey_900">#212121</color>
 
     <color name="primary_dark">@color/material_grey_900</color>
-    <color name="primary_light">#fffbff</color>
+    <color name="primary_light">#1B120B</color>
     <color name="material_orange_700">#f57c00</color>
     <color name="material_green_700">#388e3c</color>
 
     <color name="text_primary">#f7f7f7</color>
     <color name="text_second">#bdbebd</color>
-    <color name="text_dark">#b5babd</color>
+    <color name="text_dark">#D8C9BB</color>
     <color name="black_overlay">#66000000</color>
     
-    <color name="setting_background_color">#F0F0F0</color>
-    <color name="brand_teal">#009688</color>
-    <color name="divider_color">#1F000000</color>
-    <color name="adaptive_text_color">#DE000000</color>
+    <color name="setting_background_color">#B3241811</color>
+    <!-- 旧名保留（多处引用）：E 版改落日暖橙，只作小面积强调/旧按钮底 -->
+    <color name="brand_teal">#E07B39</color>
+    <color name="divider_color">#33FFFFFF</color>
+    <color name="adaptive_text_color">#FFFFFF</color>
 
     <color name="text_shadow">@android:color/transparent</color>
     <color name="extreme_dark_background">#000000</color>
     <color name="splash_text_white">#FFFFFF</color>
-    <color name="splash_text_revived">#214876</color>
+    <color name="splash_text_revived">#FFB37A</color>
 
     <!-- Custom Menu Colors -->
-    <color name="color_projection_blue">#3198ef</color>
+    <color name="color_projection_blue">#1B120B</color>
     <color name="color_usb_orange">#f57c00</color>
     <color name="color_wifi_purple">#8e44ad</color>
-    <color name="color_settings_darkblue">#2c3e50</color>
+    <color name="color_settings_darkblue">#241811</color>
 
     <!-- Segmented Button Colors -->
-    <color name="segmented_button_stroke">#808080</color>
+    <color name="segmented_button_stroke">#59FFFFFF</color>
 
 </resources>

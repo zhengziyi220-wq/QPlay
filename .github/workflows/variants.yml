@@ -19,6 +19,11 @@ on:
 permissions:
   contents: write
 
+# 同一 tag 的变体构建串行，避免 push 触发与手动重跑同时往同一 Release 上传互相覆盖。
+concurrency:
+  group: variants-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-variants:
     runs-on: ubuntu-latest
@@ -27,27 +32,43 @@ jobs:
       - name: Checkout tag
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && 'master' || github.ref_name }}
+          # 手动重跑也必须检出该 tag 的代码（此前检出 master，会把新代码的变体
+          # 挂到旧 tag 的 Release 上，版本号与 tag 对不上）。
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           # third_party/openhc 是 submodule，构建依赖它的 :platform 等模块，必须递归拉取。
           submodules: recursive
 
-      - name: Set up JDK 17
+      # 两个 JDK 都要装：gradle-daemon-jvm.properties 把 daemon 钉在 17，
+      # 而 SDK 36 的 Robolectric android-all 要求单测 JVM 为 21+（build.gradle.kts
+      # 用 toolchain launcherFor(21) 选）。只装 17 时单测步必红。
+      - name: Set up JDK 17 + 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: |
+            17
+            21
 
       # ubuntu-latest runner 已预装 Android SDK（含 platform 36 / build-tools 35）。
       # 不要再用 android-actions/setup-android@v3：它会强制安装已下线的 tools 包而失败。
       - name: Prepare Android SDK
         run: |
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          [ -n "$ANDROID_SDK_ROOT" ] || { echo "ERROR: ANDROID_SDK_ROOT/ANDROID_HOME 均未设置"; exit 1; }
           export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           # runner 已预装 platform 36 / build-tools 35；只在缺的时候补装，不强制装已下线的 tools 包。
           [ -d "$ANDROID_SDK_ROOT/platforms/android-36" ] || sdkmanager "platforms;android-36"
           [ -d "$ANDROID_SDK_ROOT/build-tools/35.0.0" ] || sdkmanager "build-tools;35.0.0"
+          # NDK/CMake 版本与 source/app/build.gradle.kts 的 ndkVersion / cmake version 钉死一致，
+          # 显式装好，不靠 runner 预装的默认版本碰运气（lwIP native 构建依赖它们）。
+          [ -d "$ANDROID_SDK_ROOT/ndk/28.1.13356709" ] || sdkmanager "ndk;28.1.13356709"
+          [ -d "$ANDROID_SDK_ROOT/cmake/3.22.1" ] || sdkmanager "cmake;3.22.1"
           echo " platforms: $(ls "$ANDROID_SDK_ROOT/platforms" | tr '\n' ' ')"
           echo " build-tools: $(ls "$ANDROID_SDK_ROOT/build-tools" | tr '\n' ' ')"
+          echo " ndk: $(ls "$ANDROID_SDK_ROOT/ndk" 2>/dev/null | tr '\n' ' ')"
+          echo " cmake: $(ls "$ANDROID_SDK_ROOT/cmake" 2>/dev/null | tr '\n' ' ')"
 
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -60,16 +81,69 @@ jobs:
       # HiCar 身份文件已入库（0.7.7 起纳入 git），优先用仓库里的那份；
       # 仅当仓库里没有时才回退到 Actions secret（兼容旧的 gitignore 流程）。
       - name: Inject HiCar identity file
+        env:
+          QPLAY_IDENTITY: ${{ secrets.QPLAY_IDENTITY }}
         run: |
+          set -euo pipefail
           if [ -f source/app/src/main/assets/openhc-identity.json ]; then
             echo "identity file already in repo, using it"
-          elif [ -n "${{ secrets.QPLAY_IDENTITY }}" ]; then
+          elif [ -n "$QPLAY_IDENTITY" ]; then
             mkdir -p source/app/src/main/assets
-            printf '%s' "${{ secrets.QPLAY_IDENTITY }}" > source/app/src/main/assets/openhc-identity.json
+            printf '%s' "$QPLAY_IDENTITY" > source/app/src/main/assets/openhc-identity.json
             echo "identity file injected from secret"
           else
-            echo "WARNING: no identity file and QPLAY_IDENTITY secret not set, HiCar will not work"
+            echo "ERROR: no identity file and QPLAY_IDENTITY secret not set, HiCar would not work"
+            exit 1
           fi
+
+      # tag 与 versionName 必须一致，否则变体包名里的版本与挂载的 Release 对不上。
+      - name: Verify tag matches versionName
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TAG="$INPUT_TAG"; else TAG="${GITHUB_REF#refs/tags/}"; fi
+          VERSION=$(grep -oE 'versionName = "[^"]+"' source/app/build.gradle.kts | head -1 | cut -d'"' -f2)
+          [ -n "$VERSION" ] || { echo "ERROR: 无法从 build.gradle.kts 解析 versionName"; exit 1; }
+          [ "$TAG" = "v$VERSION" ] || { echo "ERROR: tag $TAG 与 versionName $VERSION 不一致，拒绝把变体挂到错的 Release"; exit 1; }
+          echo "tag $TAG == v$VERSION OK"
+
+      # 发版变体构建前先跑单测：红了就不出包，不把坏包挂到 Release 上。
+      #
+      # 已知排除（不如实标注就是假绿）：恰好 1 个用例在 CI 跳过——
+      # LwipCarPlayTransportTest.udpForwardingBothWaysAndEgress。它要真
+      # UDP loopback 收发，沙箱/CI 环境禁 UDP 时只会超时红（与代码回归
+      # 无关），且排在填满 UDP 代理表的用例之后时序敏感。下面传
+      # -Dqplay.test.skipUdpLoopback=true（build.gradle.kts 转发到单测
+      # JVM），该用例以 Assume 跳过：报告记 skipped、不记 passed，
+      # CI 门禁不覆盖它。发版前必须在可 UDP 的环境本地单独跑它：
+      #   ./gradlew :app:testGithubDebugUnitTest \
+      #     --tests "*LwipCarPlayTransportTest.udpForwardingBothWaysAndEgress"
+      # 其余全部单测照常跑，任一红仍不出包。
+      - name: Unit tests (1 UDP loopback test skipped in CI, see comment)
+        working-directory: source
+        run: |
+          set -euo pipefail
+          echo "::warning::CI 单测门禁跳过 1 个用例（未覆盖，非通过）：LwipCarPlayTransportTest.udpForwardingBothWaysAndEgress（真 UDP loopback，CI 禁 UDP 时超时红；须在可 UDP 环境本地跑，命令见本步注释）"
+          ./gradlew :app:testGithubDebugUnitTest --no-daemon --stacktrace -Dqplay.test.skipUdpLoopback=true
+          # 校验排除真生效：该用例必须在报告里记 skipped。没记 skipped
+          # 说明开关没转发到单测 JVM，此时不许声称「已排除」继续出包。
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          path = "app/build/test-results/testGithubDebugUnitTest/TEST-com.shilapi.xcertplay.network.LwipCarPlayTransportTest.xml"
+          root = ET.parse(path).getroot()
+          cases = [
+              c for c in root.iter("testcase")
+              if c.get("name") == "udpForwardingBothWaysAndEgress"
+          ]
+          if len(cases) != 1:
+              sys.exit(f"ERROR: {path} 里 udpForwardingBothWaysAndEgress 应恰好 1 条，实际 {len(cases)} 条")
+          if cases[0].find("skipped") is None:
+              sys.exit("ERROR: udpForwardingBothWaysAndEgress 未记 skipped，CI 排除未生效，拒绝假绿出包")
+          print("confirmed: udpForwardingBothWaysAndEgress skipped in CI (not passed, not covered by CI gate)")
+          PY
 
       # 两次构建共用 outputs 目录：第二次 assemble 会清掉第一次的产物。
       # 所以每次构建完立刻复制到 staging，后续只从 staging 取。
@@ -89,28 +163,41 @@ jobs:
 
       - name: Generate sha256 files
         run: |
+          set -euo pipefail
           cd staging
-          for f in QPlay-*.apk; do
-            [ -f "$f" ] || continue
+          shopt -s nullglob
+          apks=(QPlay-*.apk)
+          # 没有产物必须红，不能生成空 staging 还一路绿灯上传。
+          [ "${#apks[@]}" -eq 2 ] || { echo "ERROR: staging 里应有 low+floating 两个 APK，实际 ${#apks[@]} 个: ${apks[*]}"; exit 1; }
+          for f in "${apks[@]}"; do
             sha256sum "$f" | awk '{print $1}' > "$f.sha256"
           done
           ls -lh *.apk *.sha256
 
       - name: Verify signing
         run: |
+          # pipefail + 不接 head：apksigner 失败必须让 step 红，
+          # 不能被管道后段（head 的 exit 0）掩盖成「校验通过」。
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
           cd staging
-          for f in QPlay-*.apk; do
-            [ -f "$f" ] || continue
+          shopt -s nullglob
+          apks=(QPlay-*.apk)
+          [ "${#apks[@]}" -gt 0 ] || { echo "ERROR: staging 里没有 APK"; exit 1; }
+          SIGNER=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          [ -n "$SIGNER" ] || { echo "ERROR: 找不到 apksigner"; exit 1; }
+          for f in "${apks[@]}"; do
             echo "== $f =="
-            SIGNER=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
-            "$SIGNER" verify --print-certs "$f" 2>&1 | head -3
+            "$SIGNER" verify --print-certs "$f"
           done
 
       - name: Resolve tag
         id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+            TAG="$INPUT_TAG"
           else
             TAG="${GITHUB_REF#refs/tags/}"
           fi
@@ -122,9 +209,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
+          set -euo pipefail
+          # Release 必须已由本地 release.sh 建好；不存在时明确报错，
+          # 不自动创建（避免只挂变体、没有主包的半成品 Release 被更新检查看到）。
+          gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" > /dev/null || {
+            echo "ERROR: Release $TAG 不存在，请先用 release.sh 建 Release 再重跑本 workflow"
+            exit 1
+          }
           cd staging
           shopt -s nullglob
-          for f in QPlay-*.apk QPlay-*.apk.sha256; do
+          files=(QPlay-*.apk QPlay-*.apk.sha256)
+          [ "${#files[@]}" -eq 4 ] || { echo "ERROR: staging 应有 2 APK + 2 sha256，实际 ${#files[@]} 个"; exit 1; }
+          for f in "${files[@]}"; do
             echo "Uploading $f to $TAG"
             gh release upload "$TAG" "$f" --clobber --repo "${GITHUB_REPOSITORY}"
           done
@@ -139,3 +235,5 @@ jobs:
           echo "- QPlay-<version>_floating.apk（悬浮窗版）" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "两个变体都从 tag 指向的 commit 编译，含该版全部最新特性。" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 单测门禁在 CI 跳过了 LwipCarPlayTransportTest.udpForwardingBothWaysAndEgress（真 UDP loopback，CI 禁 UDP 时超时红；记 skipped 非 passed），该用例未被 CI 覆盖，须在可 UDP 的环境本地跑（命令见 Unit tests 步注释）。" >> "$GITHUB_STEP_SUMMARY"

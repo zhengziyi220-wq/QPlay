@@ -42,8 +42,14 @@ import com.andrerinas.openheadunit.utils.UiAutoScale
 import com.andrerinas.openheadunit.utils.ProjectionMode
 import com.andrerinas.openheadunit.utils.SystemUI
 import com.bumptech.glide.Glide
+import com.qplay.app.CurrentProtocol
 import com.qplay.app.DeviceDisplay
 import com.qplay.app.ScreenSizePolicy
+import com.qplay.app.UsbArbitrationPolicy
+import com.qplay.app.UsbPlugMonitor
+import com.qplay.app.ProtocolEpoch
+import com.qplay.hicar.HiCarApp
+import com.qplay.hicar.wireless.WirelessPhase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -146,36 +152,19 @@ class MainActivity : BaseActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
-        // 插线自动拉起（0.7.17）：过滤器别名默认启用后，任何匹配类别的 USB 设备都会把本页拉起。
-        // 拉起后的去向按档位分流，不再一律跳 HiCar —— CarLink 有线档被拉起时首页自己就在
-        // 「等待插入数据线」，SDK 认线接管；只有 HiCar 档才进 HiCar 页面。忽略列表里的设备
-        // （设置 → 自动连接 → USB 拉起忽略列表）不跳转、不打扰。
-        if (intent?.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) {
-            val attached = if (android.os.Build.VERSION.SDK_INT >= 33) {
-                intent.getParcelableExtra(android.hardware.usb.UsbManager.EXTRA_DEVICE,
-                    android.hardware.usb.UsbDevice::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra<android.hardware.usb.UsbDevice>(android.hardware.usb.UsbManager.EXTRA_DEVICE)
-            }
-            val vidPid = attached?.let {
-                String.format(java.util.Locale.US, "%04x:%04x", it.vendorId, it.productId)
-            } ?: "?"
-            when {
-                attached != null && mainSettings.isUsbDeviceIgnored(attached.vendorId, attached.productId) ->
-                    com.andrerinas.openheadunit.utils.AppLog.i(
-                        "ICCOA: USB 设备 $vidPid 在忽略列表 → 不跳转，留在首页")
-                com.qplay.hicar.WirelessPreferences(this).homeHiCarTab -> {
-                    com.andrerinas.openheadunit.utils.AppLog.i(
-                        "ICCOA: 检测到 USB 设备接入（$vidPid，HiCar 档）→ 进入 HiCar 页面")
-                    runCatching { startActivity(Intent(this, com.qplay.hicar.HiCarActivity::class.java)) }
-                        .onFailure { com.andrerinas.openheadunit.utils.AppLog.w("ICCOA: 进入 HiCar 页面失败（${it.message}）") }
-                }
-                else ->
-                    com.andrerinas.openheadunit.utils.AppLog.i(
-                        "ICCOA: USB 设备接入（$vidPid）→ 当前非 HiCar 档，留在首页（有线待机自行接管）")
-            }
-        }
+        // 插线自动拉起（0.7.17）：分流逻辑收口在 handleUsbAttachIntent，
+        // onCreate（冷启动被拉起）与 onNewIntent（已在前台时插线）共用。
+        intent?.let { handleUsbAttachIntent(it, mainSettings) }
+
+        // USB 监测点不依赖 ICCOA 起链：HiCar/CarPlay 用户也要有插拔观测与授权门控。
+        // 补扫已插设备（先插线后开 App 没有 ATTACH 广播），本进程只扫一次。
+        UsbPlugMonitor.ensureRegistered(applicationContext)
+        // 先插线后开 App：补扫已插设备并做跳页判定（与插线广播同一套四条件）。
+        rescanPluggedDevices("开 App 补扫", force = false)
+
+        // 开机进上次协议（HiCar）：BootStartReceiver 把界面拉起来后，这里自动开始
+        // HiCar 连接（等插线/无线回连），否则开机只到首页干等。
+        intent?.let { handleBootLaunch(it) }
 
         val appSettings = Settings(this)
 
@@ -325,8 +314,14 @@ class MainActivity : BaseActivity() {
      * head unit actually shows (a landscape canvas on a portrait panel stretches the picture and
      * offsets every UIBC tap). SYSTEM/AUTO pass the current window through; see ScreenSizePolicy.
      */
-    private fun startIcocaLink(attempt: Int = 0) {
+    private fun startIcocaLink(attempt: Int = 0, epoch: Long = ProtocolEpoch.capture()) {
         if (isFinishing || isDestroyed) return
+        // 延迟重试期间切过协议/档位：这次排队起链作废（世代令牌），
+        // 切回 CarLink 的新起链会捕获新世代，不受影响。
+        if (!ProtocolEpoch.isCurrent(epoch)) {
+            AppLog.i("ICCOA: 排队起链已作废（期间切过协议/档位）")
+            return
+        }
         // 延迟重试期间用户可能切到了 HiCar tab，落笔前再判一次门禁。
         if (!icocaAllowed()) return
         val size = DeviceDisplay.realSizePx(this)
@@ -339,7 +334,7 @@ class MainActivity : BaseActivity() {
                 return
             }
             // postDelayed 而不是 post：窗口若迟迟不 attach，post 会永远排队，重试上限形同虚设。
-            window.decorView.postDelayed({ startIcocaLink(attempt + 1) }, SCREEN_SIZE_RETRY_DELAY_MS)
+            window.decorView.postDelayed({ startIcocaLink(attempt + 1, epoch) }, SCREEN_SIZE_RETRY_DELAY_MS)
             return
         }
         val reported = ScreenSizePolicy.reported(
@@ -391,15 +386,62 @@ class MainActivity : BaseActivity() {
         if (bridge.isStarted) {
             // 只刷新「等待热点 / 热点就绪」这个界面状态：**不自动起链**（起链会让 SDK 接管热点）。
             // 用户从系统设置回来时，主屏会从「等待开启热点」变成「点连接继续」。
+            // 停机态（用户断开/切走协议后）同样不在 onResume 里自作主张恢复，
+            // 恢复只走显式动作：点「连接」、切回 CarLink（restartLinkAfterProtocolSwitch）。
             bridge.refreshHotspotReadiness()
             return true
         }
-        if (!AppPermissions.bluetoothReady(this)) {
-            AppLog.i("ICCOA: Bluetooth permission not granted yet — deferring link start")
+        // 蓝牙权限门只挡无线档（BLE 广播）：有线档只开 USB 检测，
+        // 没给蓝牙权限也必须能起链等插线。
+        if (UsbArbitrationPolicy.carLinkNeedsBluetoothPermission(Settings(this).usbLinkPreferred) &&
+            !AppPermissions.bluetoothReady(this)
+        ) {
+            AppLog.i("ICCOA: Bluetooth permission not granted yet — deferring wireless link start")
             return false
         }
         startIcocaLink()
         return true
+    }
+
+    /**
+     * 切回 CarLink / 首页改分辨率后重启链路（0.12.0）。
+     *
+     * 此前切回只在 `!isStarted` 时起链，但 disconnectSession 不清 started，
+     * 切走再切回永远不起链；改分辨率 reinitForResolution 把 started 清了却没人重启，
+     * 链路一直死到下次 onResume。这里按 started 状态机分三路：
+     * 没起过/拆过 SDK → 完整起链（量屏+分辨率封顶）；停机态 → connect() 恢复；
+     * 正在跑 → 只刷新热点就绪态。
+     */
+    fun restartLinkAfterProtocolSwitch(reason: String) {
+        if (!icocaAllowed()) return
+        val bridge = App.provide(this).icocaBridge
+        when (UsbArbitrationPolicy.decideLinkRestart(bridge.isStarted, bridge.state.value.phase.name)) {
+            UsbArbitrationPolicy.LinkRestart.START_FRESH -> {
+                AppLog.i("ICCOA: $reason —— 完整起链")
+                ensureIcocaStarted()
+            }
+            UsbArbitrationPolicy.LinkRestart.RESUME -> {
+                // 有线档恢复不需要蓝牙权限；无线档缺权限时 connect 的广播发不出去，
+                // 先走权限路径（onResume 里 ensureIcocaStarted 续上）并给反馈。
+                if (UsbArbitrationPolicy.carLinkNeedsBluetoothPermission(Settings(this).usbLinkPreferred) &&
+                    !AppPermissions.bluetoothReady(this)
+                ) {
+                    AppLog.w("ICCOA: $reason —— 蓝牙权限未授予，先请求权限")
+                    requestPermissions()
+                    return
+                }
+                AppLog.i("ICCOA: $reason —— 停机态恢复链路")
+                if (!bridge.connect()) {
+                    // SDK 还没就绪时 connect 拒绝：退回完整起链路径再试一次。
+                    AppLog.w("ICCOA: connect() 未就绪，改走完整起链")
+                    startIcocaLink()
+                }
+            }
+            UsbArbitrationPolicy.LinkRestart.ALREADY_RUNNING -> {
+                AppLog.i("ICCOA: $reason —— 链路已在跑，只刷新热点就绪态")
+                bridge.refreshHotspotReadiness()
+            }
+        }
     }
 
     /**
@@ -428,15 +470,26 @@ class MainActivity : BaseActivity() {
             ensureIcocaStarted()
             return
         }
-        // 权限不齐时起链是空转（SDK 的 startAdvertise 静默失败）—— 给一句反馈，别让按钮像没反应。
-        if (!AppPermissions.bluetoothReady(this)) {
+        // 权限不齐时无线起链是空转（SDK 的 startAdvertise 静默失败）—— 给一句反馈，
+        // 别让按钮像没反应。有线档不广播，不受蓝牙权限门挡。
+        if (UsbArbitrationPolicy.carLinkNeedsBluetoothPermission(Settings(this).usbLinkPreferred) &&
+            !AppPermissions.bluetoothReady(this)
+        ) {
             AppLog.w("ICCOA: 点「连接」但蓝牙权限未授予 —— 先请求权限")
             Toast.makeText(this, R.string.da_connect_failed, Toast.LENGTH_SHORT).show()
-            ensureIcocaStarted()
+            requestPermissions()
             return
         }
         AppLog.i("MainActivity: 用户点「连接」（热点已就绪）—— 起链")
-        bridge.advertiseAgain()
+        // 停机态（切走协议/手动断开后 started 仍为 true）必须走 connect() 恢复，
+        // advertiseAgain 只重播、撤不掉停机语义里的 USB 检测关闭。
+        if (UsbArbitrationPolicy.decideLinkRestart(bridge.isStarted, bridge.state.value.phase.name) ==
+            UsbArbitrationPolicy.LinkRestart.RESUME
+        ) {
+            if (!bridge.connect()) startIcocaLink()
+        } else {
+            bridge.advertiseAgain()
+        }
     }
 
     /**
@@ -718,7 +771,7 @@ class MainActivity : BaseActivity() {
             customTextOverlay?.visibility = View.GONE
             customImage?.visibility = View.GONE
             customVideo?.visibility = View.GONE
-            overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
+            overlay?.setBackgroundResource(R.drawable.bg_scenic) // E 等待层实景底（自定义媒体时仍黑底）
             return
         }
 
@@ -731,7 +784,7 @@ class MainActivity : BaseActivity() {
             customTextOverlay?.visibility = View.GONE
             customImage?.visibility = View.GONE
             customVideo?.visibility = View.GONE
-            overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
+            overlay?.setBackgroundResource(R.drawable.bg_scenic) // E 等待层实景底（自定义媒体时仍黑底）
             return
         }
 
@@ -845,7 +898,7 @@ class MainActivity : BaseActivity() {
                         findViewById<View>(R.id.auto_connect_loading_custom_video)?.visibility = View.GONE
                         customTextOverlay?.visibility = View.GONE
                         defaultContent?.visibility = View.VISIBLE
-                        overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
+                        overlay?.setBackgroundResource(R.drawable.bg_scenic) // E 等待层实景底（自定义媒体时仍黑底）
                         true
                     }
                     customVideo?.start()
@@ -857,7 +910,7 @@ class MainActivity : BaseActivity() {
             customVideo?.visibility = View.GONE
             customTextOverlay?.visibility = View.GONE
             defaultContent?.visibility = View.VISIBLE
-            overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
+            overlay?.setBackgroundResource(R.drawable.bg_scenic) // E 等待层实景底（自定义媒体时仍黑底）
         }
     }
 
@@ -953,7 +1006,141 @@ class MainActivity : BaseActivity() {
                     "launcher=${intent.hasCategory(Intent.CATEGORY_LAUNCHER)} " +
                     "source=${intent.getStringExtra(EXTRA_LAUNCH_SOURCE) ?: "none"}"
         )
+        // 已在前台时插线也走同一套分流（此前 onNewIntent 不处理 USB，
+        // CarPlay 有线档在首页插 iPhone 毫无反应）。
+        handleUsbAttachIntent(intent, Settings(this))
+        handleBootLaunch(intent)
         handleLaunchIntent(intent)
+    }
+
+    /**
+     * 开机打开界面（BootStart.launchIntent）后自动开始 HiCar 连接：
+     * 要等插线就进有线等待，否则无线回连最近连成功过的手机。
+     * 只在上次协议是 HiCar 时动作（接收器已按统一开关+上次协议门控，这里再守一道）。
+     */
+    private fun handleBootLaunch(intent: Intent) {
+        if (!com.qplay.hicar.startup.BootStart.isBootLaunch(intent)) return
+        if (!com.qplay.hicar.WirelessPreferences(this).homeHiCarTab) {
+            AppLog.i("MainActivity: 开机打开界面，但上次协议不是 HiCar，不自动开始 HiCar 连接")
+            return
+        }
+        val app = application as? HiCarApp ?: return
+        if (com.qplay.hicar.startup.BootStart.waitForCable(this)) {
+            AppLog.i("MainActivity: 开机进 HiCar —— 进入等插线")
+            app.connection.start()
+        } else {
+            AppLog.i("MainActivity: 开机进 HiCar —— 无线回连")
+            app.wireless.onAppForeground()
+        }
+    }
+
+    /**
+     * 插线自动拉起分流（0.7.17 起，0.12.0 改四条件判定）：
+     * 过滤器别名默认启用后，任何匹配类别的 USB 设备都会把本页拉起。
+     * 跳不跳页按模式+档位+设备类型+会话状态判定（[UsbArbitrationPolicy.decideAttach]）：
+     * HiCar 有线档插华为/荣耀手机才进 HiCar 页（U 盘不跳、无线投屏中不抢、
+     * 无线等待先让位）；CarPlay 有线档插 Apple 设备进投屏页；CarLink/CarLife
+     * 首页待机自行接管。忽略列表里的设备不跳转、不打扰。
+     */
+    private fun handleUsbAttachIntent(intent: Intent, mainSettings: Settings) {
+        if (intent.action != android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) return
+        val attached = if (android.os.Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(
+                android.hardware.usb.UsbManager.EXTRA_DEVICE,
+                android.hardware.usb.UsbDevice::class.java,
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra<android.hardware.usb.UsbDevice>(
+                android.hardware.usb.UsbManager.EXTRA_DEVICE,
+            )
+        } ?: run {
+            AppLog.i("USB 接入（intent 未携带设备信息）→ 留在首页")
+            return
+        }
+        decideAttachAndAct(attached, mainSettings, "插线广播")
+    }
+
+    /**
+     * 补扫已插设备并逐台做跳页判定：先插线后开 App / 切协议 / 切档三路共用。
+     * 授权请求/HiCar 让位在 UsbPlugMonitor.scanAlreadyPlugged 里按同一门控处理，
+     * 这里只补 decideAttach 跳页判定（此前补扫只弹授权不跳页，插着线开 App
+     * 还要手动点进 HiCar/CarPlay 页）。
+     */
+    fun rescanPluggedDevices(reason: String, force: Boolean = true) {
+        val devices = UsbPlugMonitor.scanAlreadyPlugged(applicationContext, force)
+        if (devices.isEmpty()) return
+        AppLog.i("USB 补扫跳页判定（$reason）：${devices.size} 台")
+        devices.forEach { decideAttachAndAct(it, Settings(this), reason) }
+    }
+
+    /** 最近一次补扫/广播跳页的设备与时刻：同一设备短时间内不重复跳页。 */
+    private var lastAttachJumpKey: String? = null
+    private var lastAttachJumpAt: Long = 0L
+
+    private fun decideAttachAndAct(
+        attached: android.hardware.usb.UsbDevice,
+        mainSettings: Settings,
+        source: String,
+    ) {
+        val vidPid = String.format(
+            java.util.Locale.US, "%04x:%04x", attached.vendorId, attached.productId,
+        )
+        val protocol = CurrentProtocol.protocol(this)
+        val hiCarApp = application as? HiCarApp
+        val wirelessState = hiCarApp?.wireless?.state?.value
+        val decision = UsbArbitrationPolicy.decideAttach(
+            protocol = protocol,
+            gearWired = CurrentProtocol.gearWired(this, protocol),
+            kind = CurrentProtocol.kindOf(attached),
+            ignored = mainSettings.isUsbDeviceIgnored(attached.vendorId, attached.productId),
+            wirelessProjecting = wirelessState?.phase == WirelessPhase.PROJECTING,
+            wirelessActive = wirelessState?.active == true,
+            wirelessConnecting = wirelessState?.phase == WirelessPhase.CONNECTING,
+            wirelessStopping = wirelessState?.phase == WirelessPhase.STOPPING,
+        )
+        AppLog.i("USB 接入 $vidPid（$protocol，$source）：${decision.reason} → ${decision.action}")
+        // 同一设备广播+补扫重复到达只跳一次（2.5 秒内）。
+        if (decision.action == UsbArbitrationPolicy.AttachAction.OPEN_HICAR ||
+            decision.action == UsbArbitrationPolicy.AttachAction.OPEN_CARPLAY
+        ) {
+            val key = "${decision.action}|${attached.deviceName}|$vidPid"
+            val now = SystemClock.elapsedRealtime()
+            if (key == lastAttachJumpKey && now - lastAttachJumpAt < 2_500L) {
+                AppLog.i("USB 接入 $vidPid：刚跳过页，不重复跳")
+                return
+            }
+            lastAttachJumpKey = key
+            lastAttachJumpAt = now
+        }
+        when (decision.action) {
+            UsbArbitrationPolicy.AttachAction.OPEN_HICAR -> {
+                if (decision.yieldWirelessToWired) {
+                    hiCarApp?.wireless?.yieldToWired(plugged = true)
+                }
+                runCatching {
+                    startActivity(
+                        Intent(this, com.qplay.hicar.HiCarActivity::class.java)
+                            .putExtra(com.qplay.hicar.HiCarActivity.EXTRA_WIRED, true),
+                    )
+                }.onFailure { AppLog.w("HiCar: 进入 HiCar 页面失败（${it.message}）") }
+            }
+            UsbArbitrationPolicy.AttachAction.OPEN_CARPLAY -> {
+                runCatching {
+                    OwnScreenStart.start(
+                        this,
+                        com.andrerinas.openheadunit.carplay.CarPlayProjectionActivity.intent(this),
+                    )
+                }.onFailure { AppLog.w("CarPlay: 进入投屏页失败（${it.message}）") }
+            }
+            UsbArbitrationPolicy.AttachAction.STAY_HOME,
+            UsbArbitrationPolicy.AttachAction.IGNORED -> {
+                // 无线 CONNECTING 中插线被挡：记待办，无线结束自动续有线。
+                if (decision.pendingWiredAfterWireless) {
+                    hiCarApp?.connection?.notePendingWiredAfterWireless()
+                }
+            }
+        }
     }
 
     /**

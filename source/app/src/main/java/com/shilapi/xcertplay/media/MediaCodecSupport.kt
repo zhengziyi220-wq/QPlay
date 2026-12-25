@@ -143,6 +143,44 @@ object MediaCodecSupport {
         return if (end <= start) ByteArray(0) else rtpPayload.copyOfRange(start, end)
     }
 
+    /**
+     * AudioSpecificConfig (ISO 14496-3 §1.6.2.1) for a MediaCodec AAC decoder's csd-0.
+     * Object types >= 32 (AAC-ELD is 39) use the 5-bit escape 31 followed by 6 bits
+     * of (type - 32). For ELD a minimal ELDSpecificConfig follows: frameLengthFlag=0
+     * (480-sample frames), all resilience flags 0, ldSbrPresentFlag=0.
+     */
+    fun aacAudioSpecificConfig(sampleRate: Int, channels: Int, objectType: Int): ByteArray {
+        val frequencyIndex = aacFrequencyIndex(sampleRate)
+        val channelConfig = channels.coerceIn(1, 7)
+        if (objectType < 32) {
+            val value = (objectType shl 11) or (frequencyIndex shl 7) or (channelConfig shl 3)
+            return byteArrayOf((value ushr 8).toByte(), value.toByte())
+        }
+        // 5 (escape) + 6 (type-32) + 4 (frequency) + 4 (channels) + ELD config bits.
+        var bits = 0L
+        var count = 0
+        fun push(value: Int, width: Int) {
+            bits = (bits shl width) or (value.toLong() and ((1L shl width) - 1))
+            count += width
+        }
+        push(31, 5)
+        push(objectType - 32, 6)
+        push(frequencyIndex, 4)
+        push(channelConfig, 4)
+        if (objectType == 39) {
+            push(0, 1) // frameLengthFlag: 480-sample frames
+            push(0, 1) // aacSectionDataResilienceFlag
+            push(0, 1) // aacScalefactorDataResilienceFlag
+            push(0, 1) // aacSpectralDataResilienceFlag
+            push(0, 1) // ldSbrPresentFlag
+        }
+        val byteCount = (count + 7) / 8
+        val padded = bits shl (byteCount * 8 - count)
+        return ByteArray(byteCount) { index ->
+            (padded ushr ((byteCount - 1 - index) * 8)).toByte()
+        }
+    }
+
     /** MPEG-4 sampling frequency index used by both ADTS and AudioSpecificConfig. */
     fun aacFrequencyIndex(sampleRate: Int): Int = when (sampleRate) {
         96_000 -> 0

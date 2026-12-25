@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.utils
 
 import android.content.Context
+import com.qplay.diagnostics.LogDropCounters
 import java.io.File
 import java.util.ArrayDeque
 import java.util.concurrent.LinkedBlockingDeque
@@ -60,10 +61,18 @@ internal object DiagnosticJournal {
             val safe = DiagnosticReportRedactor.redact(raw, "", "") ?: return@forEach
             val line = "$timestamp [$priority] $safe"
             synchronized(recent) {
-                if (recent.size == MAX_LINES) recent.removeFirst()
+                if (recent.size == MAX_LINES) {
+                    recent.removeFirst()
+                    LogDropCounters.journalRingEvicted.incrementAndGet()
+                }
                 recent.addLast(line)
             }
-            if (!pending.offer(line)) { pending.poll(); pending.offer(line) }
+            if (!pending.offer(line)) {
+                if (pending.poll() != null) {
+                    LogDropCounters.journalQueueDropped.incrementAndGet()
+                }
+                pending.offer(line)
+            }
         }
     }
 

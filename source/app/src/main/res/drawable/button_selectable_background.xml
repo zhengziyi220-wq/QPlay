@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true" android:drawable="@color/material_grey_500"/> <!-- pressed -->
-    <item android:state_focused="true" android:drawable="@color/material_grey_700"/> <!-- focused -->
-    <item android:drawable="@color/material_grey_900"/> <!-- default -->
+    <item android:state_pressed="true"><shape><solid android:color="#4DFFFFFF" /><corners android:radius="24dp" /></shape></item>
+    <item android:state_focused="true"><shape><solid android:color="#33FFFFFF" /><corners android:radius="24dp" /></shape></item>
+    <item><shape><solid android:color="@color/da_surface" /><corners android:radius="24dp" /><stroke android:width="1dp" android:color="@color/da_border" /></shape></item>
 </selector>

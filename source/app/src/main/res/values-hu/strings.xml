@@ -65,8 +65,6 @@
     <string name="gps_for_navigation_description">GPS használata a navigációhoz.</string>
     <string name="enabled">Engedélyezve</string>
     <string name="disabled">Letiltva</string>
-    <string name="resolution">Felbontás</string>
-    <string name="change_resolution">Felbontás megváltoztatása</string>
     <string name="change_dpi">DPI megváltoztatása</string>
     <string name="change_view_mode">Megjelenítés megváltoztatása</string>
     <string name="view_mode">Megjelenítési mód</string>
@@ -165,8 +163,6 @@
     <string name="auto_start_settings">Automatikus indítás beállításai</string>
     <string name="auto_start_settings_description">Adja meg, mikor induljon el az alkalmazás automatikusan</string>
     <string name="auto_start_oem_warning">Ez az eszköz megkövetelheti az automatikus indítás engedélyezését és az akkumulátor-optimalizálás vagy háttérkorlátozások eltávolítását ehhez az alkalmazáshoz.\n\nA Quick Boot (gyorsindítás) funkcióval rendelkező fejegységeken az automatikus indítás nem feltétlenül működik. Keresse a \"DuraSpeed\" opciót a rendszerbeállításokban és engedélyezze ott ezt az alkalmazást. Egyes fejegységeken a DuraSpeed rejtett, és szükség lehet egy olyan alkalmazásra, mint a \"Hidden Settings\" a megtalálásához. Ha nincs DuraSpeed, próbálja meg kikapcsolni a Quick Boot funkciót.</string>
-    <string name="auto_start_on_boot_label">Indítás rendszerindításkor</string>
-    <string name="auto_start_on_boot_description">Az alkalmazás automatikus megnyitása az eszköz indításakor. Android 10+-on szükséges a \'Megjelenítés más alkalmazások felett\' engedély</string>
     <string name="auto_start_screen_on_label">Indítás képernyő bekapcsolásakor</string>
     <string name="auto_start_screen_on_description">Az alkalmazás megnyitása minden alkalommal, amikor a képernyő bekapcsol. Ideális olyan autórádiókhoz, amelyek soha nem kapcsolnak ki teljesen, vagy gyorsindítási módot használnak, ahol a többi automatikus indítási lehetőség nem működik. Telefonokhoz és táblagépekhez nem ajánlott.</string>
     <string name="select_bt_device">Bluetooth eszköz kiválasztása</string>
@@ -178,7 +174,6 @@
     <string name="open_settings">Beállítások</string>
     <string name="wireless_connection_settings">Vezeték nélküli kapcsolat</string>
     <string name="right_hand_drive">Jobbkormányos vezetés</string>
-    <string name="right_hand_drive_description">Felhasználói felület pozícionálása jobbkormányos vezetéshez</string>
     <string name="category_graphic">Grafika</string>
     <string name="custom_insets">Egyéni behúzás (margók)</string>
     <string name="inset_top">Felső</string>
@@ -189,8 +184,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">Videó</string>
-    <string name="force_software_decoding">Szoftveres dekódolás kényszerítése</string>
-    <string name="force_software_decoding_description">Egyes eszközökön segíthet, de teljesítményvesztéssel jár.</string>
     <string name="wireless_mode">Vezeték nélküli mód</string>
     <string name="wireless_mode_description">Válaszd ki, hogyan csatlakozzon az alkalmazás vezeték nélkül.</string>
     <string-array name="wireless_connection_modes">
@@ -212,8 +205,6 @@
     <string name="drag_to_reorder">Húzza az átrendezéshez</string>
     <string name="move_up">Felfelé</string>
     <string name="move_down">Lefelé</string>
-    <string name="video_codec">Videókódek</string>
-    <string name="fps_limit">FPS korlát</string>
     <string name="save">Mentés</string>
     <string name="save_and_restart">Mentés (újracsatlakozás szükséges)</string>
     <string name="add_new">Új hozzáadása</string>
@@ -420,31 +411,9 @@
     <string name="bt_not_enabled">Infó: A Bluetooth ki van kapcsolva.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">Járműinformáció</string>
-    <string name="vehicle_info_settings_description">Testreszabhatja, hogyan jelenik meg járműve a telefonján</string>
     <string name="ui_scale">UI méretezés</string>
     <string name="ui_scale_home">Kezdőképernyő</string>
     <string name="ui_scale_settings">Beállítások képernyő</string>
-    <string name="category_vehicle">Jármű</string>
-    <string name="category_head_unit">Fejegység</string>
-    <string name="vehicle_display_name_label">Megjelenítési név</string>
-    <string name="vehicle_display_name_description">A telefonján megjelenő név ehhez a járműhöz</string>
-    <string name="vehicle_make_label">Gyártó</string>
-    <string name="vehicle_make_description">Jármű gyártója (pl. Honda, Toyota)</string>
-    <string name="vehicle_model_label">Modell</string>
-    <string name="vehicle_model_description">Jármű modellje (pl. Civic, Corolla)</string>
-    <string name="vehicle_year_label">Évjárat</string>
-    <string name="vehicle_year_description">Jármű évjárata</string>
-    <string name="vehicle_id_label">Jármű-azonosító</string>
-    <string name="vehicle_id_description">Csak belső azonosító. Megváltoztatása azt eredményezi, hogy telefonja ezt más járműként érzékeli, visszaállítva az Android Auto beállításait ehhez az autóhoz.</string>
-    <string name="head_unit_make_label">Gyártó</string>
-    <string name="head_unit_make_description">Fejegység gyártója</string>
-    <string name="head_unit_make_hint">A telefonja ezt a nevet jeleníti meg az Android Auto beállításaiban.</string>
-    <string name="head_unit_model_label">Modell</string>
-    <string name="head_unit_model_description">Fejegység modellje</string>
-    <string name="vehicle_year_error_invalid">Adjon meg egy érvényes évet</string>
-    <string name="vehicle_year_error_max">Az év nem lehet későbbi, mint %1$d</string>
-    <string name="vehicle_info_restart_note">Ezek az adatok minden csatlakozáskor elküldésre kerülnek az Android Auto-nak.</string>
     <string name="not_supported_nativeaa">A natív vezeték nélküli mód úgy tűnik, nem támogatott</string>
     <string name="not_supported_nativeaa_desc">Lehet, hogy eszköze nem támogatja a natív vezeték nélküli módhoz szükséges Bluetooth vagy Wi-Fi funkciókat. Ennek ellenére megpróbálhatja, de ha nem sikerül, kérjük, használja helyette a „Wireless Helper” vagy az „Auto (Headunit Server)” módot.</string>
     <string name="wait_for_wifi">Várakozás WiFi-re a WiFi Direct előtt</string>
@@ -687,7 +656,6 @@
     <string name="onb_night_light_sensor_available">Fényérzékelő észlelve, így az Automatikus mód követheti a környezeti fényt.</string>
     <string name="onb_night_no_light_sensor">Nem észlelhető fényérzékelő, így az Automatikus mód a napkeltét és napnyugtát követi.</string>
     <string name="onb_ready_title">Minden készen áll</string>
-    <string name="onb_ready_summary">Csatlakozás: %1$s\nFelbontás: %2$s\nKódek: %3$s\n\nMindent finomhangolhatsz a Beállításokban.</string>
     <string name="onb_language_help">Válaszd ki az alkalmazás nyelvét.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">Telefon USB-n keresztül csatlakoztatva, kábellel vagy USB-s vezeték nélküli adapterrel.</string>
@@ -714,22 +682,9 @@
     <string name="connection_kind_all">Összes</string>
     <string name="onb_connection_all_detail">Megjeleníti az USB- és a WiFi-beállításokat is.</string>
     <string name="onb_connection_warning">Egy kapcsolattípus kiválasztása elrejti a nem megfelelő beállításokat az Alap és a Speciális fülön is. Ha újra látni szeretnéd őket, később válassz másik módot a kapcsolat beállításainál.</string>
-    <string name="resolution_recommended_format">%1$s (Ajánlott)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · nagy sávszélesség</string>
-    <string name="resolution_too_high_title">A képernyőnél nagyobb felbontás</string>
-    <string name="resolution_too_high_message">Ez magasabb, mint amit a paneled támogat. A kép arra korlátozódik, amit a paneled meg tud jeleníteni (%1$s), így a magasabb felbontás csak több sávszélességet használ minőségjavulás nélkül.</string>
-    <string name="resolution_high_bandwidth_title">Nagyobb sávszélesség szükséges</string>
-    <string name="resolution_high_bandwidth_message">Ez a felbontás sokkal több sávszélességet használ, és erős kapcsolatot igényel: jó 5GHz-es WiFi vagy stabil USB. Ha akadozást tapasztalsz, válassz alacsonyabb felbontást.</string>
-    <string name="resolution_use_anyway">Mégis használ</string>
-    <string name="resolution_use_recommended">Ajánlott használata</string>
     <string name="dpi_automatic_desc_format">Az eszköz sűrűségét használja (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">Hatalmas</string>
-    <string name="onb_vehicle_title">Az autód</string>
-    <string name="onb_vehicle_input_hint">Márka vagy név</string>
-    <string name="onb_vehicle_help_aa">Ez a név elküldésre kerül az Android Autónak. Megjelenik a telefon csatlakozási előzményeiben és az Android Auto üdvözlőképernyőjén.</string>
-    <string name="onb_vehicle_help_advanced">További járműadatokat a Speciális lapon állíthatsz be. Ezeket az adatokat nem használjuk; csak azért küldjük az Android Autónak, mert megköveteli.</string>
-    <string name="onb_summary_vehicle_format">Jármű: %1$s</string>
     <string name="sunrise_reference_help">A napkelte és napnyugta kiszámításához használt referenciapont. Válassza ki egyszer a helyét; GPS nélkül is működik.</string>
 
     <string name="support">Probléma bejelentése</string>
@@ -793,32 +748,6 @@
     <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
     <string name="perm_storage_title">Storage</string>
     <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -854,7 +783,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

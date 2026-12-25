@@ -23,8 +23,43 @@ import com.qplay.hicar.wireless.WirelessController
  */
 abstract class HiCarApp : Application() {
 
+    private val connectionLazy = lazy {
+        ConnectionController(
+            this,
+            wirelessBusy = {
+                // 无线 CONNECTING/投屏中/STOPPING 收尾中都不许有线双跑
+                // （无线没建过就不算忙，不为查状态建它）。STOPPING 时无线还在
+                // 拆热点/蓝牙/解码器，这时起有线抢同一台手机就是双跑。
+                wirelessIfCreated?.state?.value?.phase.let {
+                    it == com.qplay.hicar.wireless.WirelessPhase.CONNECTING ||
+                        it == com.qplay.hicar.wireless.WirelessPhase.PROJECTING ||
+                        it == com.qplay.hicar.wireless.WirelessPhase.STOPPING
+                }
+            },
+            wirelessConnecting = {
+                // CONNECTING 或 STOPPING：被挡的插线记待办，无线真正结束后续有线
+                // （投屏中不记，插线多半只是在充电）。
+                wirelessIfCreated?.state?.value?.phase.let {
+                    it == com.qplay.hicar.wireless.WirelessPhase.CONNECTING ||
+                        it == com.qplay.hicar.wireless.WirelessPhase.STOPPING
+                }
+            },
+            wirelessProjecting = {
+                wirelessIfCreated?.state?.value?.phase ==
+                    com.qplay.hicar.wireless.WirelessPhase.PROJECTING
+            },
+            wirelessRestartPending = {
+                wirelessIfCreated?.hasPendingRestart == true
+            },
+        )
+    }
+
     /** 有线投屏的总调度，进程内唯一。 */
-    val connection: ConnectionController by lazy { ConnectionController(this) }
+    val connection: ConnectionController by connectionLazy
+
+    /** 有线调度已经建了才返回它：只想通知它时不为此去建。 */
+    internal val connectionIfCreated: ConnectionController?
+        get() = if (connectionLazy.isInitialized()) connection else null
 
     private val wirelessLazy = lazy {
         WirelessController(
@@ -37,8 +72,20 @@ abstract class HiCarApp : Application() {
             stopWiredWaiting = { connection.stop() },
             resumeWiredWaiting = { connection.start() },
             phoneOnCable = { BootStart.phonePlugged(this) },
+            // 切频段/热点方式要无线重连：这是比插线更新的明确意图，清掉续有线
+            // 待办，免得无线收尾时续有线先起、重连被「有线在跑」挡掉。
+            onRestartRequested = {
+                connectionIfCreated?.clearPendingWiredAfterWireless("无线按新设置重连")
+            },
         ).also { controller ->
-            controller.addHostListener { surfacer.onStateChanged() }
+            controller.addHostListener {
+                surfacer.onStateChanged()
+                // 无线 CONNECTING 中插线被挡的待办：无线一结束就续有线。
+                connectionIfCreated?.onWirelessStateChanged(
+                    wirelessProjecting = controller.state.value.phase ==
+                        com.qplay.hicar.wireless.WirelessPhase.PROJECTING,
+                )
+            }
         }
     }
 
@@ -47,6 +94,12 @@ abstract class HiCarApp : Application() {
 
     /** 无线调度已经建了才返回它：只想看一眼状态时不为此去建。 */
     internal val wirelessIfCreated: WirelessController? get() = if (wirelessLazy.isInitialized()) wireless else null
+
+    /** HiCar 有线/无线任一正在投屏（调度器没建过就不算，不为查状态去建）。唤醒拉起前查，防盖画面。 */
+    fun hiCarProjectingIfCreated(): Boolean =
+        connectionIfCreated?.state?.value?.phase == Phase.PROJECTING ||
+            wirelessIfCreated?.state?.value?.phase ==
+            com.qplay.hicar.wireless.WirelessPhase.PROJECTING
 
     /** 「连接时暂停车机 WiFi 扫描」（可选，默认关）。 */
     internal val scanPause: ScanPause by lazy { createScanPause(this) }
@@ -88,6 +141,9 @@ abstract class HiCarApp : Application() {
             wireless.onWiredChanged()
             surfacer.onStateChanged()
         }
+        // 「开机进上次协议」统一开关 → HiCar 开机接收器启用状态同步（开关在设置页切换时
+        // 也会同步，这里兜底：例如旧版本升上来、或开关切换后进程没再起来过）。
+        safeInit("开机接收器同步") { BootStart.syncReceiver(this) }
         // 「补全手机蓝牙配对」上次没改回去的车机蓝牙名称：现在改回去，蓝牙关着就等它打开。
         safeInit("蓝牙名恢复") { LePairingNames.restoreIfNeeded(this, "应用启动") }
         // 上次暂停了车机 WiFi 扫描、没来得及恢复（进程中途没了）：现在恢复。

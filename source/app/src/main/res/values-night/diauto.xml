@@ -1,23 +1,17 @@
 <?xml version="1.0" ?>
 <resources>
     <!--
-      换肤令牌 · 深色（夜间）
-      ================================================================
-      与 values/diauto.xml 成对：键名完全一致，只是取值不同。
-      这里保留 QPlay 车机皮肤的原始深色值（0.1.9 之前 values/ 里的那一套），
-      所以「深色模式」下界面与历史版本逐像素一致，浅色模式才是新增的那一套。
-
-      values-night 由框架按 Configuration.uiMode 的夜间位选择，
-      而夜间位由 AppThemeManager 通过 AppCompatDelegate.setDefaultNightMode 设定 ——
-      也就是说：设置里选的来源算出「夜间」→ 这里生效；算出「白天」→ 用 values/ 那套。
+      E·实景氛围版 · 夜间档（0.8.3）：与 values/diauto.xml 成对，键名一致。
+      E 本身是深色氛围设计，「白天」档已是深暖底+实景图；夜间档只再压深一档
+      （底色更黑、毛玻璃更实、描边更弱），深色开关两档只差明暗，不再切白底。
     -->
-    <color name="da_background">#0C111B</color>
-    <color name="da_surface">#151E2C</color>
-    <color name="da_border">#232F42</color>
-    <color name="da_accent">#8FB3FF</color>
-    <color name="da_text">#F1F5FC</color>
-    <color name="da_muted">#9FAEC4</color>
-    <color name="da_ok">#4ADE80</color>
-    <!-- 热点冲突警告（与 values/diauto.xml 的 da_warn 成对，iCAR03 2026-11-17）。 -->
-    <color name="da_warn">#FF6A5E</color>
+    <color name="da_background">#0D0906</color>
+    <color name="da_surface">#C2160E08</color>
+    <color name="da_border">#40FFFFFF</color>
+    <color name="da_accent">#FFFFFF</color>
+    <color name="da_text">#FFFFFF</color>
+    <color name="da_muted">#DCC9B8</color>
+    <color name="da_warm">#FFB37A</color>
+    <color name="da_ok">#6BD598</color>
+    <color name="da_warn">#FF7A66</color>
 </resources>

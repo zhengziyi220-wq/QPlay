@@ -71,8 +71,6 @@
     <string name="gps_for_navigation_description">Navigasyon için GPS kullan</string>
     <string name="enabled">Etkin</string>
     <string name="disabled">Devre Dışı</string>
-    <string name="resolution">Çözünürlük</string>
-    <string name="change_resolution">Çözünürlüğü değiştir</string>
     <string name="change_dpi">DPI Değiştir</string>
     <string name="change_view_mode">Görünüm modunu değiştir</string>
     <string name="view_mode">Görünüm modu</string>
@@ -186,8 +184,6 @@
     <string name="auto_start_settings">Otomatik başlatma ayarları</string>
     <string name="auto_start_settings_description">Uygulamanın ne zaman otomatik başlayacağını yapılandırın</string>
     <string name="auto_start_oem_warning">Bu cihaz, otomatik başlatmanın etkinleştirilmesini ve bu uygulama için pil optimizasyonunun veya arka plan kısıtlamalarının kaldırılmasını gerektirebilir.\n\nQuick Boot (hızlı önyükleme) özelliğine sahip multimedya sistemlerinde otomatik başlatma çalışmayabilir. Sistem ayarlarınızda \"DuraSpeed\" seçeneğini arayın ve bu uygulamayı orada etkinleştirin. Bazı sistemlerde DuraSpeed gizlidir; bulmak için \"Hidden Settings\" gibi bir uygulamaya ihtiyacınız olabilir. DuraSpeed yoksa, Quick Boot\'u devre dışı bırakmayı deneyin.</string>
-    <string name="auto_start_on_boot_label">Açılışta başlat</string>
-    <string name="auto_start_on_boot_description">Cihaz açıldığında uygulamayı otomatik olarak açar. Android 10+ sürümlerinde \'Diğer uygulamaların üzerinde görüntüleme\' izni gerektirir</string>
     <string name="auto_start_screen_on_label">Ekran açıldığında başlat</string>
     <string name="auto_start_screen_on_description">Ekran her açıldığında uygulamayı açar. Tamamen kapanmayan veya diğer otomatik başlatma seçeneklerinin çalışmadığı hızlı önyükleme modlarını kullanan sistemler için idealdir. Telefonlar veya tabletler için önerilmez.</string>
     <string name="select_bt_device">Bluetooth Cihazı Seç</string>
@@ -198,7 +194,6 @@
     <string name="overlay_permission_description">Bluetooth bağlandığında Open Headunit\'ın otomatik olarak açılmasına izin vermek için lütfen bir sonraki ekranda \"Diğer uygulamaların üzerinde görüntüleme\" iznini etkinleştirin.</string>
     <string name="open_settings">Ayarlar</string>
     <string name="right_hand_drive">Sağdan direksiyon</string>
-    <string name="right_hand_drive_description">Arayüzü sağdan direksiyonlu sürüş için konumlandırın</string>
     <string name="wireless_connection_settings">Kablosuz Bağlantı</string>
     <string name="category_graphic">Grafik</string>
     <string name="custom_insets">Özel Kenar Payları</string>
@@ -209,8 +204,6 @@
     <string name="category_debug">Hata Ayıklama</string>
 
     <string name="category_video">Video</string>
-    <string name="force_software_decoding">Yazılımsal Dekoderi Zorla</string>
-    <string name="force_software_decoding_description">Bazı cihazlardaki sorunları çözebilir ancak performansı düşüktür</string>
     <string name="wireless_mode">Kablosuz Modu</string>
     <string name="wireless_mode_description">Uygulamanın kablosuz olarak nasıl bağlanacağını seçin (Manuel liste, Telefon için otomatik arama veya Kablosuz Başlatıcı modu)</string>
     <string-array name="wireless_connection_modes">
@@ -232,8 +225,6 @@
     <string name="move_up">Yukarı taşı</string>
     <string name="move_down">Aşağı taşı</string>
     <string name="auto_connecting_single_usb">USB cihazına otomatik bağlanılıyor…</string>
-    <string name="video_codec">Video Kodeği</string>
-    <string name="fps_limit">FPS Sınırı</string>
     <string name="save">Kaydet</string>
     <string name="save_and_restart">Kaydet (Yeniden bağlantı gerekli)</string>
     <string name="add_new">Yeni ekle</string>
@@ -417,31 +408,9 @@
     <string name="wifi_disabled_info">Bilgi: Wi-Fi devre dışı.</string>
     <string name="bt_not_enabled">Bluetooth devre dışı</string>
 
-    <string name="vehicle_info_settings">Araç bilgileri</string>
-    <string name="vehicle_info_settings_description">Aracınızın telefonunuzda nasıl görüneceğini özelleştirin</string>
     <string name="ui_scale">UI Ölçeği</string>
     <string name="ui_scale_home">Ana ekran</string>
     <string name="ui_scale_settings">Ayarlar ekranı</string>
-    <string name="category_vehicle">Araç</string>
-    <string name="category_head_unit">Multimedya Sistemi</string>
-    <string name="vehicle_display_name_label">Görünen ad</string>
-    <string name="vehicle_display_name_description">Telefonunuzda bu araç için gösterilen isim</string>
-    <string name="vehicle_make_label">Marka</string>
-    <string name="vehicle_make_description">Araç üreticisi (Örn: Opel, Toyota)</string>
-    <string name="vehicle_model_label">Model</string>
-    <string name="vehicle_model_description">Araç modeli (Örn: Corsa, Corolla)</string>
-    <string name="vehicle_year_label">Yıl</string>
-    <string name="vehicle_year_description">Araç yılı</string>
-    <string name="vehicle_id_label">Araç ID</string>
-    <string name="vehicle_id_description">Sadece dahili tanımlayıcıdır. Bunu değiştirmek, telefonunuzun bu aracı farklı bir araç olarak görmesine neden olur ve bu araba için Android Auto tercihlerinizi sıfırlar.</string>
-    <string name="head_unit_make_label">Marka</string>
-    <string name="head_unit_make_description">Multimedya sistemi üreticisi</string>
-    <string name="head_unit_make_hint">Telefonunuz bu ismi Android Auto ayarlarında gösterir.</string>
-    <string name="head_unit_model_label">Model</string>
-    <string name="head_unit_model_description">Multimedya sistemi modeli</string>
-    <string name="vehicle_year_error_invalid">Geçerli bir yıl girin</string>
-    <string name="vehicle_year_error_max">Yıl %1$d değerinden sonra olamaz</string>
-    <string name="vehicle_info_restart_note">Bu veriler her bağlandığınızda Android Auto\'ya gönderilir.</string>
 
 
     <string name="supported_nativeaa">Gelişmiş Kablosuz Desteği</string>
@@ -685,7 +654,6 @@
     <string name="onb_night_light_sensor_available">Bir ışık sensörü algılandı, bu nedenle Otomatik ortam ışığını takip edebilir.</string>
     <string name="onb_night_no_light_sensor">Işık sensörü algılanmadı, bu nedenle Otomatik gün doğumu ve gün batımını takip eder.</string>
     <string name="onb_ready_title">Her şey hazır</string>
-    <string name="onb_ready_summary">Bağlantı: %1$s\nÇözünürlük: %2$s\nKodek: %3$s\n\nHer şeyi Ayarlar\'dan ince ayar yapabilirsiniz.</string>
     <string name="onb_language_help">Uygulama dilini seçin.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">Telefon USB ile bağlı; doğrudan kablo veya USB kablosuz adaptör.</string>
@@ -712,22 +680,9 @@
     <string name="connection_kind_all">Tümü</string>
     <string name="onb_connection_all_detail">Hem USB hem de WiFi ayarlarını gösterir.</string>
     <string name="onb_connection_warning">Bir bağlantı türü seçtiğinizde, uygun olmayan ayarlar hem Temel hem de Gelişmiş sekmesinde gizlenir. Yeniden görmek için daha sonra bağlantı ayarlarından farklı bir mod seçin.</string>
-    <string name="resolution_recommended_format">%1$s (Önerilen)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · yüksek bant genişliği</string>
-    <string name="resolution_too_high_title">Çözünürlük ekrandan yüksek</string>
-    <string name="resolution_too_high_message">Bu, panelinizin desteklediğinden daha yüksek. Görüntü, panelinizin gösterebildiğiyle (%1$s) sınırlıdır, bu yüzden daha yüksek çözünürlük yalnızca kaliteyi artırmadan daha fazla bant genişliği kullanır.</string>
-    <string name="resolution_high_bandwidth_title">Daha fazla bant genişliği gerekiyor</string>
-    <string name="resolution_high_bandwidth_message">Bu çözünürlük çok daha fazla bant genişliği kullanır ve güçlü bir bağlantı gerektirir: iyi bir 5GHz WiFi veya kararlı bir USB bağlantısı. Takılma fark ederseniz daha düşük bir çözünürlük seçin.</string>
-    <string name="resolution_use_anyway">Yine de kullan</string>
-    <string name="resolution_use_recommended">Önerileni kullan</string>
     <string name="dpi_automatic_desc_format">Cihaz yoğunluğunu kullanır (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">Devasa</string>
-    <string name="onb_vehicle_title">Aracınız</string>
-    <string name="onb_vehicle_input_hint">Marka veya ad</string>
-    <string name="onb_vehicle_help_aa">Bu ad Android Auto uygulamasına gönderilir. Telefonunuzun bağlantı geçmişinde ve Android Auto karşılama ekranında görünür.</string>
-    <string name="onb_vehicle_help_advanced">Gelişmiş sekmesinde daha fazla araç ayrıntısını düzenleyebilirsiniz. Bu verileri biz kullanmayız; yalnızca Android Auto gerektirdiği için gönderilir.</string>
-    <string name="onb_summary_vehicle_format">Araç: %1$s</string>
     <string name="sunrise_reference_help">Gün doğumu ve gün batımını hesaplamak için kullanılan referans noktası. Konumunuzu bir kez seçin; GPS olmadan çalışır.</string>
 
     <string name="support">Sorun bildir</string>
@@ -792,32 +747,6 @@
     <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
     <string name="perm_storage_title">Storage</string>
     <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -853,7 +782,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

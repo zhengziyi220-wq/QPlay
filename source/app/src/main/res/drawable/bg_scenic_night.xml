@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E·实景氛围版夜间档背景：同图（AI 生成）+ 更重的深暖遮罩，只差明暗。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/da_background" />
+    <item>
+        <bitmap android:src="@drawable/bg_scenic_coast" android:gravity="center" />
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="linear" android:angle="0"
+                android:startColor="#E00A0603" android:centerColor="#660A0603"
+                android:endColor="#260A0603" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="linear" android:angle="270"
+                android:startColor="#CC0A0603" android:centerColor="#400A0603"
+                android:endColor="#1A0A0603" />
+        </shape>
+    </item>
+</layer-list>

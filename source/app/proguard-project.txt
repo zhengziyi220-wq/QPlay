@@ -106,3 +106,10 @@
 -keep class androidx.room.** { *; }
 -keep class androidx.room.util.** { *; }
 -keep class androidx.sqlite.db.** { *; }
+
+# --- lwIP JNI (CarPlay 有线免 VPN) ---
+# native 侧按方法名+签名 GetMethodID 找回调，R8 改名后 GetMethodID 失败、
+# 栈起不来。回调接口与实现、native 方法全部保名。
+-keep class com.shilapi.xcertplay.network.LwipNative { *; }
+-keep interface com.shilapi.xcertplay.network.LwipEngine { *; }
+-keep class * implements com.shilapi.xcertplay.network.LwipEngine$Callbacks { *; }

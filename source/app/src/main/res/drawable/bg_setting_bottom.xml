@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- E 设置分组卡：毛玻璃（setting_background_color 已改半透明深暖）+ 半透明白描边。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <solid android:color="@color/setting_background_color" />
-    <corners android:topLeftRadius="4dp" android:topRightRadius="4dp"
-             android:bottomLeftRadius="24dp" android:bottomRightRadius="24dp" />
+    <corners android:topLeftRadius="6dp" android:topRightRadius="6dp" android:bottomLeftRadius="24dp" android:bottomRightRadius="24dp" />
+    <stroke android:width="1dp" android:color="@color/da_border" />
 </shape>

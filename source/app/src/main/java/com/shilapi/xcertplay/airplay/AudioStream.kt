@@ -9,7 +9,7 @@ import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-enum class AudioCodecKind { AAC_LC, OPUS, LPCM }
+enum class AudioCodecKind { AAC_LC, AAC_ELD, OPUS, LPCM }
 
 data class AudioFormat(
     val codec: AudioCodecKind,
@@ -207,11 +207,20 @@ class AudioStream(
 object AudioStreamCodec {
     fun fromFormatBits(bits: Long, payloadType: Int, audioType: String = "media"): AudioFormat {
         val isAacLc = (bits and (AAC_LC_44K_STEREO or AAC_LC_48K_STEREO)) != 0L
+        val isAacEld = (bits and (AAC_ELD_44K_STEREO or AAC_ELD_48K_STEREO).toLong()) != 0L
         val isOpus = (bits and OPUS_MONO) != 0L
         val pcm = PCM_FORMAT[bits]
         return when {
+            // Opus 优先保持既有行为：掩码里同时带多位时不改变已验证的语音路径。
             isOpus -> AudioFormat(AudioCodecKind.OPUS, 48_000, 1, payloadType, audioType,
                 rtpClockRate = MicrophoneConfig.opusClockRate(bits))
+            isAacEld -> AudioFormat(
+                AudioCodecKind.AAC_ELD,
+                if ((bits and AAC_ELD_48K_STEREO.toLong()) != 0L) 48_000 else 44_100,
+                2,
+                payloadType,
+                audioType,
+            )
             isAacLc -> AudioFormat(
                 AudioCodecKind.AAC_LC,
                 if ((bits and AAC_LC_48K_STEREO) != 0L) 48_000 else 44_100,
@@ -232,6 +241,14 @@ object AudioStreamCodec {
 
     private const val AAC_LC_44K_STEREO = 0x400000L
     private const val AAC_LC_48K_STEREO = 0x800000L
+
+    /**
+     * AAC-ELD 立体声位（AirPlay audioFormat 位表 bit 24/25，紧跟 AAC-LC 之后、
+     * Opus 之前）。宣告侧（AirPlayInfoPlist）与解析侧共用，避免两处抄错。
+     */
+    const val AAC_ELD_44K_STEREO = 0x1000000
+    const val AAC_ELD_48K_STEREO = 0x2000000
+
     private const val OPUS_MONO = 0x10000000L or 0x20000000L or 0x40000000L
 
     private val PCM_FORMAT = mapOf(

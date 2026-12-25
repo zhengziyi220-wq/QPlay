@@ -1,11 +1,7 @@
 <?xml version="1.0" ?>
+<!-- E 设置条目卡：同 da_card，半径略小以适应高密度列表。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <!--
-      iCAR03 fork（0.2.2）：设置条目卡片。
-      半径 20dp 低于首页大卡（28dp）——条目密度高，小半径更克制；
-      描边用弱化的 da_border，浅色下几乎隐形、深色下提供浮起轮廓。
-    -->
-    <solid android:color="@color/da_surface"/>
-    <corners android:radius="20dp"/>
-    <stroke android:width="1dp" android:color="@color/da_border"/>
+    <solid android:color="@color/da_surface" />
+    <corners android:radius="24dp" />
+    <stroke android:width="1dp" android:color="@color/da_border" />
 </shape>

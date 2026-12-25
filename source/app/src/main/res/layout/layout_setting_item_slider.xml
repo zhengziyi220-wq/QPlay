@@ -4,12 +4,12 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="6dp"
     android:orientation="vertical"
     android:background="@drawable/da_item_card"
     android:paddingStart="20dp"
     android:paddingEnd="20dp"
-    android:paddingTop="16dp"
+    android:paddingTop="13dp"
     android:paddingBottom="4dp">
 
     <TextView
@@ -17,7 +17,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="@color/da_text"
-        android:textSize="18sp"
+        android:textSize="17sp"
+        android:fontFamily="sans-serif-medium"
         tools:text="Stability timeout" />
 
     <TextView

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  E·实景氛围版全屏背景：AI 生成的落日海岸公路图（bg_scenic_coast，1280x720 webp（0.8.5 降采样减解码内存））
+  + 左侧/底部深暖渐变遮罩，保证左侧白字与底部毛玻璃面板可读。
+  bitmap 用 center 不拉伸（竖屏时上下露 da_background 深暖底，不变形）；
+  首页/设置页另有 ImageView centerCrop 版本铺满，见 fragment_home/fragment_settings。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/da_background" />
+    <item>
+        <bitmap android:src="@drawable/bg_scenic_coast" android:gravity="center" />
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="linear" android:angle="0"
+                android:startColor="#CC140C06" android:centerColor="#40140C06"
+                android:endColor="#00140C06" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="linear" android:angle="270"
+                android:startColor="#B3140C06" android:centerColor="#26140C06"
+                android:endColor="#00140C06" />
+        </shape>
+    </item>
+</layer-list>

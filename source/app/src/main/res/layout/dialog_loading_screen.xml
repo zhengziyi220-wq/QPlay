@@ -14,7 +14,7 @@
             android:id="@+id/preview_container"
             android:layout_width="match_parent"
             android:layout_height="180dp"
-            android:background="#FF1A1A1A"
+            android:background="@drawable/da_card"
             android:clipChildren="true">
 
             <!-- Placeholder text -->
@@ -24,7 +24,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:text="@string/loading_screen_no_media"
-                android:textColor="#88FFFFFF"
+                android:textColor="@color/da_muted"
                 android:textSize="14sp"
                 android:gravity="center" />
 
@@ -51,7 +51,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:textColor="#AAAAAA"
+            android:textColor="@color/da_muted"
             android:textSize="13sp" />
 
         <!-- Supported formats info -->
@@ -60,7 +60,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/loading_screen_supported_formats"
-            android:textColor="#AAAAAA"
+            android:textColor="@color/da_muted"
             android:textSize="13sp" />
 
         <!-- Select file button -->
@@ -80,7 +80,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/loading_screen_remove"
-            android:textColor="#FF6B6B"
+            android:textColor="@color/da_warn"
             android:visibility="gone" />
 
     </LinearLayout>

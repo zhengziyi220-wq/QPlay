@@ -40,6 +40,7 @@ import io.github.gcbond.openhc.platform.usb.WiredSessionConfig
 import io.github.gcbond.openhc.platform.usb.WiredState
 import io.github.gcbond.openhc.platform.usb.WiredTimeouts
 import com.qplay.hicar.AppSettings
+import com.qplay.app.ProtocolEpoch
 import com.qplay.hicar.AudioPreferences
 import com.qplay.hicar.ClarityPreferences
 import com.qplay.hicar.MediaKeyPreferences
@@ -84,7 +85,17 @@ import kotlin.concurrent.thread
  * 线程：除 [sendInput]（主线程，直接投到协议线程）外，调度都在自己的 [HandlerThread] 上串行执行；
  * 公开方法可以在任意线程调用。
  */
-class ConnectionController(context: Context) {
+class ConnectionController(
+    context: Context,
+    /** 无线正在连接/投屏/收尾（CONNECTING/PROJECTING/STOPPING）：有线开始前查，防插线双跑。 */
+    private val wirelessBusy: () -> Boolean = { false },
+    /** 无线在 CONNECTING/STOPPING（还没投上屏）：这时插线被挡要记待办，无线真正结束后续有线。 */
+    private val wirelessConnecting: () -> Boolean = { false },
+    /** 无线正在投屏：待办作废（插线多半只是在充电，不抢画面）。 */
+    private val wirelessProjecting: () -> Boolean = { false },
+    /** 无线有待办的按新设置重连（切频段等）：比插线更新的意图，续有线不许抢先。 */
+    private val wirelessRestartPending: () -> Boolean = { false },
+) {
 
     /** 前台服务监听：要不要留在前台、通知内容要不要更新。在主线程上回调。 */
     fun interface HostListener {
@@ -132,7 +143,21 @@ class ConnectionController(context: Context) {
     /** 用户要求连接（从开始到停止，含等拔线重插）。 */
     private var connectionWanted = false
 
-    /** 用户在手机插着时点了「停止」：界面回到前台时不再自动开始（见 [startIfPlugged]）。只在 [handler] 线程上读写。 */
+    /**
+     * 无线 CONNECTING 中插线被挡的待办：无线结束（且没投上屏）后自动续有线。
+     * 手机已经插着，不会再有第二次接入广播。任意线程读（无线状态变化时先看
+     * 有没有待办再投递），只在调度线程写。
+     */
+    @Volatile
+    private var pendingWiredAfterWireless = false
+
+    /**
+     * 待办记下时的协议/档位世代：期间切过协议/档位，这笔待办就是过期意图，
+     * 续之前核对丢弃（切回来也不会复活旧待办）。只在调度线程读写。
+     */
+    private var pendingWiredEpoch = 0L
+
+    /** 用户在手机插着时点了「停止」：这次插入不再自动开始。只在 [handler] 线程上读写。 */
     private var stoppedWhilePlugged = false
     private var attempt: Attempt? = null
     private var attemptCounter = 0
@@ -145,16 +170,128 @@ class ConnectionController(context: Context) {
 
     // ---------------------------------------------------------------- 对外操作（任意线程）
 
-    /** 首页「开始」。 */
-    fun start() = post {
-        stoppedWhilePlugged = false
-        onStartRequest(StartTrigger.BUTTON)
+    /** 首页「开始」。捕获世代：排队期间切了协议/档位，这次开始作废。 */
+    fun start() {
+        val epoch = ProtocolEpoch.capture()
+        post {
+            if (!ProtocolEpoch.isCurrent(epoch)) {
+                Log.i(TAG, "排队的有线开始已作废（期间切过协议/档位）")
+                return@post
+            }
+            stoppedWhilePlugged = false
+            onStartRequest(StartTrigger.BUTTON)
+        }
     }
 
     /** 应用被「设备接入」拉起（插线）。手机重新枚举也会走到这里，按 [StartPolicy] 忽略。 */
-    fun onUsbAttached() = post {
-        // 闸门关着时的「接入」多半是手机切换模式的重新枚举（例如用户点了停止之后手机退回普通状态），不算重新插线。
-        if (gateOpen()) stoppedWhilePlugged = false
+    fun onUsbAttached() {
+        val epoch = ProtocolEpoch.capture()
+        post {
+            if (!ProtocolEpoch.isCurrent(epoch)) {
+                Log.i(TAG, "排队的插线开始已作废（期间切过协议/档位）")
+                return@post
+            }
+            // 闸门关着时的「接入」多半是手机切换模式的重新枚举（例如用户点了停止之后手机退回普通状态），不算重新插线。
+            if (gateOpen()) stoppedWhilePlugged = false
+            onStartRequest(StartTrigger.USB_ATTACH)
+        }
+    }
+
+    /**
+     * 无线 CONNECTING/STOPPING 中插上了手机、有线被挡：记待办，无线结束后续有线
+     * （[onWirelessStateChanged]）。插线判定三处入口（首页广播/补扫、HiCar 页、
+     * UsbPlugMonitor）都调，重复记无副作用。
+     *
+     * 置位时复查无线状态（竞态：记待办的任务排队期间无线可能已经结束，
+     * 那之后不会再有状态变化来叫醒待办，置了位就悬空、还可能被之后无关的
+     * 无线结束误触发）：无线已不忙就当场按续有线复查直接续；已投上屏或
+     * 有待办无线重连（更新的意图）就丢弃这笔插线意图。
+     */
+    fun notePendingWiredAfterWireless() {
+        val epoch = ProtocolEpoch.capture()
+        post {
+            if (attempt != null) return@post
+            if (!ProtocolEpoch.isCurrent(epoch)) {
+                Log.i(TAG, "插线待办已过期（期间切过协议/档位），丢弃")
+                return@post
+            }
+            when {
+                wirelessProjecting() ->
+                    Log.i(TAG, "无线已投上屏，插线不记待办（不抢画面）")
+                wirelessRestartPending() ->
+                    Log.i(TAG, "无线要按新设置重连，插线待办不记（重连是更新的意图）")
+                wirelessBusy() -> {
+                    if (!pendingWiredAfterWireless) {
+                        Log.i(TAG, "无线正在连接/收尾中插线：记待办，无线结束后自动续有线")
+                    }
+                    pendingWiredAfterWireless = true
+                    pendingWiredEpoch = epoch
+                }
+                else -> {
+                    // 无线先结束了、待办还没置位：当场续，不等下一次状态变化。
+                    Log.i(TAG, "无线已结束才轮到记插线待办：当场复查续有线")
+                    tryResumePendingWired(epoch)
+                }
+            }
+        }
+    }
+
+    /** 清掉续有线待办（无线按新设置重连等更新的意图产生时）。任意线程可调。 */
+    fun clearPendingWiredAfterWireless(why: String) = post {
+        if (pendingWiredAfterWireless) {
+            pendingWiredAfterWireless = false
+            Log.i(TAG, "清掉插线待办（$why）：无线结束后不再自动续有线")
+        }
+    }
+
+    /**
+     * 无线状态变了（HiCarApp 转来）：有待办且无线已不忙就复查续有线；
+     * 无线投上屏了说明无线成了，待办作废（插线多半只是在充电）；
+     * 有待办无线重连（切频段等更新的意图）待办也作废，不挡重连。
+     */
+    fun onWirelessStateChanged(wirelessProjecting: Boolean) {
+        if (!pendingWiredAfterWireless) return
+        post {
+            if (!pendingWiredAfterWireless) return@post
+            // 投屏判定以通知时刻为准（参数）或此刻状态为准，任一为真都作废：
+            // 无线成过一次，之后再结束也不该把充电的插线续成有线。
+            if (wirelessProjecting || this.wirelessProjecting()) {
+                pendingWiredAfterWireless = false
+                Log.i(TAG, "无线已投上屏，插线待办作废（不抢画面）")
+                return@post
+            }
+            if (wirelessRestartPending()) {
+                pendingWiredAfterWireless = false
+                Log.i(TAG, "无线要按新设置重连，插线待办作废（不挡重连）")
+                return@post
+            }
+            if (wirelessBusy()) return@post
+            val epoch = pendingWiredEpoch
+            pendingWiredAfterWireless = false
+            tryResumePendingWired(epoch)
+        }
+    }
+
+    /** 续有线前的统一复查（待办置位复查与无线结束共用）。只在调度线程调。 */
+    private fun tryResumePendingWired(epoch: Long) {
+        if (!ProtocolEpoch.isCurrent(epoch)) {
+            Log.i(TAG, "插线待办已过期（期间切过协议/档位），不续有线")
+            return
+        }
+        val resume = com.qplay.app.UsbArbitrationPolicy.shouldResumePendingWired(
+            protocol = com.qplay.app.CurrentProtocol.protocol(app),
+            hicarWired = WirelessPreferences(app).hicarWired,
+            phonePlugged = phonePresent(),
+            wirelessBusy = wirelessBusy(),
+            wiredActive = attempt != null || connectionWanted,
+            wirelessRestartPending = wirelessRestartPending(),
+        )
+        if (!resume) {
+            Log.i(TAG, "插线待办不续有线（协议/档位已变、手机已拔下、无线仍忙/要重连或有线已在跑）")
+            return
+        }
+        Log.i(TAG, "无线结束，续上插线时被挡的有线连接")
+        stoppedWhilePlugged = false
         onStartRequest(StartTrigger.USB_ATTACH)
     }
 
@@ -167,33 +304,24 @@ class ConnectionController(context: Context) {
         mainHandler.post { result(real) }
     }
 
-    /**
-     * 界面回到前台时：手机插着、没在连接、闸门开着、用户也没在这次插入上点过「停止」，就在主线程上调 [start]（当作刚插上）。
-     */
-    fun startIfPlugged(start: () -> Unit) = post {
-        if (!phonePresent()) {
-            stoppedWhilePlugged = false
-            return@post
-        }
-        if (attempt == null && !connectionWanted && !stoppedWhilePlugged && gateOpen()) {
-            Log.i(TAG, "界面回到前台时手机插着：当作刚插上")
-            mainHandler.post(start)
-        }
-    }
-
     /** 车机上插着华为 / 荣耀手机（首页据此给出「连接插着的手机」）。任意线程可调。 */
     fun phonePlugged(): Boolean = phonePresent()
 
     /** 等拔线重插时，用户坚持马上再试（例如手机其实已经换过）。 */
-    fun retryNow() = post {
-        if (attempt != null) return@post
-        gate.disarm()
-        connectionWanted = true
-        beginAttempt()
+    fun retryNow() {
+        val epoch = ProtocolEpoch.capture()
+        post {
+            if (!ProtocolEpoch.isCurrent(epoch)) return@post
+            if (attempt != null) return@post
+            gate.disarm()
+            connectionWanted = true
+            beginAttempt()
+        }
     }
 
     /** 首页「停止」：本次连接按顺序收尾，不再自动重连。 */
     fun stop() = post {
+        pendingWiredAfterWireless = false
         connectionWanted = false
         // 手机还插着时用户点了停止：这次插入不再自动开始，拔下重插（或点开始）再说。
         stoppedWhilePlugged = phonePresent()
@@ -214,8 +342,11 @@ class ConnectionController(context: Context) {
     }
 
     /** 用户确认清除损坏的配对记录：把文件改名留存，然后重新开始。 */
-    fun resetTrustStoreAndStart() = post {
-        if (attempt != null) return@post
+    fun resetTrustStoreAndStart() {
+        val epoch = ProtocolEpoch.capture()
+        post {
+            if (!ProtocolEpoch.isCurrent(epoch)) return@post
+            if (attempt != null) return@post
         try {
             FileTrustStore.setAside(trustDir, System.currentTimeMillis())?.let {
                 Log.w(TAG, "损坏的配对记录已改名留存为 ${it.name}，之后手机要重新配对")
@@ -224,9 +355,10 @@ class ConnectionController(context: Context) {
             block(Notice.TrustStoreUnavailable(e.message ?: e.javaClass.simpleName))
             return@post
         }
-        gate.disarm()
-        connectionWanted = true
-        beginAttempt()
+            gate.disarm()
+            connectionWanted = true
+            beginAttempt()
+        }
     }
 
     /**
@@ -317,6 +449,22 @@ class ConnectionController(context: Context) {
 
     private fun beginAttempt() {
         if (attempt != null) return
+        // 无线 CONNECTING/投屏中/STOPPING 收尾中插线不双跑。CONNECTING/STOPPING
+        // 时记待办，无线真正结束自动续有线（手机已插着，没有第二次接入广播）；
+        // 投屏中不记且清旧待办，插线多半只是在充电，无线成了就不该再抢。
+        // 有待办无线重连（切频段等更新的意图）时也不记，免得挡重连。
+        if (wirelessBusy()) {
+            if (wirelessConnecting() && !wirelessRestartPending()) {
+                pendingWiredAfterWireless = true
+                pendingWiredEpoch = ProtocolEpoch.capture()
+                Log.i(TAG, "无线正在连接/收尾，有线记待办：无线结束后自动续上")
+                return block(Notice.StartFailed("无线正在连接/收尾，结束后自动改用有线"))
+            }
+            pendingWiredAfterWireless = false
+            Log.i(TAG, "无线投屏中或要按新设置重连，有线不开始（防双跑/不挡重连）")
+            return block(Notice.StartFailed("无线投屏中，先停无线再用有线"))
+        }
+        pendingWiredAfterWireless = false
         val identity = when (val loaded = IdentityLoader.load(app)) {
             is IdentityLoader.Result.Loaded -> loaded.assets
             IdentityLoader.Result.Missing -> return block(Notice.IdentityMissing)

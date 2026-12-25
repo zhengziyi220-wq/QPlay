@@ -43,6 +43,8 @@ import com.shilapi.xcertplay.mfi.MfiAuthenticationClient
 import com.shilapi.xcertplay.mfi.RemoteMfiAuthenticationClient
 import com.shilapi.xcertplay.network.CarPlayBonjour
 import com.shilapi.xcertplay.network.CarPlayVpnService
+import com.shilapi.xcertplay.network.CarPlayWiredNetworkMode
+import com.shilapi.xcertplay.network.CarPlayWiredNetworkPreferences
 import com.shilapi.xcertplay.network.HotspotAddressPolicy
 import com.shilapi.xcertplay.network.HotspotAddressRecovery
 import com.shilapi.xcertplay.network.LocalOnlyHotspotManager
@@ -65,6 +67,7 @@ import com.shilapi.xcertplay.transport.I2cTransport
 import com.shilapi.xcertplay.transport.I2cTransportException
 import com.shilapi.xcertplay.transport.Iap2IdentificationConfig
 import com.shilapi.xcertplay.transport.Iap2LocationProvider
+import com.shilapi.xcertplay.vehicle.Iap2VehicleStatusProvider
 import com.shilapi.xcertplay.transport.Iap2UsbMuxHost
 import com.shilapi.xcertplay.transport.Iap2UsbSession
 import com.shilapi.xcertplay.transport.Iap2WiredCarPlayEndpoint
@@ -129,6 +132,8 @@ sealed class CarPlayStatus {
     data object Pairing : CarPlayStatus()
     data object ConnectingControl : CarPlayStatus()
     data object AttachingNetwork : CarPlayStatus()
+    /** 有线网络已接通：[actual] 实际模式 TUN/lwIP，[note] 决策或降级原因。 */
+    data class NetworkAttached(val actual: String, val note: String) : CarPlayStatus()
     data object RunningControl : CarPlayStatus()
     data object ControlEnded : CarPlayStatus()
     data class Failed(
@@ -164,11 +169,18 @@ class CarPlayController(
     private val savePairRecord: (LockdownPairRecord) -> Unit = {},
     private val clearPairRecord: () -> Unit = {},
     private val locationProvider: Iap2LocationProvider? = null,
+    private val vehicleStatusProvider: Iap2VehicleStatusProvider? = null,
     private val requestHostUi: () -> Unit = {},
 ) : Closeable, CarPlayMediaSource {
     init {
         require(!config.locationReportingEnabled || locationProvider != null) {
             "A location provider is required when location reporting is enabled"
+        }
+        require(!config.vehicleStatusReportingEnabled || vehicleStatusProvider != null) {
+            "A vehicle status provider is required when vehicle status reporting is enabled"
+        }
+        require(config.vehicleStatusReportingEnabled == config.identification.vehicleStatusEnabled) {
+            "vehicleStatusReportingEnabled must match identification.vehicleStatusEnabled"
         }
         BydNavigationOutputs.start(context.applicationContext)
     }
@@ -466,6 +478,7 @@ class CarPlayController(
                     wirelessIdentification = null
                     wirelessAirPlayEndpoint = null
                     closeBestEffort("location provider") { locationProvider?.close() }
+                    closeBestEffort("vehicle status provider") { vehicleStatusProvider?.close() }
                 } finally {
                     executor.shutdownNow()
                     try {
@@ -1068,6 +1081,7 @@ class CarPlayController(
                 endpoint = endpoint,
                 timeoutMillis = controlLoopTimeoutMillis(),
                 locationProvider = locationProvider,
+                vehicleStatusProvider = vehicleStatusProvider,
                 onReady = {
                     if (!isStaleWirelessRun(generation)) {
                         wirelessBootstrapAuthenticated.set(true)
@@ -1213,6 +1227,7 @@ class CarPlayController(
                         endpoint = endpoint,
                         timeoutMillis = Iap2WirelessControlClient.NO_TIMEOUT_MILLIS,
                         locationProvider = locationProvider,
+                vehicleStatusProvider = vehicleStatusProvider,
                         onReady = {
                             if (!closed && generation == wirelessGeneration.get()) mediaState.bind(channel, retainState = true)
                             onWirelessTunnelReady(generation)
@@ -1707,6 +1722,7 @@ class CarPlayController(
                 availableCurrentMilliAmps = config.availableCurrentMilliAmps,
                 timeoutMillis = controlLoopTimeoutMillis(),
                 locationProvider = locationProvider,
+                vehicleStatusProvider = vehicleStatusProvider,
                 onReady = { mediaState.bind(csm) },
                 onIncoming = { frame -> onControlFrame(csm, frame) },
                 onProgress = { message -> debugLog("wired $message") },
@@ -2006,7 +2022,8 @@ class CarPlayController(
             ncm.close()
             return null
         }
-        debugLog("wired VPN service bound; attaching NCM transport")
+        val wiredMode = CarPlayWiredNetworkPreferences(appContext).mode
+        debugLog("wired transport service bound; attaching NCM (mode=$wiredMode)")
         val result = try {
             service.attach(
                 ncm = ncm,
@@ -2018,6 +2035,7 @@ class CarPlayController(
                 mfi = mfiSession?.client,
                 listener = sessionListener,
                 media = media,
+                mode = wiredMode,
             )
         } catch (error: Throwable) {
             ncm.close()
@@ -2026,16 +2044,20 @@ class CarPlayController(
         }
         return when (result) {
             is CarPlayVpnService.AttachResult.Started -> {
-                debugLog("wired VPN/NCM transport attach result=started port=${result.port}")
+                debugLog(
+                    "wired NCM transport attach result=started port=${result.port} " +
+                        "actual=${result.actual} note=${result.note}",
+                )
+                onStatus(CarPlayStatus.NetworkAttached(result.actual.name, result.note))
                 result.port
             }
             CarPlayVpnService.AttachResult.AlreadyStarted -> {
-                debugLog("wired VPN/NCM transport attach result=already-started")
+                debugLog("wired NCM transport attach result=already-started")
                 ncm.close()
                 null
             }
             is CarPlayVpnService.AttachResult.Failed -> {
-                debugLog("wired VPN/NCM transport attach result=failed ${result.message}")
+                debugLog("wired NCM transport attach result=failed ${result.message}")
                 ncm.close()
                 onStatus(CarPlayStatus.Failed(result.message))
                 null
@@ -2190,6 +2212,8 @@ class CarPlayController(
             "STEP lockdown/carkit: opening com.apple.carkit.service"
         CarPlayStatus.AttachingNetwork ->
             "STEP network/attach: attaching the AirPlay network transport"
+        is CarPlayStatus.NetworkAttached ->
+            "STEP network/attached: actual=$actual note=$note"
         CarPlayStatus.RunningControl ->
             "STEP iap2/wired: wired iAP2 control loop running"
         CarPlayStatus.ControlEnded ->

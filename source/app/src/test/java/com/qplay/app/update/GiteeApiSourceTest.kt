@@ -1,5 +1,6 @@
 package com.qplay.app.update
 
+import android.app.Application
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -7,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
 /**
@@ -15,9 +17,16 @@ import org.robolectric.annotation.ConscryptMode
  * org.json 在本地单测里来自 mockable android.jar（Stub），必须跑 Robolectric 才有真实实现。
  * Conscrypt 关掉：本测试不走 TLS，而应用自带的 Android-only conscrypt 原生库在 JVM 单测里
  * 加载不了（同 LocaleHelperTest 先例）。
+ *
+ * application 必须显式给裸 Application（同其它 Robolectric 测试）：不写 @Config 时
+ * Robolectric 用清单里的真 App，onCreate 建 AppComponent 时会碰 ICCOA SDK 的
+ * compileOnly stub 类，单测 classpath 里没有 → NoClassDefFoundError。
+ * sdk 显式钉 36（= targetSdk，此前靠默认值取到 36），其 android-all 要求单测 JVM
+ * 为 Java 21+，build.gradle.kts 已在本机有 JDK 21 时自动切 test worker。
  */
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
+@Config(application = Application::class, sdk = [36])
 class GiteeApiSourceTest {
 
     private fun logs() = mutableListOf<String>()

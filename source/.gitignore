@@ -107,3 +107,14 @@ secrets.properties
 # iCAR03 fork: 内置分发的「关闭车机热点」工具 APK 必须入库（主页点击即装，约 41KB；
 # assets 是运行时从包内复制安装的唯一来源，被 *.apk 挡住 = 分发断供）
 !app/src/main/assets/hotspot/*.apk
+
+# Robolectric android-all 本地预置 jar（scripts/fetch-robolectric-deps.sh 拉取，体积大不入库）
+app/robolectric-deps/*.jar
+app/robolectric-deps/*.tmp
+app/robolectric-deps/*.sha1
+
+# 必备源码文件必须入库（防漏 add）：baseline profile 与 fetch 脚本曾是未跟踪文件，
+# 漏提交时 fresh clone/CI 静默丢 profile、单测回退在线下载。构建期由
+# verifyRequiredSourceFiles 检查存在性；这里显式放行，防未来通配规则误伤。
+!app/src/main/baselineProfiles/baseline-prof.txt
+!scripts/fetch-robolectric-deps.sh

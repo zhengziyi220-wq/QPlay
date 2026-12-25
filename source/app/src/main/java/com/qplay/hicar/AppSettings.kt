@@ -10,16 +10,15 @@ import com.qplay.hicar.DisplayPlan
 class AppSettings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    /** 声明给手机的帧率；0 表示按屏幕刷新率。 */
+    /** 声明给手机的帧率；0 表示按屏幕刷新率。钳制见 [SettingsValues.clampFps]（0 或 1～120）。下次连接生效。 */
     var fps: Int
-        get() = prefs.getInt(KEY_FPS, 0).coerceAtLeast(0)
-        set(value) = prefs.edit { putInt(KEY_FPS, value.coerceAtLeast(0)) }
+        get() = SettingsValues.clampFps(prefs.getInt(KEY_FPS, 0))
+        set(value) = prefs.edit { putInt(KEY_FPS, SettingsValues.clampFps(value)) }
 
     /** 「界面大小」：声明给手机的 DPI 按这个百分比缩小，只认设置页列出的档位，别的值按默认。下次连接生效。 */
     var uiScalePercent: Int
-        get() = prefs.getInt(KEY_UI_SCALE, DisplayPlan.DEFAULT_UI_SCALE).takeIf { it in DisplayPlan.UI_SCALE_CHOICES }
-            ?: DisplayPlan.DEFAULT_UI_SCALE
-        set(value) = prefs.edit { putInt(KEY_UI_SCALE, value) }
+        get() = SettingsValues.normalizeUiScale(prefs.getInt(KEY_UI_SCALE, DisplayPlan.DEFAULT_UI_SCALE))
+        set(value) = prefs.edit { putInt(KEY_UI_SCALE, SettingsValues.normalizeUiScale(value)) }
 
     /** 用户手填的车机蓝牙地址（原样保存，用的时候再校验）；没填为 null。 */
     var manualBluetoothAddress: String?

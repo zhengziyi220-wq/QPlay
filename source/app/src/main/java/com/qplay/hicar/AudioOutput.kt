@@ -56,6 +56,9 @@ internal class AudioOutput(
     private val prefs = AudioPreferences(app)
     private val tuning: AudioTuning = prefs.playbackTuning()
 
+    /** 本地压低媒体的档位，连接开始时读定（下次连接生效），见 [DuckingLevel]。 */
+    private val duckingLevel: DuckingLevel = prefs.duckingLevel
+
     /** 抓包到第一次有音频回调时才建（没声明扬声器、手机没要声音的连接不用开线程和文件）。 */
     private var capture: AudioCapture? = null
 
@@ -305,7 +308,9 @@ internal class AudioOutput(
             // 注意 OpenHC 先下发 Volume(MUTED) 再下发 PhoneChange(LOST)，不能等 onPhoneChange 才置位。
             val yieldingMute = volume == 0f && usage == AudioUsage.MEDIA && !callActive
             if (yieldingMute) noteYield()
-            val effective = if (yieldingMute) 1f else volume
+            // 焦点策略的「压低」档写死剩 30%（platform Level.DUCKED），换成用户选的档位
+            // （默认标准档剩 65%，与 CarPlay 对齐）；正常/静音原样。见 DuckingLevel 的作用范围说明。
+            val effective = if (yieldingMute) 1f else DuckingLevel.mapVolume(volume, duckingLevel)
             if (yieldingMute) Log.i(TAG, "[$attemptId] 焦点让位：媒体静音请求已忽略，保持出声（不抢焦点）")
             synchronized(lock) {
                 volumes[usage] = effective

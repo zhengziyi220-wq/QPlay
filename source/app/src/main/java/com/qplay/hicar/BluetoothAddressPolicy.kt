@@ -17,12 +17,34 @@ enum class BluetoothSource {
 /** 选定的车机蓝牙地址。[address] 是大写、冒号分隔的文本；取不到时为 null。 */
 data class BluetoothChoice(val address: String?, val source: BluetoothSource)
 
+/** 自动获取车机蓝牙地址的渠道，按优先级从高到低排列。 */
+enum class BluetoothAutoChannel {
+    /** 系统设置 `Settings.Secure` 的 `bluetooth_address`。 */
+    SECURE_SETTING,
+
+    /** 已知车机系统属性（[BluetoothAddressPolicy.SYSTEM_PROPERTY_KEYS]）。 */
+    SYSTEM_PROPERTY,
+
+    /** 国产车机厂商系统属性（[BluetoothAddressPolicy.VENDOR_PROPERTY_KEYS]）。 */
+    VENDOR_PROPERTY,
+
+    /** `BluetoothAdapter.address`（多数安卓只给假地址，校验通过才用）。 */
+    ADAPTER,
+}
+
+/** 一个自动获取候选值：[detail] 是具体出处（设置键名/属性名/接口名），供日志与界面显示来源。 */
+data class BluetoothCandidate(val channel: BluetoothAutoChannel, val detail: String, val value: String?)
+
+/** 自动获取到的车机蓝牙地址及其渠道。[address] 已整理成大写冒号分隔。 */
+data class AutoBluetoothAddress(val address: String, val channel: BluetoothAutoChannel, val detail: String)
+
 /**
  * 车机蓝牙地址怎么定。纯逻辑。
  *
- * 安卓 6.0 起普通应用读不到本机蓝牙地址（系统只给 `02:00:00:00:00:00`）。有的车机系统把它放在一个普通应用可读的
- * 系统属性里（[SYSTEM_PROPERTY_KEYS]：部分车机写在 `persist.sys.bt_addr`，德赛西威一类车机写在
- * `persist.vehicle.bt.mac_addr`），按顺序取第一个有效的。用户在设置里手填了有效地址时优先用手填的
+ * 安卓 6.0 起普通应用读不到本机蓝牙地址（系统只给 `02:00:00:00:00:00`）。自动获取按渠道优先级依次尝试：
+ * 系统设置 `bluetooth_address` → 已知系统属性（[SYSTEM_PROPERTY_KEYS]）→ 厂商属性全表
+ * （[VENDOR_PROPERTY_KEYS]）→ `BluetoothAdapter.address`（校验非假地址才用），取第一个有效的。
+ * 用户在设置里手填了有效地址时优先用手填的
  * （车主可以借此覆盖系统的值，例如让本应用和车机上另一个投屏应用用不同的身份）；没填就用系统属性；都没有按取不到处理。
  *
  * 地址参与 carInfo、控制通道握手、认证身份和设备信息里的本机标识：**地址变了，手机会把车机当成另一台车**，
@@ -32,11 +54,38 @@ object BluetoothAddressPolicy {
     /** 存车机蓝牙地址的系统属性，按顺序读，取第一个有效的。 */
     val SYSTEM_PROPERTY_KEYS = listOf("persist.sys.bt_addr", "persist.vehicle.bt.mac_addr")
 
+    /**
+     * 国产车机厂商写蓝牙 MAC 的系统属性全表（源自 BluetoothHelper 已有清单），
+     * 在 [SYSTEM_PROPERTY_KEYS] 之后按顺序读，取第一个有效的。
+     */
+    val VENDOR_PROPERTY_KEYS = listOf(
+        "persist.sys.bt.mac",
+        "persist.sys.btmac",
+        "persist.vendor.bt.mac",
+        "sys.bt.mac",
+        "persist.sys.bluetooth.mac",
+        "ro.boot.btmacaddr",
+        "vendor.bt.bdaddr",
+        "persist.zj.BTmac",
+        "persist.zlink.carplay.mac",
+        "sys.bt.bdaddr",
+    )
+
     /** 部分 ROM 把本机蓝牙地址放在系统设置里（`Settings.Secure`），普通应用可读。 */
     const val SECURE_SETTING_KEY = "bluetooth_address"
 
     /** 几个系统属性读到的值（按 [SYSTEM_PROPERTY_KEYS] 的顺序）里第一个有效的地址；都无效返回 null。 */
     fun firstValid(values: List<String?>): String? = values.firstNotNullOfOrNull { normalize(it) }
+
+    /**
+     * 按候选顺序（调用方已按渠道优先级排好：系统设置 → 已知属性 → 厂商属性 → 适配器）
+     * 取第一个有效地址；假地址（`02:00:00:00:00:00`/全 0/全 F）由 [normalize] 过滤。
+     * 都无效返回 null。纯逻辑，可单测。
+     */
+    fun resolveAuto(candidates: List<BluetoothCandidate>): AutoBluetoothAddress? =
+        candidates.firstNotNullOfOrNull { candidate ->
+            normalize(candidate.value)?.let { AutoBluetoothAddress(it, candidate.channel, candidate.detail) }
+        }
 
     /** 全 0、全 F：属性没初始化或读错了。 */
     private val INVALID = setOf("00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF", BluetoothAddress.UNAVAILABLE)

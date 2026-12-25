@@ -164,6 +164,12 @@ public class IccoaManager {
     private volatile boolean sdkReady = false;
 
     /**
+     * init 回调世代门：拆 SDK 重 init 后，旧 init 的迟到回调整段忽略，
+     * 不许它把 sdkReady/sdkInitialized 提前置真或误触发兜底广播。
+     */
+    private final InitGenerationGate initGate = new InitGenerationGate();
+
+    /**
      * libusbio 探测结果（issue #1）：true = 本机加载失败（32 位 Android ≤6 缺 LIBC_N 符号），
      * USB 有线（AOA）物理不可用。由 onInitSuccess 里的探测同步置位，之后只读。
      */
@@ -838,6 +844,8 @@ public class IccoaManager {
      * 「断开后自动刷新链接码」。
      */
     private final Runnable reAdvertiseRunnable = () -> {
+        // 断连重播竞态：排队期间用户停机/切协议，这次重播作废（过 pause 门）。
+        if (!asyncGateOpen("断连重播")) return;
         if (sdkReady && adapter != null) {
             log("会话结束 → 重新广播（等待手机再次连接，届时下发新的配对码）");
             reAdvertise();
@@ -860,7 +868,7 @@ public class IccoaManager {
      */
     private static final long CAST_STOP_RECONSIDER_MS = 3_000L;
     private final Runnable castStopReconsiderRunnable = () -> {
-        if (paused || sessionActive || castGate.isStarted()) return;
+        if (paused || sessionActive || castGate.isStarted() || !carLinkProtocol()) return;
         log("★ 投屏停止(5)后 " + (CAST_STOP_RECONSIDER_MS / 1000)
                 + " 秒仍无 DISCONNECTED(1) → 按异常断连补一次重播");
         scheduleReAdvertise();
@@ -878,7 +886,7 @@ public class IccoaManager {
      * 保证用户拿到完整的 30 秒去输入。
      */
     private final Runnable autoRefreshRunnable = () -> {
-        if (!sdkReady || adapter == null) return;
+        if (!sdkReady || adapter == null || !carLinkProtocol()) return;
         if (!advertisingArmed) {
             // 从没广播过（或已被热点闸/停机收回）：热点模式下这代表用户还没点「连接」。
             log("自动刷新：当前没有授权广播（等用户点「连接」）→ 跳过本轮");
@@ -920,8 +928,8 @@ public class IccoaManager {
 
     private void scheduleAutoRefresh() {
         // 有线档没有广播可刷新：不排看门狗。否则它每 30 秒打一条「重播被拒」的日志，
-        // 还会在状态机里制造「本该广播」的假象。
-        if (usbLinkActive()) return;
+        // 还会在状态机里制造「本该广播」的假象。停机/切走协议同样不排。
+        if (usbLinkActive() || paused || !carLinkProtocol()) return;
         main.removeCallbacks(autoRefreshRunnable);
         main.postDelayed(autoRefreshRunnable, AUTO_REFRESH_INTERVAL_MS);
     }
@@ -965,10 +973,7 @@ public class IccoaManager {
      * 确实一直没有结果，就重新广播一次，让用户能重来。
      */
     private final Runnable rescueRunnable = () -> {
-        if (paused) {
-            log("协商自救：已停机，跳过");
-            return;
-        }
+        if (!asyncGateOpen("协商自救")) return;
         if (sessionActive || castGate.isStarted()) {
             log("协商自救：已连上，跳过");
             return;
@@ -1001,6 +1006,13 @@ public class IccoaManager {
     // 灌进去的那份」不一致时，重连必须拆 SDK 重新 init —— 否则 start() 的 reAdvertise 分支
     // 只是拿旧 config 重播（SYSTEM 档转过屏幕再连、却还是老方向，根因就在这里）。
     private volatile int initCanvasW = 0, initCanvasH = 0;
+
+    // 上一次 buildConfig() 真正灌进 UCarConfig 的投屏帧率与 HEVC 偏好（0 / -1 = 尚未 init）。
+    // 与画布同理：fps/HEVC 只在 init 时进 config，改设置后不拆 SDK 就永远是旧值
+    //（0.12.0 审计 #11 的假设置）。下一次起链/重播前与当前偏好比对，漂移就 deInit 重读，
+    // 判定在 CastSettingsPolicy。记的是 HEVC **偏好**而非最终宣告值，理由见该类注释。
+    private volatile int initCastFps = 0;
+    private volatile int initCastHevcPref = -1;
 
     // 手机推流的真实视频尺寸（onAppStateChanged 带来的 mCurrentSourceWidth/Height）。
     // 投影页据此把自身横竖对齐到视频，避免「横屏画面被塞进竖屏 Surface」（2026-12-05）。
@@ -1099,12 +1111,35 @@ public class IccoaManager {
             reinitPending = false;
             log("兑现挂起的方向重init（用户当时选了「保持当前连接」）");
         }
-        if (!pending && !canvasStale()) return false;
-        log("协商画布需重谈（init 时 " + initCanvasW + "x" + initCanvasH
-                + " → 现在 " + screenW + "x" + screenH + "）→ 拆 SDK 重新 init（" + reason + "）");
+        boolean canvas = canvasStale();
+        // 帧率/HEVC 漂移只在无会话时兑现：会话中改设置不打断当前投屏（首页帧率档的既有
+        // 语义），断开后的下一次起链/重播自然走到这里。画布/挂起方向维持原有行为不变。
+        boolean cast = castSettingsStale();
+        if (cast && (sessionActive || castGate.isStarted() || negotiating)) {
+            log("投屏帧率/HEVC 设置已改（init 时 " + initCastFps + "fps/HEVC偏好="
+                    + initCastHevcPref + "）→ 会话/协商中不打断，断开后下次连接按新设置协商");
+            cast = false;
+        }
+        if (!pending && !canvas && !cast) return false;
+        if (canvas || pending) {
+            log("协商画布需重谈（init 时 " + initCanvasW + "x" + initCanvasH
+                    + " → 现在 " + screenW + "x" + screenH + "）→ 拆 SDK 重新 init（" + reason + "）");
+        }
+        if (cast) {
+            log("投屏帧率/HEVC 设置已改（init 时 " + initCastFps + "fps/HEVC偏好="
+                    + initCastHevcPref + " → 现在 " + castFpsPref() + "fps/HEVC偏好="
+                    + (castHevcPref() ? 1 : 0) + "）→ 拆 SDK 重新 init 按新设置协商（"
+                    + reason + "，无需重启应用）");
+        }
         deinitAdapter(reason);
         beginFreshLink();
         return true;
+    }
+
+    /** 当前帧率/HEVC 偏好与 init 时灌进 config 的那份是否不一致（判定见 CastSettingsPolicy）。 */
+    private boolean castSettingsStale() {
+        return sdkInitialized && adapter != null && CastSettingsPolicy.isStale(
+                initCastFps, initCastHevcPref, castFpsPref(), castHevcPref());
     }
 
     public IccoaManager(Context ctx, Listener listener) {
@@ -1784,6 +1819,12 @@ public class IccoaManager {
         }
         log("加固：会话期间持 Wi-Fi 低延迟锁 + CPU 唤醒锁；手动断开后停机、不自动重连；"
                 + "异常断连立刻重播；方向盘媒体键经 UIBC 回传手机");
+        // 协议门：排队/迟到的 start 在切到 CarPlay/CarLife/HiCar 后不许起链，
+        // 更不许顺手清掉 paused 把停机态复活。
+        if (!carLinkProtocol()) {
+            log("start()：当前协议不是 CarLink，不起 ICCOA 链");
+            return;
+        }
         // 只有用户主动恢复才会走到这里（Activity 在应用启动时调用一次），所以一并清掉停机态。
         paused = false;
         // 台架模式：adb 显式设了 miauto_daynight_probe=1 才启动，用于「没有手机连上也想读昼夜信号」
@@ -1914,11 +1955,16 @@ public class IccoaManager {
             startFallbackRescue("Android < 6.0，原生库不可用");
             return;
         }
+        final int initGen = initGate.next();
         boolean posted;
         try {
             posted = adapter.init(appCtx, config, new ICarInitCallback() {
                 @Override
                 public void onInitSuccess() {
+                    if (!initGate.isCurrent(initGen)) {
+                        log("旧 init 世代 " + initGen + " 的 onInitSuccess 迟到，忽略（已拆 SDK 重 init）");
+                        return;
+                    }
                     log("★ onInitSuccess()");
                     sdkReady = true;
                     sdkInitialized = true;   // ★ init-once 守门
@@ -1932,8 +1978,13 @@ public class IccoaManager {
                     usbioBroken = !aoaGuard.probeUsbio();
                     if (usbioBroken) {
                         log("✗ libusbio 本机不可用 → USB 有线（AOA）降级为不可用；无线 CarLink 不受影响");
-                    } else {
+                    } else if (asyncGateOpen("onInitSuccess AOA 守护")) {
                         startAoaGuardThread();
+                    }
+                    // init 是异步的：回调回来时可能已切协议/停机，过不了全门就不广播。
+                    if (!asyncGateOpen("onInitSuccess 广播")) {
+                        main.removeCallbacks(earlyFallbackRunnable);
+                        return;
                     }
                     if (usbLinkActive()) {
                         // 有线档：SDK 就绪后不广播、不排看门狗，也不让 5 秒兜底广播把它拉起来。
@@ -1947,6 +1998,10 @@ public class IccoaManager {
 
                 @Override
                 public void onInitFailed(int errCode) {
+                    if (!initGate.isCurrent(initGen)) {
+                        log("旧 init 世代 " + initGen + " 的 onInitFailed(" + errCode + ") 迟到，忽略");
+                        return;
+                    }
                     log("✗ onInitFailed(" + errCode + ")"
                             + (errCode == 10001 ? " ← HandlerThread 启动失败" : ""));
                     // SDK 起不来 → 广播链路不能跟着哑掉，兜底广播照发。
@@ -1973,8 +2028,10 @@ public class IccoaManager {
      */
     private void startAoaGuardThread() {
         Thread t = new Thread(() -> {
+            // 守护线程排队期间可能已切协议/停机：恢复 AOA 本身就是抢 USB，先过全门。
+            if (!asyncGateOpen("AOA 守护")) return;
             if (aoaGuard.restoreAoa()) {
-                enableUsbTransport();
+                enableUsbTransport();   // 内部再过协议+paused+档位全门
             } else {
                 log("! AOA 恢复失败 → 不开 USB 检测（无线 CarLink 不受影响）");
             }
@@ -1996,6 +2053,7 @@ public class IccoaManager {
      * {@link FallbackRescuePolicy}：只在 SDK 真的没就绪时才发这条传统广播。
      */
     private void startFallbackRescue(String reason) {
+        if (!asyncGateOpen("兜底广播自救")) return;
         // 有线档：兜底广播同样是无线入口，必须一起挡住 —— 它绕开 SDK，不受 doAdvertise 门禁约束。
         if (usbLinkActive()) {
             log("有线档：跳过兜底广播（" + reason + "）—— 保持静默，等插入数据线");
@@ -2022,10 +2080,10 @@ public class IccoaManager {
         }
         log("★ 启动兜底广播自救： " + reason);
         if (carIdBytes == null || carIdBytes.length != 6) {
-            byte[] id = new byte[6];
-            new Random().nextBytes(id);
-            carIdBytes = id;
-            log("! 自救时 carId 不可用，临时随机一个（手机端会当成陌生车机，需重新配对）");
+            // 不再临时随机身份：走同一条 generateCarId（缓存/四级渠道），
+            // 自救广播与 SDK 正式广播必须是同一台车。
+            carIdBytes = generateCarId();
+            log("自救广播 carId 已按正式身份补齐（来源见上方 carId 日志）");
         }
         startFallback();
     }
@@ -2039,6 +2097,14 @@ public class IccoaManager {
      */
     private boolean reAdvertise() {
         if (adapter == null) return false;
+        if (!carLinkProtocol()) {
+            log("reAdvertise：当前协议不是 CarLink，跳过重播");
+            return false;
+        }
+        // 帧率/HEVC 改过设置后，空转看门狗/异常断连/手动刷新走的都是这条重播路 ——
+        // 不在这里兑现漂移，「下次连接生效」就仍是假话（start/resumeLink 之外没人重读）。
+        // 兑现后走完整 init，onInitSuccess 会自己广播+排看门狗，这里按「已接手」返回 true。
+        if (castSettingsStale() && renegotiateIfStale("reAdvertise 投屏设置重谈")) return true;
         // 有线档：任何重播路径（启动 / 手动刷新 / 看门狗 / 异常断连回补）一律不广播。
         // 冷启动路径也要挡住 —— 0.2.8 的严格互斥只对「本次手动切 Tab」有效，重启后
         // init 成功仍会无条件 doAdvertise，手机端（尤其小米 CarWith）就会继续走无线。
@@ -2077,6 +2143,11 @@ public class IccoaManager {
      */
     public void refreshPairing() {
         log("=== 手动刷新配对码 ===");
+        if (!carLinkProtocol()) {
+            log("刷新失败：当前协议不是 CarLink");
+            return;
+        }
+        paused = false;   // 人点的刷新 = 要求链路活着（doAdvertise 全门据此放行）
         if (!sdkReady || adapter == null) {
             log("刷新失败：SDK 尚未就绪");
             return;
@@ -2119,10 +2190,8 @@ public class IccoaManager {
             return;
         }
         if (carIdBytes == null || carIdBytes.length != 6) {
-            byte[] id = new byte[6];
-            new Random().nextBytes(id);
-            carIdBytes = id;
-            log("! 自检：carId 不可用，临时随机一个（仅诊断帧，手机端会当成陌生车机）");
+            carIdBytes = generateCarId();
+            log("自检广播 carId 已按正式身份补齐（来源见上方 carId 日志）");
         }
         final int gen = ++selfTestGen;
         final boolean submitted;
@@ -2261,6 +2330,21 @@ public class IccoaManager {
         remeasureScreenSize(true);
     }
 
+    /**
+     * 投屏帧率/HEVC 设置变更后重建 SDK 协商 —— 与 {@link #reinitForResolution()} 同一套语义，
+     * 供设置页保存后立即调用（不杀进程）。不调用也没关系：下一次 start/resumeLink/reAdvertise
+     * 会由 {@link #castSettingsStale()} 自动兑现，只是生效点推迟到下次连接。
+     *
+     * <p>当前会话会被一并拆掉（stop + deInit 的语义如此），界面层负责提示用户重连；
+     * 会话中不想打断时不要调本方法，留给自动兑现。
+     */
+    public void reinitForCastSettings() {
+        log("=== 投屏帧率/HEVC 设置变更：重建 SDK 协商 ===");
+        stop();
+        reinitPending = false;
+        deinitAdapter("reinitForCastSettings");
+    }
+
     /** 标记「下次恢复连接/停止时补拆 SDK」（用户在投屏中改方向但选择保持当前连接）。 */
     public void markReinitPending() {
         if (!sdkInitialized && adapter == null) return;
@@ -2275,6 +2359,8 @@ public class IccoaManager {
      * 异常路径也照样清标志 —— 下次 start() 重新 init 试一试，总比挂着旧 config 强。
      */
     private void deinitAdapter(String reason) {
+        // 先作废 init 世代：还没回来的旧 init 回调之后整段忽略。
+        initGate.invalidate();
         UCarAdapter ad = adapter;
         adapter = null;   // 下一次 start() 重新 getInstance + register + init
         sdkInitialized = false;
@@ -2355,6 +2441,10 @@ public class IccoaManager {
      * @return true 表示已重新广播；false 表示 SDK 还没就绪（此时不改状态，让 UI 继续显示「已断开」）
      */
     public boolean resumeLink() {
+        if (!carLinkProtocol()) {
+            log("✗ 恢复失败：当前协议不是 CarLink");
+            return false;
+        }
         if (paused) log("=== 手动连接：恢复广播 ===");
         if (!sdkReady || adapter == null) {
             log("✗ 恢复失败：SDK 尚未就绪（onInitSuccess 还没回来？）");
@@ -2364,7 +2454,9 @@ public class IccoaManager {
         synchronized (phaseHistory) {
             phaseHistory.clear();
         }
-        enableUsbTransport();   // 停机时关掉的 USB 自动发现，一并恢复
+        enableUsbTransport();   // 停机时关掉的 USB 自动发现按档位门恢复（无线档/HiCar Tab 保持关）
+        // AOA 守护此前可能被协议/paused 门挡下没恢复过：有线档恢复时补调（幂等）。
+        if (usbLinkActive() && !usbioBroken) startAoaGuardThread();
         startLocationFeed();    // 停机时停掉的定位采样，随恢复一起拉起
         // 画布保鲜（0.1.14）：停机期间用户可能转过屏幕（SYSTEM 档「系统缺省」尤其常见 —— 该档
         // 不转 App 界面，只在连接时按窗口真实方向上报画布），也可能在会话里改过方向但选了
@@ -2375,8 +2467,9 @@ public class IccoaManager {
         remeasureScreenSize();
         if (renegotiateIfStale("resumeLink 画布重谈")) return true;
         if (usbLinkActive()) {
-            // 有线档：没有广播可恢复。USB 检测刚在方法开头重新打开，插线就能连。
-            log("有线档：不广播 —— USB 检测已开启，插线即连");
+            // 有线档：没有广播可恢复。USB 检测刚在方法开头按档位门处理过
+            //（HiCar Tab 下保持关，日志已在 enableUsbTransport 里说明）。
+            log("有线档：不广播 —— 等插入数据线（USB 检测状态见上方档位门日志）");
             return true;
         }
         if (!reAdvertise()) {
@@ -2411,6 +2504,10 @@ public class IccoaManager {
      * @param wantUsb true = 切到 USB 有线；false = 切回无线
      */
     public void switchLinkChannel(boolean wantUsb) {
+        if (!carLinkProtocol()) {
+            log("通道切换跳过：当前协议不是 CarLink（只写偏好，下次进 CarLink 生效）");
+            return;
+        }
         if (wantUsb && usbioBroken) {
             log("✗ libusbio 本机不可用，USB 有线物理不可行 → 本次切换回退无线");
             wantUsb = false;
@@ -2422,7 +2519,14 @@ public class IccoaManager {
         paused = false;   // pauseLink 是「等用户点连接」语义；通道切换后是主动选择，立即按下述续走
         if (wantUsb) {
             // ② 有线：只开 USB 检测；广播保持停（pauseLink 已停）。
-            enableUsbTransport();
+            // 帧率/HEVC 若刚改过，先兑现漂移走完整 init —— 否则插线连上的还是旧设置，
+            // 且有线档没有重播路径能事后补救。init 成功后 AOA 守护会按档位门开检测，
+            // 这里不再对未 init 的 adapter 抢先调用。
+            if (castSettingsStale() && renegotiateIfStale("switchLinkChannel 投屏设置重谈")) {
+                log("有线档：SDK 按新投屏设置重init 中，USB 检测待 init 成功后由 AOA 守护开启");
+            } else {
+                enableUsbTransport();
+            }
             usbSuspendAwaitingReplug = true;   // 有线档的常态就是「等插线」
             return;
         }
@@ -2537,6 +2641,9 @@ public class IccoaManager {
 
     private boolean doAdvertise() {
         if (adapter == null) return false;
+        // 全门：停机（paused）或协议已切走时，迟到的重播/看门狗/init 回调
+        // 不许把广播拉起来。手动刷新配对码走 refreshPairing 先清 paused 的路。
+        if (!asyncGateOpen("doAdvertise")) return false;
         // 有线档：车机全程静默（2026-11-26）。这是所有广播路径的唯一出口（init 成功、
         // reAdvertise、看门狗、手动刷新、兜底自救都汇到这里），一道门就能挡住「重启后
         // 又广播」。USB 检测由 enableUsbTransport() 保持开启，插线仍能建立有线会话。
@@ -2645,6 +2752,7 @@ public class IccoaManager {
     private final Runnable fallbackStartRunnable = this::startFallback;
 
     private void startFallback() {
+        if (!asyncGateOpen("兜底广播")) return;
         // 会话一旦建立就必须停止广播：SDK 在建链完成时会自己 stopAdvertise()，我们这条并行广播
         // 若继续发，手机端会把「已连接的车机」重新当成可连接设备扫描，甚至反复重置配对会话。
         // 这里再挡一道：延后 800ms 的启动任务可能在连接成功之后才跑（见 FALLBACK_START_DELAY_MS）。
@@ -2667,16 +2775,31 @@ public class IccoaManager {
     }
 
     /**
-     * 启用 USB（AOA）有线通道。
+     * 按档位门启用/关闭 USB（AOA）有线通道 —— 所有「开 USB 检测」的路径都汇到这里过门。
      *
-     * <p>SDK 自带 USB 有线连接能力（{@code enableUsbDeviceDetection}），但 QPlay 从没打开过它。
-     * 对蓝牙栈老旧、BLE 广播发不出去的车机，有线是唯一稳的路径：手机插车机 USB 数据口即可，
-     * 完全绕开 BLE 发现。SDK 内部会自己处理 AOA 模式切换与鉴权（PIN 由 carId 派生）。
+     * <p>SDK 自带 USB 有线连接能力（{@code enableUsbDeviceDetection}）。对蓝牙栈老旧、
+     * BLE 广播发不出去的车机，有线是唯一稳的路径：手机插车机 USB 数据口即可，完全绕开
+     * BLE 发现。SDK 内部会自己处理 AOA 模式切换与鉴权（PIN 由 carId 派生）。
+     *
+     * <p><b>档位门（0.12.0 审计 #1）</b>：只有生效的有线档且不在 HiCar Tab 时才开
+     * （判定见 {@link UsbTransportGatePolicy}）。旧实现无条件开 —— AOA 守护恢复、
+     * 手动连接、USB 断开三处都会在无线档/HiCar Tab 下把检测重开，插线即抢 AOA。
+     * 门外情况<b>主动关</b>而非跳过：SDK 记着 {@code mIsEnabledUsbScanningByUser}，
+     * 内部路径（用户确认等）会按记忆值自行重开扫描，只跳过开启等于没关。
      */
     private void enableUsbTransport() {
         if (adapter == null) return;
-        if (usbioBroken) {
-            log("USB 有线本机不可用（libusbio 加载失败）→ 跳过 enableUsbDeviceDetection");
+        UsbTransportGatePolicy.Decision decision = UsbTransportGatePolicy.decide(
+                usbLinkPreferred(), usbioBroken, hiCarTabSelected(), carLinkProtocol(), paused);
+        if (decision != UsbTransportGatePolicy.Decision.ENABLE) {
+            try {
+                adapter.enableUsbDeviceDetection(false);
+            } catch (Throwable t) {
+                log("✗ 关 USB 检测失败（档位门 " + decision + "）: " + t);
+                return;
+            }
+            log("USB 检测保持关闭（档位门：" + usbGateReason(decision)
+                    + "）—— 插线不会抢 AOA");
             return;
         }
         try {
@@ -2684,6 +2807,64 @@ public class IccoaManager {
             log("✓ 已启用 USB 有线通道（enableUsbDeviceDetection(true)）：插上数据线即可尝试连接");
         } catch (Throwable t) {
             log("✗ enableUsbDeviceDetection 失败: " + t);
+        }
+    }
+
+    private static String usbGateReason(UsbTransportGatePolicy.Decision decision) {
+        switch (decision) {
+            case DISABLE_HICAR_TAB: return "当前在 HiCar Tab";
+            case DISABLE_NOT_CARLINK: return "当前协议不是 CarLink";
+            case DISABLE_PAUSED: return "已停机（等用户点连接）";
+            case DISABLE_WIRELESS: return "无线档";
+            case DISABLE_USBIO_BROKEN: return "libusbio 本机不可用，有线物理不可行";
+            default: return String.valueOf(decision);
+        }
+    }
+
+    /**
+     * 首页当前选中的是不是 HiCar Tab。事实源是 {@code WirelessPreferences.homeHiCarTab}
+     *（HomeFragment 切 Tab 时写、MainActivity 起链门禁读同一键）；这里直读同一偏好文件，
+     * 与 {@link #usbLinkPreferred()} 直读 {@code usb-link-preferred} 同一口径，避免为读一个
+     * 布尔构造 WirelessPreferences（其 init 带迁移写入）。键名若改，两处必须同步。
+     */
+    /**
+     * 当前协议是不是 CarLink（异步回调全门的一格）：HiCar Tab 优先，
+     * 其次投屏模式原始存档（CARPLAY/CARLIFE 都挡；认不出按 CarLink）。
+     * 判定见 {@link UsbTransportGatePolicy#isCarLinkProtocol}。
+     */
+    private boolean carLinkProtocol() {
+        String mode = null;
+        try {
+            mode = appCtx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+                    .getString("projection_mode", null);
+        } catch (Throwable ignored) { }
+        return UsbTransportGatePolicy.isCarLinkProtocol(hiCarTabSelected(), mode);
+    }
+
+    /**
+     * 异步动作（init 回调 / AOA 守护 / 断连重播 / 看门狗）执行前的全门：
+     * 协议=CarLink 且没停机（paused）。切到 CarPlay/CarLife/HiCar 后
+     * 迟到的回调过不了门，不抢广播/AOA。档位门在各出口另判
+     * （广播=无线档、AOA=有线档）。
+     */
+    private boolean asyncGateOpen(String why) {
+        if (paused) {
+            log(why + "：已停机（paused），跳过");
+            return false;
+        }
+        if (!carLinkProtocol()) {
+            log(why + "：当前协议不是 CarLink，跳过（不抢广播/AOA）");
+            return false;
+        }
+        return true;
+    }
+
+    private boolean hiCarTabSelected() {
+        try {
+            return appCtx.getSharedPreferences("openhc-wireless", Context.MODE_PRIVATE)
+                    .getBoolean("home_hicar_tab", false);
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -2802,7 +2983,10 @@ public class IccoaManager {
                     SystemClock.uptimeMillis() - lastPinCodeLogAtMs <= PINCODE_LOG_THROTTLE_MS;
             if (!quiet) {
                 lastPinCodeLogAtMs = SystemClock.uptimeMillis();
-                log("★ onPinCode pinCode=" + pinCode + " carDeviceName=" + carDeviceName
+                // 配对码不明文进日志（日志会分享给开发者）：只记是否下发与位数，
+                // 码值本身在首页配对码块显示。换码频率靠本行时间戳判断。
+                log("★ onPinCode " + (pinCode == null ? "空" : "已下发(" + pinCode.length() + "位)")
+                        + " carDeviceName=" + carDeviceName
                         + (sessionActive ? "" : "（空转期 5 分钟例报）"));
             }
             // 新码下发 → 看门狗重新计时，保证用户拿到完整的有效期去确认，不会刚出码就被重播顶掉。
@@ -2920,8 +3104,8 @@ public class IccoaManager {
                     keepAlive.release();
                     dayNight.stop();
                     lastFrame.invalidate("连接失败（会话未建立）");
-                    if (paused) {
-                        log("（已停机，不再重播）");
+                    if (paused || !carLinkProtocol()) {
+                        log("（已停机或协议已切走，不再重播）");
                         break;
                     }
                     // 无线建链类失败（P2P/热点没建成、握手无疾而终）说明射频还在回收，硬撞只会拉长
@@ -2978,10 +3162,36 @@ public class IccoaManager {
                     // Advertising，投屏页收不到 Disconnected，就永远卡在「正在连接手机」（实测整屏假死）。
                     // 停机后立刻重开 USB 检测：此刻线已拔出，不会连回任何东西；用户把线插回时
                     // AOA attach 自己接上（不经广播），与无线「点『连接』」两条恢复路径互不干扰。
+                    //
+                    // 0.12.0 审计 #1 修订：收尾按当前档位分流（UsbTransportGatePolicy），且
+                    // pauseLink 置的 paused 必须清掉 —— 「等插回」是主动等待态不是用户停机，
+                    // paused 残留会让看门狗/自救/界面阶段一直按停机处理（旧 bug）。
                     if (!paused && sessionWasUsb()) {
                         pauseLink("USB 有线会话断开（数据线已拔出）");
-                        enableUsbTransport();
-                        usbSuspendAwaitingReplug = true;   // 界面回「等待插入数据线」，而不是「已断开」
+                        switch (UsbTransportGatePolicy.afterUsbUnplug(
+                                usbLinkPreferred(), usbioBroken, hiCarTabSelected(), carLinkProtocol())) {
+                            case AWAIT_REPLUG:
+                                paused = false;   // 清 pauseLink 的停机残留：这是等插回，不是停机
+                                enableUsbTransport();
+                                usbSuspendAwaitingReplug = true;   // 界面回「等待插入数据线」，而不是「已断开」
+                                break;
+                            case RESUME_WIRELESS:
+                                // 档位已不在有线（无线档，或 libusbio 坏掉回退无线语义）：
+                                // USB 检测保持关，恢复广播，别把界面钉在「等待插入数据线」死等。
+                                paused = false;
+                                enableUsbTransport();   // 档位门会主动关检测并落日志
+                                log("拔线收尾：当前为无线语义 → 恢复广播，不等插线");
+                                scheduleReAdvertise();
+                                scheduleAutoRefresh();
+                                break;
+                            case STAY_STOPPED:
+                            default:
+                                // HiCar Tab 下 CarLink 本就不该起链：保持 pauseLink 的停机态，
+                                // 不广播、不开 USB 检测，AOA 不抢 HiCar。
+                                enableUsbTransport();   // 档位门主动关检测
+                                log("拔线收尾：当前协议不是 CarLink → CarLink 保持停机");
+                                break;
+                        }
                         break;
                     }
                     // state=5 的 param 恒为 -1（SDK 只在此报「投屏停止」），真实断开原因挂在随后
@@ -3000,6 +3210,10 @@ public class IccoaManager {
                         } else {
                             log("（已停机，忽略本次断开回调）");
                         }
+                        break;
+                    }
+                    if (!carLinkProtocol()) {
+                        log("异常断连但协议已切走，不重播");
                         break;
                     }
                     log("★ 异常断连（param=" + param + "）→ 自动重连：立即重新广播");
@@ -3224,8 +3438,16 @@ public class IccoaManager {
         }
         int dpi = clamp(logicalDpi, 120, 640);
         int realDpi = clamp(physicalDpi, 120, 640);
-        int fps = castFps();
+        int fps = castFpsPref();
+        boolean hevcPref = castHevcPref();
+        // 记下这次真正灌进 config 的帧率/HEVC 偏好：改设置后靠它判定漂移并 deInit 重读
+        //（见 castSettingsStale），否则「下次连接生效」只是文案。
+        initCastFps = fps;
+        initCastHevcPref = hevcPref ? 1 : 0;
+        log("投屏帧率 = " + fps + "fps（iCAR03 默认 60，设置可调；低端车机建议 30；"
+                + "改后下次连接自动按新值协商，无需重启应用）");
         int sw = Math.max(1, screenW), sh = Math.max(1, screenH);
+        boolean hevc = effectiveHevc(hevcPref, sw, sh);
         int vw = Math.max(1, videoW), vh = Math.max(1, videoH);
 
         UCarCommon.WorkMode workMode = new UCarCommon.WorkMode.Builder()
@@ -3265,7 +3487,7 @@ public class IccoaManager {
                 // 重新编码。此前从不声明，手机永远按固定方向编码 —— 车载热点模式下点「旋转显示」
                 // 只转了车机界面、手机仍按老方向推流，横屏画面被压进竖屏框里。
                 .setSupportRotation(true)
-                .setSupportHevc(castHevc());         // iCAR03: 默认 H.265/HEVC，更省带宽
+                .setSupportHevc(hevc);               // 偏好开 + 有 HEVC 硬解才宣告（见 effectiveHevc）
         // 频段策略（0.3.6 起）：
         //   · 64 位车机：维持 iCAR03 行为 —— 5GHz 信道白名单全开（对齐 Carlink 默认集），
         //     P2P 建链不锁 2.4G，手机端在列表内选最优信道。
@@ -3342,34 +3564,15 @@ public class IccoaManager {
     private static final String PREF_CAST_HEVC = "cast_hevc";
 
     /**
-     * 投屏帧率：默认 **30**，可写偏好覆盖（15..60）。
-     *
-     * <p><b>为什么从 60 降到 30</b>：这条链路里音频和视频共用同一块 Wi-Fi 带宽和同一个 SoC，
-     * 60fps 的 H.264 解码在低端车机上会把 CPU 吃到接近满载 —— 解码、合成、音频播放三个线程争
-     * 同样的核，音频线程一旦错过 AudioTrack 的写入窗口就是一次可听的断续；同时 60fps 的码率也
-     * 更容易在 P2P 链路上打出瞬时拥塞，反过来拖累音频 RTP 包（表现为「卡顿 + 偶发掉线」）。
-     * 30fps 对车机 UI（导航、列表、音乐）完全够用，换来的是稳定的 CPU 余量与带宽余量。
-     *
-     * <p>确实需要 60 的车机（性能好）可以用 adb 改回来，无需重编译：
-     * <pre>
-     * adb shell run-as com.qplay.app sh -c 'mkdir -p /data/data/com.qplay.app/shared_prefs'
-     * printf '%s' '&lt;map&gt;&lt;int name="cast_fps" value="60" /&gt;&lt;/map&gt;' \
-     *   | adb shell run-as com.qplay.app sh -c 'cat &gt; /data/data/com.qplay.app/shared_prefs/mi_auto_lowend.xml'
-     * adb shell am force-stop com.qplay.app
-     * </pre>
+     * 当前 {@code cast_fps} 偏好（静默读取：漂移判定在看门狗路径上也会调，不能刷日志）。
+     * iCAR03（2026-11-16）默认 60；低端车机如遇音频饥饿/带宽拥塞，降回 30 可释放余量。
      */
-    private int castFps() {
+    private int castFpsPref() {
         int fps = 60;
         try {
             fps = appCtx.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).getInt(PREF_CAST_FPS, 60);
-        } catch (Throwable t) {
-            log("! 读 cast_fps 失败，按 60 处理: " + t);
-        }
-        fps = clamp(fps, 15, 60);
-        // iCAR03（2026-11-16）：默认改为 60（设置 -> 视频里的「投屏帧率」可回 30）。
-        // 低端车机如遇音频饥饿/带宽拥塞，降回 30 可释放解码与带宽余量。
-        log("投屏帧率 = " + fps + "fps（iCAR03 默认 60，设置可调；低端车机建议 30）");
-        return fps;
+        } catch (Throwable ignored) { }
+        return CastSettingsPolicy.clampFps(fps);
     }
 
     /**
@@ -3455,18 +3658,60 @@ public class IccoaManager {
     }
 
     /**
-     * 投屏视频编码偏好：true = H.265/HEVC（同画质更省带宽），false = H.264。
-     * 默认 **开**——iCAR03 实测可用（用户验证）；车机解码吃力可关（仅重启后生效）。
+     * 当前 {@code cast_hevc} 偏好：true = 希望 H.265/HEVC，false = H.264。默认开
+     *（iCAR03 实测可用）；最终是否宣告还要过解码器探测，见 {@link #effectiveHevc}。
+     * 静默读取，理由同 {@link #castFpsPref()}。
      */
-    private boolean castHevc() {
-        boolean hevc = true;
+    private boolean castHevcPref() {
         try {
-            hevc = appCtx.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).getBoolean(PREF_CAST_HEVC, true);
-        } catch (Throwable t) {
-            log("! 读 cast_hevc 失败，按 true 处理: " + t);
+            return appCtx.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE)
+                    .getBoolean(PREF_CAST_HEVC, true);
+        } catch (Throwable ignored) {
+            return true;
         }
-        log("投屏视频编码 = " + (hevc ? "H.265/HEVC" : "H.264"));
-        return hevc;
+    }
+
+    /**
+     * 最终向 SDK 宣告的 HEVC 能力：偏好开 <b>且</b>探测到能解当前画布的 HEVC 硬解才宣告。
+     *
+     * <p>旧行为默认开且不探测 —— 无硬解的车机也宣告 H.265，手机真推过来只能黑屏/卡顿，
+     * 且没有任何协议错误可查。现在无硬解自动退 H.264 并落日志（判定见
+     * {@link CastSettingsPolicy#hevcDecision}；探测复用 CarPlay 侧
+     * {@code HevcDecoderAvailability}，同一套 MediaCodecList 口径、进程内缓存）。
+     * 偏好本身不改写：设置页仍显示用户选择，日志说明实际宣告值。
+     */
+    private boolean effectiveHevc(boolean hevcPref, int width, int height) {
+        boolean hardware = false, software = false;
+        String hwNames = "[]", swNames = "[]";
+        try {
+            com.shilapi.xcertplay.media.HevcDecoderProbe probe =
+                    com.shilapi.xcertplay.media.HevcDecoderAvailability.INSTANCE.probe(width, height);
+            hardware = probe.getHardwareAvailable();
+            software = probe.getSoftwareAvailable();
+            hwNames = String.valueOf(probe.getHardwareNames());
+            swNames = String.valueOf(probe.getSoftwareNames());
+        } catch (Throwable t) {
+            log("! HEVC 解码器探测异常，按无硬解处理（退 H.264）: " + t);
+        }
+        CastSettingsPolicy.HevcDecision decision =
+                CastSettingsPolicy.hevcDecision(hevcPref, hardware, software);
+        switch (decision) {
+            case ENABLED_HARDWARE:
+                log("投屏视频编码 = H.265/HEVC（偏好开 + 硬解 " + hwNames + "）");
+                break;
+            case DISABLED_BY_USER:
+                log("投屏视频编码 = H.264（设置里已关 HEVC）");
+                break;
+            case DISABLED_SOFTWARE_ONLY:
+                log("投屏视频编码 = H.264（偏好开但只有软解 " + swNames
+                        + "，软解扛不住投屏档位 → 自动退 H.264）");
+                break;
+            case DISABLED_NO_DECODER:
+            default:
+                log("投屏视频编码 = H.264（偏好开但探测不到 HEVC 解码器 → 自动退 H.264）");
+                break;
+        }
+        return decision.enabled;
     }
 
     /**
@@ -3525,47 +3770,190 @@ public class IccoaManager {
         return "ap".equals(transportMode());
     }
 
+    /**
+     * 车机 ID（6 字节，进广播字段与 PIN 派生）：优先用四级渠道自动获取的真实蓝牙地址，
+     * 存量假值/疑似随机值按 {@link CarIdPolicy} 刷新，实在读不到才随机并标源。
+     *
+     * <p>旧实现只读 {@code BluetoothAdapter.getAddress()} 并永久缓存 —— Android 6.0 起
+     * 普通应用读到的是假地址 {@code 02:00:00:00:00:00}，绝大多数车机共用同一个假身份。
+     * 现在复用 HiCar 的 {@code BluetoothAddressPolicy}（渠道优先级与假地址过滤都在那边，
+     * 与 HiCar 用的是同一份判定，不另抄一份）；候选值采集与 HiCar {@code DeviceInfo}
+     * 同口径（该类是 internal，Java 侧调不到，只能在这里按同一清单采，清单本身取自 policy）。
+     *
+     * <p><b>身份变化提示</b>：存量被刷新时 carId 变了，手机端会把车机当陌生设备、
+     * 需要重新配对 —— 这是修假身份的必然代价，日志里明说，界面文案由 UI 模块配合。
+     * 车名 QPlayCar 不动（与 carId 是两回事）。
+     */
     private byte[] generateCarId() {
         SharedPreferences prefs = appCtx.getSharedPreferences("car_id_prefs", Context.MODE_PRIVATE);
+        byte[] cached = null;
         String saved = prefs.getString("car_id_key", "");
         if (saved != null && !saved.isEmpty()) {
             try {
-                byte[] cached = Base64.decode(saved, Base64.NO_WRAP);
-                if (cached != null && cached.length == 6) return cached;
-                log("carId 缓存长度≠6，作废重生成");
+                byte[] decoded = Base64.decode(saved, Base64.NO_WRAP);
+                if (decoded != null && decoded.length == 6) cached = decoded;
+                else log("carId 缓存长度≠6，作废重生成");
             } catch (Throwable t) {
                 log("carId 缓存解码失败: " + t);
             }
         }
-        byte[] raw = getBluetoothMac();
-        if (raw == null || raw.length != 6) {
-            raw = new byte[6];
-            new Random().nextBytes(raw);
+        CarIdPolicy.Source cachedSource = cached == null
+                ? CarIdPolicy.Source.NONE
+                : CarIdPolicy.Source.parse(prefs.getString("car_id_source", null));
+
+        com.qplay.hicar.AutoBluetoothAddress auto = autoBluetoothAddress();
+        byte[] autoBytes = auto == null ? null : parseMac(auto.getAddress());
+        CarIdPolicy.Source autoSource = auto == null
+                ? CarIdPolicy.Source.NONE : carIdSourceOf(auto.getChannel());
+
+        CarIdPolicy.Action action = CarIdPolicy.decide(cached, cachedSource, autoBytes, autoSource);
+        switch (action) {
+            case KEEP_CACHED:
+                log("carId = " + macString(cached) + "（来源 " + cachedSource
+                        + (auto == null ? "；本次四级渠道未读到蓝牙地址，保留存量身份"
+                                : "；自动地址 " + auto.getAddress() + "（" + auto.getChannel()
+                                        + "/" + auto.getDetail() + "）未触发刷新") + "）");
+                return cached;
+            case USE_AUTO: {
+                if (cached != null) {
+                    log("! carId 刷新：" + macString(cached) + "（存量来源 " + cachedSource
+                            + "，判定 " + CarIdPolicy.classify(cached) + "）→ " + auto.getAddress()
+                            + "（" + auto.getChannel() + "/" + auto.getDetail()
+                            + "）—— 身份已变，手机端需重新配对");
+                } else {
+                    log("carId = " + auto.getAddress() + "（来源 " + auto.getChannel()
+                            + "/" + auto.getDetail() + "）");
+                }
+                prefs.edit()
+                        .putString("car_id_key", Base64.encodeToString(autoBytes, Base64.NO_WRAP))
+                        .putString("car_id_source", autoSource.name())
+                        .apply();
+                return autoBytes;
+            }
+            case GENERATE_RANDOM:
+            default: {
+                byte[] raw = new byte[6];
+                new Random().nextBytes(raw);
+                log("! carId：四级渠道都读不到蓝牙地址"
+                        + (cached == null ? "" : "且存量是假值 " + macString(cached))
+                        + " → 随机生成 " + macString(raw)
+                        + " 并标源 RANDOM（之后读到真实地址会自动刷新，届时需重新配对）");
+                prefs.edit()
+                        .putString("car_id_key", Base64.encodeToString(raw, Base64.NO_WRAP))
+                        .putString("car_id_source", CarIdPolicy.Source.RANDOM.name())
+                        .apply();
+                return raw;
+            }
         }
-        prefs.edit().putString("car_id_key", Base64.encodeToString(raw, Base64.NO_WRAP)).apply();
-        return raw;
     }
 
-    @android.annotation.SuppressLint("MissingPermission")
-    private byte[] getBluetoothMac() {
-        byte[] macBytes = new byte[6];
-        try {
-            android.bluetooth.BluetoothManager bm =
-                    (android.bluetooth.BluetoothManager) appCtx.getSystemService(Context.BLUETOOTH_SERVICE);
-            android.bluetooth.BluetoothAdapter a = (bm == null) ? null : bm.getAdapter();
-            String mac = (a == null) ? null : a.getAddress();
-            if (mac != null) {
-                String[] seg = mac.split(":");
-                if (seg.length == 6) {
-                    for (int i = 0; i < 6; i++) macBytes[i] = (byte) Integer.parseInt(seg[i], 16);
-                    return macBytes;
-                }
-            }
-        } catch (Throwable t) {
-            log("读蓝牙 MAC 被拒（缺 BLUETOOTH_CONNECT？）: " + t);
+    /** HiCar 渠道枚举 → carId 来源（rank 顺序与渠道优先级一致，见 CarIdPolicy.Source）。 */
+    private static CarIdPolicy.Source carIdSourceOf(com.qplay.hicar.BluetoothAutoChannel channel) {
+        if (channel == null) return CarIdPolicy.Source.NONE;
+        switch (channel) {
+            case SECURE_SETTING: return CarIdPolicy.Source.SECURE_SETTING;
+            case SYSTEM_PROPERTY: return CarIdPolicy.Source.SYSTEM_PROPERTY;
+            case VENDOR_PROPERTY: return CarIdPolicy.Source.VENDOR_PROPERTY;
+            case ADAPTER: return CarIdPolicy.Source.ADAPTER;
+            default: return CarIdPolicy.Source.NONE;
         }
-        new Random().nextBytes(macBytes);
-        return macBytes;
+    }
+
+    /**
+     * 按 HiCar 四级渠道采集蓝牙地址候选并用其 policy 选定（假地址在 normalize 里过滤）。
+     * 采集口径与 HiCar {@code DeviceInfo.autoBluetoothAddress} 一致：Settings.Secure →
+     * 已知系统属性 → 厂商属性 → BluetoothAdapter.address；属性反射读、适配器缺权限降级，
+     * 任何一环失败只让该候选为空，不抛。
+     */
+    @android.annotation.SuppressLint({"PrivateApi", "MissingPermission"})
+    private com.qplay.hicar.AutoBluetoothAddress autoBluetoothAddress() {
+        try {
+            com.qplay.hicar.BluetoothAddressPolicy policy =
+                    com.qplay.hicar.BluetoothAddressPolicy.INSTANCE;
+            java.util.List<com.qplay.hicar.BluetoothCandidate> candidates =
+                    new java.util.ArrayList<>();
+            String secure = null;
+            try {
+                secure = android.provider.Settings.Secure.getString(
+                        appCtx.getContentResolver(),
+                        com.qplay.hicar.BluetoothAddressPolicy.SECURE_SETTING_KEY);
+            } catch (Throwable ignored) { }
+            candidates.add(new com.qplay.hicar.BluetoothCandidate(
+                    com.qplay.hicar.BluetoothAutoChannel.SECURE_SETTING,
+                    "Settings.Secure " + com.qplay.hicar.BluetoothAddressPolicy.SECURE_SETTING_KEY,
+                    secure));
+
+            java.util.List<String> systemKeys = policy.getSYSTEM_PROPERTY_KEYS();
+            java.util.List<String> vendorKeys = policy.getVENDOR_PROPERTY_KEYS();
+            java.lang.reflect.Method getProp = null;
+            try {
+                getProp = Class.forName("android.os.SystemProperties")
+                        .getMethod("get", String.class);
+            } catch (Throwable ignored) { }
+            addPropertyCandidates(candidates, systemKeys,
+                    com.qplay.hicar.BluetoothAutoChannel.SYSTEM_PROPERTY, getProp);
+            addPropertyCandidates(candidates, vendorKeys,
+                    com.qplay.hicar.BluetoothAutoChannel.VENDOR_PROPERTY, getProp);
+
+            String adapterAddress = null;
+            try {
+                android.bluetooth.BluetoothManager bm = (android.bluetooth.BluetoothManager)
+                        appCtx.getSystemService(Context.BLUETOOTH_SERVICE);
+                BluetoothAdapter a = bm == null ? null : bm.getAdapter();
+                adapterAddress = a == null ? null : a.getAddress();
+            } catch (Throwable t) {
+                log("读 BluetoothAdapter.address 被拒（缺 BLUETOOTH_CONNECT？），该渠道跳过: " + t);
+            }
+            candidates.add(new com.qplay.hicar.BluetoothCandidate(
+                    com.qplay.hicar.BluetoothAutoChannel.ADAPTER,
+                    "BluetoothAdapter.address", adapterAddress));
+
+            return policy.resolveAuto(candidates);
+        } catch (Throwable t) {
+            log("! 蓝牙地址四级渠道采集异常，按未读到处理: " + t);
+            return null;
+        }
+    }
+
+    private static void addPropertyCandidates(
+            java.util.List<com.qplay.hicar.BluetoothCandidate> candidates,
+            java.util.List<String> keys,
+            com.qplay.hicar.BluetoothAutoChannel channel,
+            java.lang.reflect.Method getProp) {
+        for (String key : keys) {
+            String value = null;
+            if (getProp != null) {
+                try {
+                    Object v = getProp.invoke(null, key);
+                    value = v instanceof String ? (String) v : null;
+                } catch (Throwable ignored) { }
+            }
+            candidates.add(new com.qplay.hicar.BluetoothCandidate(channel, key, value));
+        }
+    }
+
+    /** "AA:BB:CC:DD:EE:FF" → 6 字节；格式不对返回 null（policy 已 normalize，这里只兜底）。 */
+    private static byte[] parseMac(String mac) {
+        if (mac == null) return null;
+        String[] seg = mac.split(":");
+        if (seg.length != 6) return null;
+        byte[] out = new byte[6];
+        try {
+            for (int i = 0; i < 6; i++) out[i] = (byte) Integer.parseInt(seg[i], 16);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return out;
+    }
+
+    private static String macString(byte[] id) {
+        if (id == null) return "null";
+        StringBuilder sb = new StringBuilder(17);
+        for (int i = 0; i < id.length; i++) {
+            if (i > 0) sb.append(':');
+            sb.append(String.format("%02X", id[i] & 0xFF));
+        }
+        return sb.toString();
     }
 
     private void log(String msg) {

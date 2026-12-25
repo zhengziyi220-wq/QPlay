@@ -66,8 +66,6 @@
     <string name="gps_for_navigation_description">Folosește GPS-ul pentru navigație</string>
     <string name="enabled">Activat</string>
     <string name="disabled">Dezactivat</string>
-    <string name="resolution">Rezoluție</string>
-    <string name="change_resolution">Schimbă rezoluția</string>
     <string name="change_dpi">Schimbă DPI-ul</string>
     <string name="change_view_mode">Schimbă modul de vizualizare</string>
     <string name="view_mode">Mod de vizualizare</string>
@@ -185,8 +183,6 @@
     <string name="auto_start_settings">Setări pornire automată</string>
     <string name="auto_start_settings_description">Configurează când aplicația pornește automat</string>
     <string name="auto_start_oem_warning">Acest dispozitiv poate necesita activarea pornirii automate și eliminarea optimizării bateriei sau a restricțiilor de fundal pentru această aplicație.\n\nPe unitățile cu Quick Boot (pornire rapidă), pornirea automată ar putea să nu funcționeze. Căutați \"DuraSpeed\" în setările de sistem și activați această aplicație acolo. Pe unele unități, DuraSpeed este ascuns și este posibil să aveți nevoie de o aplicație precum \"Hidden Settings\" pentru a-l găsi. Dacă nu aveți DuraSpeed, încercați să dezactivați Quick Boot.</string>
-    <string name="auto_start_on_boot_label">Pornire la boot</string>
-    <string name="auto_start_on_boot_description">Deschide aplicația automat când dispozitivul pornește. Necesită permisiunea \'Afișare peste alte aplicații\' pe Android 10+</string>
     <string name="auto_start_screen_on_label">Pornire la aprinderea ecranului</string>
     <string name="auto_start_screen_on_description">Deschide aplicația de fiecare dată când ecranul se aprinde. Ideal pentru unitățile auto care nu se opresc niciodată complet sau folosesc moduri de pornire rapidă unde celelalte opțiuni de pornire automată nu funcționează. Nu este recomandat pentru telefoane sau tablete.</string>
     <string name="select_bt_device">Selectează dispozitivul Bluetooth</string>
@@ -198,7 +194,6 @@
     <string name="open_settings">Setări</string>
     <string name="wireless_connection_settings">Conexiune wireless</string>
     <string name="right_hand_drive">Volan pe dreapta</string>
-    <string name="right_hand_drive_description">Poziționează interfața (UI) pentru volan pe dreapta</string>
     <string name="category_graphic">Grafică</string>
     <string name="custom_insets">Margini interfață (Insets)</string>
     <string name="inset_top">Sus</string>
@@ -209,8 +204,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">Video</string>
-    <string name="force_software_decoding">Forțează decodarea software</string>
-    <string name="force_software_decoding_description">Poate repara probleme pe unele dispozitive, dar scade performanța</string>
     <string name="wireless_mode">Mod Wireless</string>
     <string name="wireless_mode_description">Alege cum se conectează aplicația wireless (Listă manuală, Căutare automată sau Asistent Wireless)</string>
     <string-array name="wireless_connection_modes">
@@ -232,8 +225,6 @@
     <string name="move_up">Mută mai sus</string>
     <string name="move_down">Mută mai jos</string>
     <string name="auto_connecting_single_usb">Se conectează automat la USB…</string>
-    <string name="video_codec">Codec Video</string>
-    <string name="fps_limit">Limită FPS</string>
     <string name="save">Salvează</string>
     <string name="save_and_restart">Salvează (Necesită reconectare)</string>
     <string name="add_new">Adaugă nou</string>
@@ -419,31 +410,9 @@
     <string name="bt_not_enabled">Info: Bluetooth este dezactivat.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">Informații vehicul</string>
-    <string name="vehicle_info_settings_description">Personalizați cum apare vehiculul dvs. pe telefon</string>
     <string name="ui_scale">Scală UI</string>
     <string name="ui_scale_home">Ecran principal</string>
     <string name="ui_scale_settings">Ecranul de setări</string>
-    <string name="category_vehicle">Vehicul</string>
-    <string name="category_head_unit">Unitate principală</string>
-    <string name="vehicle_display_name_label">Nume afișat</string>
-    <string name="vehicle_display_name_description">Numele afișat pe telefon pentru acest vehicul</string>
-    <string name="vehicle_make_label">Producător</string>
-    <string name="vehicle_make_description">Producătorul vehiculului (ex. Honda, Toyota)</string>
-    <string name="vehicle_model_label">Model</string>
-    <string name="vehicle_model_description">Modelul vehiculului (ex. Civic, Corolla)</string>
-    <string name="vehicle_year_label">An</string>
-    <string name="vehicle_year_description">Anul vehiculului</string>
-    <string name="vehicle_id_label">ID vehicul</string>
-    <string name="vehicle_id_description">Doar identificator intern. Schimbarea acestuia va face ca telefonul dvs. să detecteze acesta ca un vehicul diferit, resetând preferințele Android Auto pentru această mașină.</string>
-    <string name="head_unit_make_label">Producător</string>
-    <string name="head_unit_make_description">Producătorul unității principale</string>
-    <string name="head_unit_make_hint">Telefonul dvs. afișează acest nume în setările Android Auto.</string>
-    <string name="head_unit_model_label">Model</string>
-    <string name="head_unit_model_description">Modelul unității principale</string>
-    <string name="vehicle_year_error_invalid">Introduceți un an valid</string>
-    <string name="vehicle_year_error_max">Anul nu poate fi mai târziu de %1$d</string>
-    <string name="vehicle_info_restart_note">Aceste date sunt trimise către Android Auto de fiecare dată când vă conectați.</string>
 
     <string name="not_supported_nativeaa">Conexiunea Wireless Nativă pare să nu fie suportată</string>
     <string name="not_supported_nativeaa_desc">Este posibil ca dispozitivul tău să nu suporte funcțiile Bluetooth sau Wi-Fi necesare pentru Wireless Nativ. Poți încerca oricum, dar dacă nu reușești, te rugăm să folosești modul „Wireless Helper” sau „Auto (Headunit Server)”.</string>
@@ -689,7 +658,6 @@
     <string name="onb_night_light_sensor_available">A fost detectat un senzor de lumină, deci modul Automat poate urmări lumina ambientală.</string>
     <string name="onb_night_no_light_sensor">Nu a fost detectat niciun senzor de lumină, deci modul Automat urmărește răsăritul și apusul.</string>
     <string name="onb_ready_title">Ești gata</string>
-    <string name="onb_ready_summary">Conexiune: %1$s\nRezoluție: %2$s\nCodec: %3$s\n\nPoți ajusta fin totul în Setări.</string>
     <string name="onb_language_help">Alege limba aplicației.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">Telefon conectat prin USB, cu cablu direct sau adaptor USB wireless.</string>
@@ -716,22 +684,9 @@
     <string name="connection_kind_all">Toate</string>
     <string name="onb_connection_all_detail">Afișează atât setările USB, cât și cele WiFi.</string>
     <string name="onb_connection_warning">Alegerea unui tip de conexiune ascunde setările care nu se aplică, atât în Bază, cât și în Avansat. Pentru a le vedea din nou, alege mai târziu alt mod din setările de conexiune.</string>
-    <string name="resolution_recommended_format">%1$s (Recomandat)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · lățime de bandă mare</string>
-    <string name="resolution_too_high_title">Rezoluție mai mare decât ecranul</string>
-    <string name="resolution_too_high_message">Aceasta este mai mare decât acceptă panoul tău. Imaginea este limitată la ceea ce poate afișa panoul (%1$s), așa că o rezoluție mai mare folosește doar mai multă lățime de bandă fără a îmbunătăți calitatea.</string>
-    <string name="resolution_high_bandwidth_title">Este nevoie de mai multă lățime de bandă</string>
-    <string name="resolution_high_bandwidth_message">Această rezoluție folosește mult mai multă lățime de bandă și necesită o conexiune puternică: un WiFi 5GHz bun sau o conexiune USB stabilă. Dacă observi întreruperi, alege o rezoluție mai mică.</string>
-    <string name="resolution_use_anyway">Folosește oricum</string>
-    <string name="resolution_use_recommended">Folosește recomandarea</string>
     <string name="dpi_automatic_desc_format">Folosește densitatea dispozitivului (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">Uriaș</string>
-    <string name="onb_vehicle_title">Mașina ta</string>
-    <string name="onb_vehicle_input_hint">Marcă sau nume</string>
-    <string name="onb_vehicle_help_aa">Acest nume este trimis către Android Auto. Apare în istoricul conexiunilor telefonului și pe ecranul de întâmpinare Android Auto.</string>
-    <string name="onb_vehicle_help_advanced">Poți ajusta mai multe detalii despre vehicul în fila Avansat. Nu folosim aceste date; sunt trimise doar către Android Auto deoarece le solicită.</string>
-    <string name="onb_summary_vehicle_format">Vehicul: %1$s</string>
     <string name="sunrise_reference_help">Punctul de referință folosit pentru a calcula răsăritul și apusul soarelui. Alege-ți locația o singură dată; funcționează fără GPS.</string>
 
     <string name="support">Raportează o problemă</string>
@@ -794,32 +749,6 @@
     <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
     <string name="perm_storage_title">Storage</string>
     <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -855,7 +784,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

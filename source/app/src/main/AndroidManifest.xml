@@ -94,6 +94,8 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.car.permission.CAR_SPEED" />
+    <uses-permission android:name="android.car.permission.CAR_EXTERIOR_ENVIRONMENT" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <!-- iCAR03 方控：让微车流不再拦截方向盘媒体键的全局�?setting_global_fullscreen_tencentiot�?         该位�?ROM 的「腾�?IoT 全屏」开关，副作用是隐藏系统状态栏（实�?bit=1 �?StatusBar
          窗口直接不可见），因此只�?*投屏页可见期�?*置位、离开即还原（CheryCanKeyBridge），

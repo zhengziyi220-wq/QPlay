@@ -70,8 +70,6 @@
     <string name="gps_for_navigation_description">ナビゲーションにGPSを利用する</string>
     <string name="enabled">有効</string>
     <string name="disabled">無効</string>
-    <string name="resolution">解決</string>
-    <string name="change_resolution">解決策の変更</string>
     <string name="change_dpi">DPIを変更</string>
     <string name="change_view_mode">ビューモードを変更</string>
     <string name="view_mode">ビューモード</string>
@@ -189,8 +187,6 @@
     <string name="auto_start_settings">自動起動設定</string>
     <string name="auto_start_settings_description">アプリが自動起動するタイミングを設定します</string>
     <string name="auto_start_oem_warning">このデバイスでは、このアプリの自動起動を有効にし、バッテリー最適化またはバックグラウンド制限を解除する必要がある場合があります。\n\nクイックブート（高速起動）対応のヘッドユニットでは、自動起動が機能しない場合があります。システム設定で「DuraSpeed」を探し、そこでこのアプリを有効にしてください。一部のヘッドユニットでは、DuraSpeedは非表示になっているため、「Hidden Settings」などのアプリが必要になる場合があります。DuraSpeedがない場合は、クイックブートを無効にしてみてください。</string>
-    <string name="auto_start_on_boot_label">ブート時に開始</string>
-    <string name="auto_start_on_boot_description">端末起動時にアプリを自動的に開きます。Android 10以降では「他のアプリの上に表示」権限が必要です。</string>
     <string name="auto_start_screen_on_label">オンスクリーンで開始</string>
     <string name="auto_start_screen_on_description">画面が点灯するたびにアプリを起動します。完全にシャットダウンしないヘッドユニットや、他の自動起動オプションが機能しない高速起動モードを使用するヘッドユニットに最適です。スマートフォンやタブレットには推奨しません。</string>
     <string name="select_bt_device">Bluetooth デバイスの選択</string>
@@ -202,7 +198,6 @@
     <string name="open_settings">設定</string>
     <string name="wireless_connection_settings">ワイヤレス接続</string>
     <string name="right_hand_drive">右ハンドル</string>
-    <string name="right_hand_drive_description">右側通行用のUI配置</string>
     <string name="category_graphic">グラフィック</string>
     <string name="custom_insets">カスタム挿入（余白）</string>
     <string name="inset_top">上</string>
@@ -213,8 +208,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">ビデオ</string>
-    <string name="force_software_decoding">ソフトウェアデコードを強制する</string>
-    <string name="force_software_decoding_description">一部のデバイスで問題が修正される可能性があるが、パフォーマンスは低下する。</string>
     <string name="wireless_mode">ワイヤレスモード</string>
     <string name="wireless_mode_description">アプリのワイヤレス接続方法を選択してください（手動リスト、電話の自動検索、またはワイヤレスランチャーモード）。</string>
     <string-array name="wireless_connection_modes">
@@ -235,8 +228,6 @@
     <string name="move_up">上に移動</string>
     <string name="move_down">下に移動</string>
     <string name="auto_connecting_single_usb">USBデバイスに自動接続しています…</string>
-    <string name="video_codec">ビデオコーデック</string>
-    <string name="fps_limit">FPS 制限</string>
     <string name="save">保存</string>
     <string name="save_and_restart">保存 (再接続が必要です)</string>
     <string name="add_new">新規追加</string>
@@ -427,31 +418,9 @@
     <string name="bt_not_enabled">Bluetoothが無効です</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">車両情報</string>
-    <string name="vehicle_info_settings_description">お使いのスマートフォン上で、車両情報の表示方法をカスタマイズできます。</string>
     <string name="ui_scale">UI スケール</string>
     <string name="ui_scale_home">ホーム画面</string>
     <string name="ui_scale_settings">設定画面</string>
-    <string name="category_vehicle">車両</string>
-    <string name="category_head_unit">車載機</string>
-    <string name="vehicle_display_name_label">表示ネーム</string>
-    <string name="vehicle_display_name_description">スマートフォンに表示される車両の名前です</string>
-    <string name="vehicle_make_label">メーカー</string>
-    <string name="vehicle_make_description">車両メーカー (例,ホンダ,トヨタ)</string>
-    <string name="vehicle_model_label">Model</string>
-    <string name="vehicle_model_description">車種 (例,Civic,Corolla)</string>
-    <string name="vehicle_year_label">年</string>
-    <string name="vehicle_year_description">車両年式</string>
-    <string name="vehicle_id_label">車両ID</string>
-    <string name="vehicle_id_description">内部識別子としてのみ使用されます。これを変更すると、お使いのスマートフォンはこの車両を別の車両として認識し、この車両に関するAndroid Autoの設定がリセットされます。</string>
-    <string name="head_unit_make_label">メーカー</string>
-    <string name="head_unit_make_description">車載機メーカー</string>
-    <string name="head_unit_make_hint">お使いのスマートフォンのAndroid Auto設定には、この名前が表示されます。</string>
-    <string name="head_unit_model_label">モデル</string>
-    <string name="head_unit_model_description">車載機モデル</string>
-    <string name="vehicle_year_error_invalid">有効な年を入力してください</string>
-    <string name="vehicle_year_error_max">年は%1$dより遅くできません</string>
-    <string name="vehicle_info_restart_note">このデータは、接続するたびにAndroid Autoに送信されます。</string>
 
 
     <string name="wait_for_wifi">Wi-Fi Directを使用する前に、Wi-Fiが有効になるまでお待ちください。</string>
@@ -695,7 +664,6 @@
     <string name="onb_night_light_sensor_available">光センサーが検出されたため、自動モードは周囲の明るさに追従できます。</string>
     <string name="onb_night_no_light_sensor">光センサーが検出されなかったため、自動モードは日の出と日の入りに追従します。</string>
     <string name="onb_ready_title">準備が完了しました</string>
-    <string name="onb_ready_summary">接続: %1$s\n解像度: %2$s\nコーデック: %3$s\n\nすべては設定で細かく調整できます。</string>
     <string name="onb_language_help">アプリの言語を選択します。</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">スマートフォンを USB で接続（直結ケーブルまたは USB ワイヤレスアダプター）。</string>
@@ -722,22 +690,9 @@
     <string name="connection_kind_all">すべて</string>
     <string name="onb_connection_all_detail">USB と WiFi の設定を両方表示します。</string>
     <string name="onb_connection_warning">接続タイプを選ぶと、該当しない設定が基本タブと詳細タブの両方で非表示になります。再表示するには、あとで接続設定で別のモードを選んでください。</string>
-    <string name="resolution_recommended_format">%1$s（推奨）</string>
-    <string name="resolution_high_bandwidth_format">%1$s · 高帯域</string>
-    <string name="resolution_too_high_title">画面より高い解像度</string>
-    <string name="resolution_too_high_message">これはパネルが対応する解像度より高い設定です。表示はパネルが表示できる範囲 (%1$s) に制限されるため、これより高い解像度は帯域を多く使うだけで画質は向上しません。</string>
-    <string name="resolution_high_bandwidth_title">より高い帯域が必要</string>
-    <string name="resolution_high_bandwidth_message">この解像度は帯域を大幅に消費し、安定した接続（良好な 5GHz WiFi または安定した USB 接続）が必要です。遅延が出たら低い解像度を選んでください。</string>
-    <string name="resolution_use_anyway">そのまま使用</string>
-    <string name="resolution_use_recommended">推奨を使用</string>
     <string name="dpi_automatic_desc_format">デバイスの密度を使用します（%1$d DPI）</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">特大</string>
-    <string name="onb_vehicle_title">あなたの車</string>
-    <string name="onb_vehicle_input_hint">ブランドまたは名前</string>
-    <string name="onb_vehicle_help_aa">この名前は Android Auto に送信されます。スマートフォンの接続履歴と Android Auto のウェルカム画面に表示されます。</string>
-    <string name="onb_vehicle_help_advanced">車両の詳細は詳細設定タブで調整できます。このデータは当方では使用せず、Android Auto が必要とするため送信するだけです。</string>
-    <string name="onb_summary_vehicle_format">車両: %1$s</string>
     <string name="sunrise_reference_help">日の出と日の入りを計算するための基準点です。場所を一度選択すれば、GPS なしで機能します。</string>
 
     <string name="support">問題を報告する</string>
@@ -801,32 +756,6 @@
     <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
     <string name="perm_storage_title">Storage</string>
     <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -862,7 +791,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

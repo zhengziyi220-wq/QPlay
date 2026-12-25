@@ -19,6 +19,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.app.AutoEnterCarPlay
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.main.settings.SettingItem
 import com.andrerinas.openheadunit.main.settings.SettingsAdapter
@@ -80,7 +81,8 @@ class AutoStartFragment : Fragment() {
 
         settings = App.provide(requireContext()).settings
 
-        pendingAutoStartOnBoot = settings.autoStartOnBoot
+        // 开机开关已改绑统一开关「开机进上次协议」（AutoEnterCarPlay），旧 autoStartOnBoot 键由它同步写。
+        pendingAutoStartOnBoot = AutoEnterCarPlay.isEnabled(requireContext())
         pendingAutoStartOnScreenOn = settings.autoStartOnScreenOn
         pendingListenForUsbDevices = settings.listenForUsbDevices
         pendingAutoStartOnUsb = settings.autoStartOnUsb
@@ -131,9 +133,13 @@ class AutoStartFragment : Fragment() {
     }
 
     private fun saveSettings() {
+        // 只在真拨过时才写统一开关：无条件 setEnabled 会把「打开页面又退出」
+        // 也写成显式值，合并迁移就分不清误迁和真开过（见 migratedBootEnabled）。
         pendingAutoStartOnBoot?.let {
-            settings.autoStartOnBoot = it
-            Settings.syncAutoStartOnBootToDeviceStorage(requireContext(), it)
+            if (it != AutoEnterCarPlay.isEnabled(requireContext())) {
+                // 统一开关：内部同步旧 autoStartOnBoot 键 + HiCar 开机接收器。
+                AutoEnterCarPlay.setEnabled(requireContext(), it)
+            }
         }
         pendingAutoStartOnScreenOn?.let {
             settings.autoStartOnScreenOn = it
@@ -218,7 +224,7 @@ class AutoStartFragment : Fragment() {
 
         // Start the foreground service immediately when wake-detection settings
         // are enabled so it can register the dynamic SCREEN_ON receiver.
-        if (settings.autoStartOnScreenOn || settings.autoStartOnBoot) {
+        if (settings.autoStartOnScreenOn || AutoEnterCarPlay.isEnabled(requireContext())) {
             ContextCompat.startForegroundService(requireContext(),
                 Intent(requireContext(), AapService::class.java))
         }
@@ -229,7 +235,7 @@ class AutoStartFragment : Fragment() {
     }
 
     private fun checkChanges() {
-        hasChanges = pendingAutoStartOnBoot != settings.autoStartOnBoot ||
+        hasChanges = pendingAutoStartOnBoot != AutoEnterCarPlay.isEnabled(requireContext()) ||
                 pendingAutoStartOnScreenOn != settings.autoStartOnScreenOn ||
                 pendingListenForUsbDevices != settings.listenForUsbDevices ||
                 pendingAutoStartOnUsb != settings.autoStartOnUsb ||
@@ -389,9 +395,8 @@ class AutoStartFragment : Fragment() {
         // without granting it, disable auto-start settings that require it.
         if (!AppPermissions.isOverlayGranted(requireContext())) {
             var disabled = false
-            if (settings.autoStartOnBoot) {
-                settings.autoStartOnBoot = false
-                Settings.syncAutoStartOnBootToDeviceStorage(requireContext(), false)
+            if (AutoEnterCarPlay.isEnabled(requireContext())) {
+                AutoEnterCarPlay.setEnabled(requireContext(), false)
                 pendingAutoStartOnBoot = false
                 disabled = true
             }

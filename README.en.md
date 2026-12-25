@@ -7,16 +7,15 @@
 QPlay is an open-source projection receiver that runs on **Android head units**. It brings together three links — CarLink (ICCOA), CarPlay and HiCar. (The Baidu CarLife mode was retired in 0.5.4, see below.) No phone-side installation, no browser runtime, no root.
 
 - License: AGPL-3.0
-- Head unit: Android 7.0+, both ABIs (arm64-v8a / armeabi-v7a)
-- Current version: **0.7.9** (versionCode 101)
+- Head unit: Android 7.0+ for the full feature set, both ABIs (arm64-v8a / armeabi-v7a). Install floor by build: GitHub build Android 4.1+ (minSdk 16), low-end build (`-Plow=true`) Android 4.0.3+ (minSdk 15), Play Store build Android 5.0+ (minSdk 21) — older units degrade gracefully where a feature needs a newer API.
+- Current version: **0.12.3** (versionCode 128)
 
-### What's new in 0.5.8
+### What's new in 0.12.0
 
-- **HiCar is the third connection mode**: its own home-screen tab, wireless through the car hotspot or a local hotspot (USB wired also wired up), with the pairing QR code and PIN embedded right in the home panel instead of a separate black-box page.
-- **CarPlay can reuse the car hotspot**: when Connection setup is on "car hotspot", CarPlay no longer forces Wi-Fi Direct, so older head units without P2P still work.
-- **Start / Disconnect stay visible** after switching tabs.
-- **Projection follows the negotiated canvas**: portrait canvas stays portrait, landscape stays landscape, and a rotation restarts the session so the phone re-encodes for the new orientation.
-- The reward QR code is now just the QR code.
+- **Wired CarLink/HiCar audit fixes**: mode selection can no longer be bypassed, USB permission no longer double-prompts, protocol switching is fully mutually exclusive, wireless yields to wired, and CarLink frame rate/HEVC truly take effect on the next connection.
+- **Hongqi H5 wired CarPlay** (0.11.0): wired/wireless selector truly wired up, plug-in iPhone opens the projection page, H5 vehicle identity and cluster-display handling.
+- **Wired CarPlay dual-mode** (0.9.0): "Auto" prefers TUN when authorised and otherwise falls back silently to the lwIP user-space stack (0.8.2) — no VPN consent dialog, no VPN slot taken.
+- Full history: [source/CHANGELOG.md](source/CHANGELOG.md) (English) / [source/CHANGELOG-zh.md](source/CHANGELOG-zh.md) (Chinese, complete).
 
 ---
 
@@ -139,7 +138,7 @@ Using an Android phone or tablet as the head unit works the same way. **A minima
 
 ## Build
 
-JDK 21 and the Android SDK are required:
+JDK 17+ and the Android SDK (platform 36, build-tools 35, NDK 28.1.13356709, CMake 3.22.1) are required:
 
 ```bash
 cd source
@@ -147,7 +146,7 @@ cd source
 ./gradlew assembleGithubRelease
 ```
 
-Outputs land in `source/app/build/outputs/apk/github/{debug,release}/`.
+Outputs land in `source/app/build/outputs/apk/github/{debug,release}/`. The ICCOA SDK dex is injected and the APK re-signed automatically per variant. Release builds **fail** if signing material is missing (`source/key.properties` with storeFile/storePassword/keyAlias/keyPassword, or the `HEADUNIT_KEYSTORE_PASSWORD`/`HEADUNIT_KEY_PASSWORD` environment variables) instead of silently producing an unsigned APK; pass `-PallowUnsignedRelease=true` only if you really want an unsigned release to sign yourself.
 
 ## Layout
 

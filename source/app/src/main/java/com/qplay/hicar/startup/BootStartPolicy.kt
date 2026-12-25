@@ -40,6 +40,32 @@ object BootStartPolicy {
     fun isBootBroadcast(action: String?): Boolean = action == ACTION_BOOT_COMPLETED
 
     /**
+     * 「开机进上次协议」统一开关下，HiCar 开机接收器该不该启用。
+     *
+     * 统一开关就是现有「开机直进 CarPlay」的开关（AutoEnterCarPlay，设备保护存储
+     * `settings_device_protected` 里的 `auto-enter-carplay`，默认关）——0.12.0 起它不再
+     * 只管 CarPlay：上次协议是哪个，开机就进哪个。HiCar 这边不再有自己的开机开关
+     * （此前 BootStart.setEnabled 零调用、接收器在清单里默认停用，等于这条链路从没通电）。
+     *
+     * 启用只看统一开关、不看上次协议：收到广播时再按当时的上次协议决定进不进
+     * （[shouldLaunchOnBoot]），启用着也顺带能做扫描/热点恢复；反正统一开关开着时
+     * BootCompleteReceiver 本来就会在开机时拉起进程。开关关着时接收器停用，
+     * 系统不会为它拉起进程。
+     */
+    fun receiverShouldBeEnabled(unifiedAutoEnterEnabled: Boolean): Boolean = unifiedAutoEnterEnabled
+
+    /**
+     * HiCar 开机接收器要不要自己打开界面：永远不要。
+     *
+     * 开机拉起只有一个入口——BootCompleteReceiver（统一开关 + boot-loop +
+     * 防重复都在那边判定，HiCar 目标也由它拉首页并按档位起链）。此前两个
+     * 接收器收到同一条 BOOT_COMPLETED 都拉界面/起链：重复拉起、开机记录
+     * 互相覆盖、boot-loop 防护被绕开。本接收器只做热点/扫描恢复与自愈同步。
+     */
+    fun shouldLaunchOnBoot(unifiedAutoEnterEnabled: Boolean, lastProtocolIsHiCar: Boolean): Boolean =
+        false
+
+    /**
      * 界面收到的是开机打开。[fromHistory]：车主从「最近任务」重开时，系统会把最初打开这个任务的 Intent 再给一遍，
      * 那不是开机，不能再开始一次连接。
      */
@@ -48,18 +74,25 @@ object BootStartPolicy {
     /**
      * 开机打开界面以后，要不要像点了「开始」一样进入等插线。
      *
-     * 无线平时不占着什么（「自动连接手机」只在手机蓝牙连上、或界面回到前台时拨一次），有线在等插线时，
-     * 用无线连成功过的手机蓝牙一连上，无线就请有线停下、改走无线；所以等不等插线只看有线自己：
+     * 先看档位（[hicarWired]）：有线档开机就等插线，无线自动拨号不参与；
+     * 无线档开机就无线回连，不等插线——「插线时不再弹窗」开没开都不挡
+     * （旧实现无线档也看 usbAutoConnect，它关着/被误读成关时恒等插线，
+     * 无线开机回连永远轮不到）。无线档只有两种情况改等插线：
      * - 车机上已经插着手机：进入等插线（插着的手机不会再有一次「设备接入」把有线带起来）；
-     * - 不做无线（[wirelessWanted] 为假）：进入等插线；
-     * - 开着「插线时不再弹窗」：不进入，插线时系统会拉起本应用，照样开始有线；
-     * - 没开：插线不会自己开始有线，进入等插线。
+     * - 不做无线（[wirelessWanted] 为假）：进入等插线。
      */
-    fun waitForCable(phonePlugged: Boolean, usbAutoConnect: Boolean, wirelessWanted: Boolean): Boolean =
-        phonePlugged || !wirelessWanted || !usbAutoConnect
+    fun waitForCable(
+        phonePlugged: Boolean,
+        wirelessWanted: Boolean,
+        hicarWired: Boolean = false,
+    ): Boolean =
+        hicarWired || phonePlugged || !wirelessWanted
 
-    /** 开机后无线要不要自动连手机，只看设置：没开「只用数据线连接」，并且开着「自动连接手机」。 */
-    fun wirelessWanted(wiredOnly: Boolean, connectOnBluetooth: Boolean): Boolean = !wiredOnly && connectOnBluetooth
+    /**
+     * 开机后无线要不要自动连手机：按档位推导（无线档才拨），不再看
+     * wiredOnly/connectOnBluetooth 两个无 UI 的恒默认偏好。
+     */
+    fun wirelessWanted(hicarWired: Boolean): Boolean = !hicarWired
 
     fun overlayRequired(sdkInt: Int): Boolean = sdkInt >= OVERLAY_REQUIRED_FROM_SDK
 

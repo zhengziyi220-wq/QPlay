@@ -29,6 +29,17 @@ object ProjectionArbiter {
     private var owner: ProjectionMode? = null
 
     /**
+     * 租约世代：每次成功 acquire（含同模式重申请）递增。
+     * 旧 controller 的异步 teardown（handler.post 的 disconnect）执行时
+     * 带上请求时的世代核对：期间新会话已 acquire（世代变了）就不能拆新会话。
+     */
+    @Volatile
+    private var generation: Long = 0L
+
+    /** 当前租约世代（异步 teardown 请求时捕获）。 */
+    fun generation(): Long = generation
+
+    /**
      * 申请会话所有权。无主或已属同模式 → true 并记 owner；被别的模式占用 → 记警告并返回 false。
      *
      * 刻意不排队、不等待：被拒说明旧链路没停干净或调用顺序有 bug，应该由调用方先 release；
@@ -38,6 +49,7 @@ object ProjectionArbiter {
         val current = owner
         if (current == null || current == mode) {
             owner = mode
+            generation++
             Log.i(TAG, "acquire(${mode.name}) ok（${current ?: "none"} -> ${mode.name}）")
             return true
         }
@@ -53,9 +65,31 @@ object ProjectionArbiter {
     fun release(mode: ProjectionMode) {
         if (owner == mode) {
             owner = null
+            generation++
             Log.i(TAG, "release(${mode.name})：USB 配件会话所有权已归还")
         }
     }
+
+    /**
+     * 带世代归还：世代已变说明租约已被新会话接手，旧 teardown 不许释放。
+     * 返回是否真的释放了。
+     */
+    fun release(mode: ProjectionMode, expectedGeneration: Long): Boolean {
+        if (generation != expectedGeneration) {
+            Log.i(TAG, "release(${mode.name}, gen=$expectedGeneration) 跳过：租约已是新世代 $generation")
+            return false
+        }
+        release(mode)
+        return owner == null
+    }
+
+    /**
+     * 异步 teardown 还能不能拆 [mode] 的会话：当前持有者仍是 [mode] 且世代
+     * 已变 = 新会话接手了，不能拆；持有者已是别的模式/无主 = 旧会话收尾照常
+     * （只是不能释放别人的租约，release 本身已守卫）。
+     */
+    fun teardownStillValid(mode: ProjectionMode, expectedGeneration: Long): Boolean =
+        !(owner == mode && generation != expectedGeneration)
 
     /** 当前持有者；null = 无主。切模式与诊断用。 */
     fun owner(): ProjectionMode? = owner

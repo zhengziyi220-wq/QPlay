@@ -27,25 +27,47 @@ class BootCompleteReceiver : BroadcastReceiver() {
             return
         }
 
-        val bootEnabled = Settings.isAutoStartOnBootEnabled(context)
         val screenOnEnabled = Settings.isAutoStartOnScreenOnEnabled(context)
         val usbEnabled = Settings.isAutoStartOnUsbEnabled(context)
         val wifiEnabled = Settings.isAutoStartOnWifiEnabled(context)
 
-        if (bootEnabled) {
-            // Take a strike before starting. The service clears it once this run has lasted long
-            // enough to count as healthy; if the device dies first, the strike stands and the next
-            // boot is one closer to pausing wireless bring-up. Counted here rather than in the
-            // service because only this side knows the start came from a boot — EXTRA_BOOT_START
-            // does not reach AapService until onStartCommand, after onCreate has already run.
-            val strikes = BootLoopPolicy.nextStrikes(Settings.getBootLoopStrikes(context))
-            Settings.setBootLoopStrikes(context, strikes)
-            AppLog.i("Boot auto-start: starting AapService with BOOT_START (trigger=$action, boot-start #$strikes since the last healthy run)")
-            val serviceIntent = Intent(context, AapService::class.java).apply {
-                putExtra(EXTRA_BOOT_START, true)
+        // 「开机进上次协议」统一开关（0.12.0 合并三套旧开机自启）：开着时按上次实际
+        // 协议进（CarPlay 直进投屏页，HiCar/CarLink/CarLife 进首页对应 Tab 起链）。
+        // 旧「开机自启拉首页」分支已并入这里，不再单独走；亮屏/USB/WiFi 监听分支保留。
+        val plan = AutoEnterCarPlay.evaluateLastProtocol(context, action)
+        val autoEnter = plan.decision
+        if (autoEnter.enter) {
+            AutoEnterCarPlay.launchLastProtocol(context, plan)
+            if (autoEnter.takeBootLoopStrike) {
+                // 与下面 boot 分支同一套 strike：真冷启动记一笔，AapService 活满
+                // HEALTHY_RUN_MS 后清；自动进入若把系统带崩，攒满后判定会暂停进入。
+                val strikes = BootLoopPolicy.nextStrikes(Settings.getBootLoopStrikes(context))
+                Settings.setBootLoopStrikes(context, strikes)
+                AppLog.i("Boot auto-start: auto-enter ${plan.target} boot-start #$strikes since the last healthy run")
             }
-            ContextCompat.startForegroundService(context, serviceIntent)
-        } else if (screenOnEnabled) {
+            // 服务照常起来保活（也负责清 strike），但不带 EXTRA_BOOT_START：
+            // 那会让 AapService 再拉首页，和刚拉起的投屏页抢前台。借 ACTION_CHECK_USB
+            // 的保活 + boot wake lock（该 action 本身是 no-op），其余自启分支
+            // （亮屏 / USB / WiFi 监听）靠服务活着即可，不再单独走。
+            try {
+                val serviceIntent = Intent(context, AapService::class.java).apply {
+                    this.action = AapService.ACTION_CHECK_USB
+                }
+                ContextCompat.startForegroundService(context, serviceIntent)
+            } catch (e: RuntimeException) {
+                // ACC 广播在部分系统上不在前台服务豁免名单里；投屏页已经拉起，
+                // 服务没起来只丢保活，不能把接收器带崩。
+                AppLog.w("Boot auto-start: auto-enter keep-alive service start failed: ${e.message}")
+            }
+            return
+        }
+        if (autoEnter.reason != com.qplay.app.UsbArbitrationPolicy.BootEnterReason.DISABLED) {
+            AppLog.i("Boot auto-start: auto-enter last protocol not entered (${autoEnter.reason}, target=${plan.target})")
+        }
+
+        // 统一开关关着（或 boot-loop 暂停/重复广播）时不再拉首页；
+        // 只保留亮屏/USB/WiFi 监听服务的注册分支。
+        if (screenOnEnabled) {
             // "Start on screen on" needs the service alive to register its dynamic
             // SCREEN_ON receiver. On Quick Boot devices this is a real reboot, so
             // the service must be started after boot to listen for future SCREEN_ON.
@@ -74,24 +96,8 @@ class BootCompleteReceiver : BroadcastReceiver() {
     companion object {
         const val EXTRA_BOOT_START = "com.andrerinas.openheadunit.EXTRA_BOOT_START"
 
-        private val BOOT_ACTIONS = setOf(
-            // Standard Android boot
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_LOCKED_BOOT_COMPLETED,
-            Intent.ACTION_USER_UNLOCKED,
-            // Generic / OEM quick boot
-            "android.intent.action.QUICKBOOT_POWERON",
-            "com.htc.intent.action.QUICKBOOT_POWERON",
-            // MediaTek IPO (Instant Power On)
-            "com.mediatek.intent.action.QUICKBOOT_POWERON",
-            "com.mediatek.intent.action.BOOT_IPO",
-            // FYT / GLSX head units (ACC ignition wake)
-            "com.fyt.boot.ACCON",
-            "com.glsx.boot.ACCON",
-            "android.intent.action.ACTION_MT_COMMAND_SLEEP_OUT",
-            // Microntek / MTCD / PX3 head units (ACC wake)
-            "com.cayboy.action.ACC_ON",
-            "com.carboy.action.ACC_ON"
-        )
+        // 开机 + 各厂 ACC action 的单一出处在 AutoEnterCarPlayPolicy（纯逻辑、可单测），
+        // 与 AndroidManifest 里本接收器的 intent-filter 一一对应，改一处要改两处。
+        private val BOOT_ACTIONS = AutoEnterCarPlayPolicy.ALL_ACTIONS
     }
 }

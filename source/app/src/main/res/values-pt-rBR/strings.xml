@@ -66,8 +66,6 @@
     <string name="gps_for_navigation_description">Usar GPS para navegação</string>
     <string name="enabled">Ativado</string>
     <string name="disabled">Desativado</string>
-    <string name="resolution">Resolução</string>
-    <string name="change_resolution">Alterar resolução</string>
     <string name="change_dpi">Alterar DPI</string>
     <string name="change_view_mode">Alterar modo de visualização</string>
     <string name="view_mode">Modo de visualização</string>
@@ -166,8 +164,6 @@
     <string name="auto_start_settings">Configurações de início automático</string>
     <string name="auto_start_settings_description">Configure quando o aplicativo inicia automaticamente</string>
     <string name="auto_start_oem_warning">Este dispositivo pode exigir a ativação do início automático e a remoção da otimização de bateria ou restrições em segundo plano para este aplicativo.\n\nEm centrais multimídia com Quick Boot (inicialização rápida), o início automático pode não funcionar. Procure \"DuraSpeed\" nas configurações do sistema e ative este aplicativo lá. Em algumas centrais, o DuraSpeed está oculto e você pode precisar de um aplicativo como \"Hidden Settings\" para encontrá-lo. Se você não tem DuraSpeed, tente desativar o Quick Boot.</string>
-    <string name="auto_start_on_boot_label">Iniciar na inicialização</string>
-    <string name="auto_start_on_boot_description">Abrir o app automaticamente quando o dispositivo iniciar. Requer a permissão \'Exibir sobre outros apps\' no Android 10+</string>
     <string name="auto_start_screen_on_label">Iniciar ao ligar a tela</string>
     <string name="auto_start_screen_on_description">Abrir o app sempre que a tela ligar. Ideal para centrais multimídia que nunca desligam completamente ou usam modos de inicialização rápida onde as outras opções de início automático não funcionam. Não recomendado para celulares ou tablets.</string>
     <string name="select_bt_device">Selecionar dispositivo Bluetooth</string>
@@ -179,7 +175,6 @@
     <string name="open_settings">Configurações</string>
     <string name="wireless_connection_settings">Conexão sem fio</string>
     <string name="right_hand_drive">Direção à direita</string>
-    <string name="right_hand_drive_description">Posiciona a interface para direção pelo lado direito</string>
     <string name="category_graphic">Gráfico</string>
     <string name="custom_insets">Margens personalizadas</string>
     <string name="inset_top">Superior</string>
@@ -190,8 +185,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">Vídeo</string>
-    <string name="force_software_decoding">Forçar decodificação por software</string>
-    <string name="force_software_decoding_description">Pode corrigir problemas em alguns dispositivos, mas é menos performático</string>
     <string name="wireless_mode">Modo sem fio</string>
     <string name="wireless_mode_description">Selecione como o aplicativo se conecta sem fio (lista manual, busca automática ou modo auxiliar)</string>
     <string-array name="wireless_connection_modes">
@@ -213,8 +206,6 @@
     <string name="move_up">Mover para cima</string>
     <string name="move_down">Mover para baixo</string>
     <string name="auto_connecting_single_usb">Conectando automaticamente ao dispositivo USB…</string>
-    <string name="video_codec">Codec de vídeo</string>
-    <string name="fps_limit">Limite de FPS</string>
     <string name="save">Salvar</string>
     <string name="save_and_restart">Salvar (é necessário reconectar)</string>
     <string name="add_new">Adicionar novo</string>
@@ -419,31 +410,9 @@
     <string name="bt_not_enabled">Info: O Bluetooth está desativado.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">Informações do veículo</string>
-    <string name="vehicle_info_settings_description">Personalize como seu veículo aparece no celular</string>
     <string name="ui_scale">Escala da interface</string>
     <string name="ui_scale_home">Tela inicial</string>
     <string name="ui_scale_settings">Tela de configurações</string>
-    <string name="category_vehicle">Veículo</string>
-    <string name="category_head_unit">Central multimídia</string>
-    <string name="vehicle_display_name_label">Nome de exibição</string>
-    <string name="vehicle_display_name_description">Nome exibido no celular para este veículo</string>
-    <string name="vehicle_make_label">Fabricante</string>
-    <string name="vehicle_make_description">Fabricante do veículo (ex. Honda, Toyota)</string>
-    <string name="vehicle_model_label">Modelo</string>
-    <string name="vehicle_model_description">Modelo do veículo (ex. Civic, Corolla)</string>
-    <string name="vehicle_year_label">Ano</string>
-    <string name="vehicle_year_description">Ano do veículo</string>
-    <string name="vehicle_id_label">ID do veículo</string>
-    <string name="vehicle_id_description">Apenas identificador interno. Alterá-lo fará com que seu celular detecte este como um veículo diferente, redefinindo as preferências do Android Auto para este carro.</string>
-    <string name="head_unit_make_label">Fabricante</string>
-    <string name="head_unit_make_description">Fabricante da central multimídia</string>
-    <string name="head_unit_make_hint">Seu celular mostra este nome nas configurações do Android Auto.</string>
-    <string name="head_unit_model_label">Modelo</string>
-    <string name="head_unit_model_description">Modelo da central multimídia</string>
-    <string name="vehicle_year_error_invalid">Insira um ano válido</string>
-    <string name="vehicle_year_error_max">O ano não pode ser posterior a %1$d</string>
-    <string name="vehicle_info_restart_note">Estes dados são enviados ao Android Auto toda vez que você se conecta.</string>
 
     <string name="not_supported_nativeaa">O modo Sem Fio Nativo pode não ser compatível</string>
     <string name="not_supported_nativeaa_desc">Seu dispositivo pode não ser compatível com os recursos de Bluetooth ou Wi-Fi necessários para o modo Sem Fio Nativo. Você pode tentar de qualquer maneira, mas se falhar, use o modo \"Wireless Helper\" ou \"Auto (Headunit Server)\".</string>
@@ -690,7 +659,6 @@
     <string name="onb_night_light_sensor_available">Um sensor de luz foi detectado, então o modo Automático pode seguir a luz ambiente.</string>
     <string name="onb_night_no_light_sensor">Nenhum sensor de luz detectado, então o modo Automático segue o nascer e o pôr do sol.</string>
     <string name="onb_ready_title">Tudo pronto</string>
-    <string name="onb_ready_summary">Conexão: %1$s\nResolução: %2$s\nCodec: %3$s\n\nVocê pode ajustar tudo em detalhes nas Configurações.</string>
     <string name="onb_language_help">Escolha o idioma do aplicativo.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">Telefone conectado por USB, com cabo direto ou adaptador USB sem fio.</string>
@@ -717,22 +685,9 @@
     <string name="connection_kind_all">Todos</string>
     <string name="onb_connection_all_detail">Mostra as configurações de USB e de WiFi.</string>
     <string name="onb_connection_warning">Escolher um tipo de conexão oculta as configurações que não se aplicam, tanto em Básico quanto em Avançado. Para vê-las novamente, escolha outro modo nas configurações de conexão mais tarde.</string>
-    <string name="resolution_recommended_format">%1$s (Recomendada)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · muita banda</string>
-    <string name="resolution_too_high_title">Resolução maior que a tela</string>
-    <string name="resolution_too_high_message">Isto é maior do que o seu painel suporta. A imagem fica limitada ao que o seu painel consegue mostrar (%1$s), então uma resolução maior só usa mais banda sem melhorar a qualidade.</string>
-    <string name="resolution_high_bandwidth_title">É necessária mais banda</string>
-    <string name="resolution_high_bandwidth_message">Esta resolução usa muito mais banda e precisa de uma conexão forte: um bom WiFi de 5GHz ou uma conexão USB estável. Se notar travamentos, escolha uma resolução menor.</string>
-    <string name="resolution_use_anyway">Usar mesmo assim</string>
-    <string name="resolution_use_recommended">Usar recomendada</string>
     <string name="dpi_automatic_desc_format">Usa a densidade do dispositivo (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">Enorme</string>
-    <string name="onb_vehicle_title">Seu carro</string>
-    <string name="onb_vehicle_input_hint">Marca ou nome</string>
-    <string name="onb_vehicle_help_aa">Esse nome é enviado ao Android Auto. Aparece no histórico de conexões do seu telefone e na tela de boas-vindas do Android Auto.</string>
-    <string name="onb_vehicle_help_advanced">Você pode ajustar mais detalhes do veículo na aba Avançado. Não usamos esses dados; eles são enviados apenas ao Android Auto porque ele os exige.</string>
-    <string name="onb_summary_vehicle_format">Veículo: %1$s</string>
     <string name="sunrise_reference_help">O ponto de referência usado para calcular o nascer e o pôr do sol. Escolha sua localização uma vez; funciona sem GPS.</string>
 
     <!-- Onboarding permissions -->
@@ -799,32 +754,6 @@
     <string name="rename_notice_message">O Headunit Revived está crescendo, graças a vocês, e está se tornando algo próprio: Open Headunit. Vamos adotar o novo nome ao longo das próximas atualizações, então você ainda pode ver o nome antigo em alguns lugares por um tempo.\n\nO mesmo app, as mesmas pessoas por trás dele, e todas as suas configurações continuam exatamente como estão.</string>
     <string name="rename_notice_button">Entendi</string>
 
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -859,7 +788,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

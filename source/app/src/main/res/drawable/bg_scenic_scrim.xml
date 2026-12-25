@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E 实景图遮罩：左侧+底部深暖渐变，压在 centerCrop 背景图上保证白字可读。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="linear" android:angle="0"
+                android:startColor="#B8140C06" android:centerColor="#38140C06"
+                android:endColor="#00140C06" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="linear" android:angle="270"
+                android:startColor="#A6140C06" android:centerColor="#1F140C06"
+                android:endColor="#00140C06" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="linear" android:angle="90"
+                android:startColor="#66140C06" android:centerColor="#00140C06"
+                android:endColor="#00140C06" />
+        </shape>
+    </item>
+</layer-list>

@@ -37,6 +37,9 @@ class App : com.qplay.hicar.HiCarApp() {
         // 绝不执行任何业务初始化，否则报告页自己也会被同一处崩溃拖死。
         if (com.qplay.app.CrashCollector.isCrashReportProcess(this)) return
 
+        // 0.12.0：仪表镜像帧源监听冷启动即注册（直接进 CarLink/HiCar 也能出镜像）。
+        runCatching { com.andrerinas.openheadunit.cluster.ClusterMirrorFrameSource.ensureRegistered(this) }
+
         // 0.3.7：崩溃兜底。必须在任何可能抛异常的启动代码之前装好，
         // 这样老车机「打开就闪退」时堆栈能落盘（外部 files/crash/），事后可取。
         com.qplay.app.CrashCollector.install(this)
@@ -71,7 +74,13 @@ class App : com.qplay.hicar.HiCarApp() {
             // 的锦上添花，失败不该让整个 app 闪退 —— 逐个隔离，单项失败继续启动。
             // 0.3.8：安全模式下整段跳过（首启崩溃若在这 5 项里，不再重复触发）。
             if (!safeMode) {
-                syncSafely("开机自启") { Settings.syncAutoStartOnBootToDeviceStorage(this, settings.autoStartOnBoot) }
+                // 只同步显式写过的值：没碰过按关同步，顺带把旧版本同步进去的
+                // 默认开污染值覆盖掉（迁移误判全员变开的源头，见 Settings）。
+                syncSafely("开机自启") {
+                    Settings.syncAutoStartOnBootToDeviceStorage(
+                        this, settings.autoStartOnBootExplicit ?: false,
+                    )
+                }
                 syncSafely("USB 自启") { Settings.syncAutoStartOnUsbToDeviceStorage(this, settings.autoStartOnUsb) }
                 syncSafely("Wi-Fi 自启") { Settings.syncAutoStartOnWifiToDeviceStorage(this, settings.autoStartOnWifi) }
                 syncSafely("Wi-Fi SSID") { Settings.syncAutoStartWifiSsidToDeviceStorage(this, settings.autoStartWifiSsid) }

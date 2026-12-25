@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.utils
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
@@ -191,7 +192,16 @@ object LogExporter {
     }
 
     fun shareLogFile(context: Context, file: File) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        // 原始日志分享前先脱敏（pinCode/token，见 LogRedactor）：分享出去的是
+        // cache 里的脱敏副本，原文件不动。脱敏失败则不分享，绝不回落原文件。
+        val toShare = try {
+            redactedCopy(context, file)
+        } catch (e: Exception) {
+            AppLog.w("LogExporter: log redaction failed, share aborted (${e.message})")
+            Toast.makeText(context, "日志脱敏失败，未分享", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", toShare)
 
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -202,5 +212,19 @@ object LogExporter {
         val chooser = Intent.createChooser(shareIntent, "Share Log File")
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
+    }
+
+    /** 逐行脱敏写到 cache/redacted-logs/ 同名副本（旧副本先清掉）。 */
+    private fun redactedCopy(context: Context, file: File): File {
+        val dir = File(context.cacheDir, "redacted-logs")
+        if (!dir.exists()) dir.mkdirs()
+        dir.listFiles()?.forEach { it.delete() }
+        val copy = File(dir, file.name)
+        file.bufferedReader().useLines { lines ->
+            copy.bufferedWriter().use { writer ->
+                lines.forEach { writer.appendLine(LogRedactor.redactLine(it)) }
+            }
+        }
+        return copy
     }
 }

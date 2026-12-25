@@ -9,7 +9,7 @@
         android:id="@+id/loading_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#CC000000">
+        android:background="@drawable/bg_scenic">
 
         <!-- Layer 1: Custom media (drawn first = behind everything) -->
         <ImageView

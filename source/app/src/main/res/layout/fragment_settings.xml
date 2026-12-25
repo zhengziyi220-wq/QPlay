@@ -1,22 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- E·实景氛围版设置页：全屏实景图 centerCrop + 遮罩，条目为毛玻璃卡。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/da_background"
-    android:focusableInTouchMode="true">
+    android:background="@color/da_background">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_scenic_coast" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_scenic_scrim" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:focusableInTouchMode="true">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:elevation="0dp"
-        android:background="@color/da_background">
+        android:background="@android:color/transparent">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="64dp"
             app:title="@string/settings"
             app:navigationIcon="@drawable/ic_arrow_back_white"
             app:titleTextColor="@color/da_text"
@@ -46,9 +63,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                app:cornerRadius="16dp"
-                android:minHeight="56dp"
-                android:text="@string/settings_tab_basic" />
+                android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="26dp"
+                android:minHeight="52dp"
+                android:text="@string/settings_tab_basic"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    app:elevation="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/tabAdvanced"
@@ -56,9 +81,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                app:cornerRadius="16dp"
-                android:minHeight="56dp"
-                android:text="@string/settings_tab_advanced" />
+                android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="26dp"
+                android:minHeight="52dp"
+                android:text="@string/settings_tab_advanced"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    app:elevation="0dp" />
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -101,3 +134,4 @@
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
 </LinearLayout>
+</FrameLayout>

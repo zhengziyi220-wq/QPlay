@@ -145,9 +145,21 @@ object AirPlayInfoPlist {
         // 单向宣告会让手机选到一个它无法发回音频的格式。
         val duplexOpus = if (config.opusOutputAvailable && config.opusInputAvailable && config.microphoneOpus) opus else 0
         val voiceOpus = if (config.microphone) duplexOpus else outputOpus
+        // AAC-ELD 与 Opus 同理：语音流双向同编码，只有编、解都探测通过且偏好允许才宣告；
+        // 任一不满足就只剩 Opus/LPCM，iPhone 不会选到车机发不出的格式。
+        val aacEldBit = if (is48) AudioStreamCodec.AAC_ELD_48K_STEREO
+        else AudioStreamCodec.AAC_ELD_44K_STEREO
+        val duplexAacEld = if (config.aacEldInputAvailable && config.aacEldOutputAvailable &&
+            config.microphoneAacEld
+        ) aacEldBit else 0
+        val voiceAacEld = if (config.microphone) duplexAacEld
+        else if (config.aacEldOutputAvailable && config.microphoneAacEld) aacEldBit else 0
         val aacLc = if (is48) 0x800000 else 0x400000
         val pcmInput = if (config.microphone) inputPcmMono else null
         val wirelessInput = if (config.microphone) inputPcmMono or duplexOpus else null
+        // ELD 只进语音流的输入掩码，不进 default 流——default 输出没有 ELD，
+        // 输入单边宣告会让手机选到双向不一致的格式。
+        val voiceInput = if (config.microphone) inputPcmMono or duplexOpus or duplexAacEld else null
 
         return listOf(
             format(100, "compatibility", pcm, pcmInput),
@@ -155,14 +167,17 @@ object AirPlayInfoPlist {
             format(100, "default", pcm or outputOpus, wirelessInput),
             format(100, "alert", pcm or outputOpus),
             format(100, "media", pcm),
-            format(100, "telephony", pcmMono or voiceOpus, wirelessInput),
-            format(100, "speechRecognition", pcmMono or voiceOpus, wirelessInput),
+            format(100, "telephony", pcmMono or voiceOpus or voiceAacEld, voiceInput),
+            format(100, "speechRecognition", pcmMono or voiceOpus or voiceAacEld, voiceInput),
             format(101, "default", pcm or outputOpus),
             format(102, "media", aacLc),
         )
     }
 
     private fun displayEntry(display: AirPlayDisplayConfig, type: Int, uuid: String): Map<String, Any?> {
+        // 主屏缩放已在构造 config 前折算进 width/heightPixels（见
+        // CarPlayDisplayPreferences.applyMainDisplayParams），这里宣告的即缩放后
+        // 像素；widthPhysical 来自 physicalWidthMm 偏好，maxFPS 来自 fps 偏好。
         val widthPhysical = AirPlayDisplaySettings.sanitizeReportedPhysicalMm(
             display.widthPhysicalMm ?: AirPlayDisplaySettings.DEFAULT_WIDTH_PHYSICAL_MM,
         )

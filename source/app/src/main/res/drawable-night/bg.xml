@@ -1,12 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <!-- 窗口背景 · 深色（夜间）。原样保留 QPlay 车机皮肤的历史取值。 -->
-    <gradient
-        android:type="radial"
-        android:centerX="0.6"
-        android:centerY="0.6"
-        android:gradientRadius="620"
-        android:startColor="#296ddb"
-        android:endColor="#030a2a" />
-</shape>
+<!-- 窗口背景 · E 夜间档：同图更深遮罩（见 bg_scenic_night）。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_scenic_night" />
+</layer-list>

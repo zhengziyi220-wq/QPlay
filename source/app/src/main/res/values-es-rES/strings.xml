@@ -64,8 +64,6 @@
     <string name="gps_for_navigation_description">Usar GPS para navegación</string>
     <string name="enabled">Activado</string>
     <string name="disabled">Desactivado</string>
-    <string name="resolution">Resolución</string>
-    <string name="change_resolution">Cambiar resolución</string>
     <string name="change_dpi">Cambiar DPI</string>
     <string name="change_view_mode">Cambiar modo de vista</string>
     <string name="view_mode">Modo de vista</string>
@@ -160,8 +158,6 @@
     <string name="auto_start_settings">Ajustes de inicio automático</string>
     <string name="auto_start_settings_description">Configura cuándo la aplicación se inicia automáticamente</string>
     <string name="auto_start_oem_warning">Este dispositivo puede requerir habilitar el inicio automático y eliminar la optimización de batería o las restricciones en segundo plano para esta aplicación.\n\nEn radios con inicio rápido (Quick Boot), el inicio automático podría no funcionar. Busca \"DuraSpeed\" en los ajustes del sistema y habilita esta aplicación ahí. En algunas radios, DuraSpeed está oculto y necesitarás una aplicación como \"Hidden Settings\" para encontrarlo. Si no tienes DuraSpeed, prueba desactivar el inicio rápido.</string>
-    <string name="auto_start_on_boot_label">Iniciar al arrancar</string>
-    <string name="auto_start_on_boot_description">Abrir la app automáticamente cuando se inicie el dispositivo. Requiere el permiso \'Mostrar sobre otras apps\' en Android 10+</string>
     <string name="auto_start_screen_on_label">Iniciar al encender pantalla</string>
     <string name="auto_start_screen_on_description">Abrir la app cada vez que la pantalla se enciende. Ideal para radios que nunca se apagan completamente o usan modos de arranque rápido donde las otras opciones de inicio automático no funcionan. No recomendado para móviles o tablets.</string>
     <string name="select_bt_device">Seleccionar dispositivo Bluetooth</string>
@@ -173,7 +169,6 @@
     <string name="open_settings">Ajustes</string>
     <string name="wireless_connection_settings">Conexión inalámbrica</string>
     <string name="right_hand_drive">Conducción por la derecha</string>
-    <string name="right_hand_drive_description">Adaptar interfaz para volante a la derecha</string>
     <string name="category_graphic">Gráficos</string>
     <string name="custom_insets">Márgenes personalizados</string>
     <string name="inset_top">Arriba</string>
@@ -184,8 +179,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">Vídeo</string>
-    <string name="force_software_decoding">Forzar decodificación software</string>
-    <string name="force_software_decoding_description">Puede corregir errores en algunos dispositivos</string>
     <string name="wireless_mode">Modo inalámbrico</string>
     <string name="wireless_mode_description">Seleccione el modo de conexión inalámbrica</string>
     <string-array name="wireless_connection_modes">
@@ -207,8 +200,6 @@
     <string name="move_up">Subir</string>
     <string name="move_down">Bajar</string>
     <string name="auto_connecting_single_usb">Conectando automáticamente al dispositivo USB…</string>
-    <string name="video_codec">Códec de vídeo</string>
-    <string name="fps_limit">Límite FPS</string>
     <string name="save">Guardar</string>
     <string name="save_and_restart">Guardar (Requiere reconexión)</string>
     <string name="add_new">Añadir nuevo</string>
@@ -414,31 +405,9 @@
     <string name="bt_not_enabled">Info: El Bluetooth está desactivado.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">Información del vehículo</string>
-    <string name="vehicle_info_settings_description">Personaliza cómo aparece tu vehículo en tu móvil</string>
     <string name="ui_scale">Escala de la interfaz</string>
     <string name="ui_scale_home">Pantalla de inicio</string>
     <string name="ui_scale_settings">Pantalla de ajustes</string>
-    <string name="category_vehicle">Vehículo</string>
-    <string name="category_head_unit">Radio</string>
-    <string name="vehicle_display_name_label">Nombre para mostrar</string>
-    <string name="vehicle_display_name_description">Nombre que se muestra en tu móvil para este vehículo</string>
-    <string name="vehicle_make_label">Fabricante</string>
-    <string name="vehicle_make_description">Fabricante del vehículo (ej. Honda, Toyota)</string>
-    <string name="vehicle_model_label">Modelo</string>
-    <string name="vehicle_model_description">Modelo del vehículo (ej. Civic, Corolla)</string>
-    <string name="vehicle_year_label">Año</string>
-    <string name="vehicle_year_description">Año del vehículo</string>
-    <string name="vehicle_id_label">ID del vehículo</string>
-    <string name="vehicle_id_description">Identificador interno únicamente. Cambiarlo hará que tu móvil detecte este como un vehículo diferente, reiniciando las preferencias de Android Auto para este coche.</string>
-    <string name="head_unit_make_label">Fabricante</string>
-    <string name="head_unit_make_description">Fabricante de la radio</string>
-    <string name="head_unit_make_hint">Tu móvil muestra este nombre en los ajustes de Android Auto.</string>
-    <string name="head_unit_model_label">Modelo</string>
-    <string name="head_unit_model_description">Modelo de la radio</string>
-    <string name="vehicle_year_error_invalid">Introduce un año válido</string>
-    <string name="vehicle_year_error_max">El año no puede ser posterior a %1$d</string>
-    <string name="vehicle_info_restart_note">Estos datos se envían a Android Auto cada vez que te conectas.</string>
     <string name="not_supported_nativeaa">El modo inalámbrico nativo parece no ser compatible</string>
     <string name="not_supported_nativeaa_desc">Es posible que su dispositivo no sea compatible con las funciones de Bluetooth o Wi-Fi necesarias para el modo inalámbrico nativo. Puede intentarlo de todos modos, pero si falla, use el modo \"Wireless Helper\" o \"Automático (Headunit Server)\" en su lugar.</string>
     <string name="wait_for_wifi">Esperar WiFi antes de WiFi Direct</string>
@@ -688,7 +657,6 @@
     <string name="onb_night_light_sensor_available">Se ha detectado un sensor de luz, por lo que el modo Automático puede seguir la luz ambiental.</string>
     <string name="onb_night_no_light_sensor">No se ha detectado ningún sensor de luz, por lo que el modo Automático sigue el amanecer y el atardecer.</string>
     <string name="onb_ready_title">Todo listo</string>
-    <string name="onb_ready_summary">Conexión: %1$s\nResolución: %2$s\nCódec: %3$s\n\nPuedes ajustarlo todo con detalle en Configuración.</string>
     <string name="onb_language_help">Elige el idioma de la aplicación.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">Teléfono conectado por USB, con cable directo o adaptador USB inalámbrico.</string>
@@ -715,22 +683,9 @@
     <string name="connection_kind_all">Todos</string>
     <string name="onb_connection_all_detail">Muestra los ajustes de USB y de WiFi.</string>
     <string name="onb_connection_warning">Al elegir un tipo de conexión se ocultan los ajustes que no aplican, tanto en Básico como en Avanzado. Para volver a verlos, elige otro modo en los ajustes de conexión más tarde.</string>
-    <string name="resolution_recommended_format">%1$s (Recomendada)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · mucho ancho de banda</string>
-    <string name="resolution_too_high_title">Resolución mayor que la pantalla</string>
-    <string name="resolution_too_high_message">Esto es más de lo que admite tu panel. La imagen se limita a lo que tu panel puede mostrar (%1$s), así que una resolución mayor solo usa más ancho de banda sin mejorar la calidad.</string>
-    <string name="resolution_high_bandwidth_title">Se necesita más ancho de banda</string>
-    <string name="resolution_high_bandwidth_message">Esta resolución consume mucho más ancho de banda y necesita una conexión fuerte: un buen WiFi de 5GHz o una conexión USB estable. Si notas lags, elige una resolución más baja.</string>
-    <string name="resolution_use_anyway">Usar de todas formas</string>
-    <string name="resolution_use_recommended">Usar la recomendada</string>
     <string name="dpi_automatic_desc_format">Usa la densidad del dispositivo (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">Enorme</string>
-    <string name="onb_vehicle_title">Tu coche</string>
-    <string name="onb_vehicle_input_hint">Marca o nombre</string>
-    <string name="onb_vehicle_help_aa">Este nombre se envía a Android Auto. Aparece en el historial de conexiones de tu teléfono y en la pantalla de bienvenida de Android Auto.</string>
-    <string name="onb_vehicle_help_advanced">Puedes ajustar más detalles de tu vehículo en la pestaña Avanzados. Nosotros no usamos estos datos; solo se los enviamos a Android Auto porque los requiere.</string>
-    <string name="onb_summary_vehicle_format">Vehículo: %1$s</string>
     <string name="sunrise_reference_help">El punto de referencia utilizado para calcular el amanecer y el atardecer. Elige tu ubicación una vez; funciona sin GPS.</string>
 
     <!-- Onboarding permissions -->
@@ -798,31 +753,6 @@
     <string name="rename_notice_message">Headunit Revived está creciendo, gracias a vosotros, y se está convirtiendo en algo propio: Open Headunit. Vamos a ir cambiando al nuevo nombre en las próximas actualizaciones, así que es posible que sigas viendo el nombre anterior en algunos sitios durante un tiempo.\n\nLa misma app, la misma gente detrás, y todos tus ajustes se quedan exactamente como están.</string>
     <string name="rename_notice_button">Entendido</string>
 
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>

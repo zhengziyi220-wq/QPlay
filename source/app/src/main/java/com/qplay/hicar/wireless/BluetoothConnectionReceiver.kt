@@ -15,7 +15,8 @@ import io.github.gcbond.openhc.platform.log.Log
  * 交给 [WirelessController.onPhoneBluetooth]。清单里静态登记，本应用没在运行时系统也会把它拉起来
  * （车机系统要允许本应用在后台被拉起）。
  *
- * 清单里默认不启用，只在开关开着、且没开「只用数据线连接」时启用（[sync]），免得每连一个蓝牙设备都拉起本应用。
+ * 清单里默认启用（android:enabled="true"），只在当前协议=HiCar 且无线档时保持启用
+ * （[sync]），其余时候显式停用，免得每连一个蓝牙设备都拉起本应用。
  * 只认蓝牙设备类是「手机」的（[BluetoothTrigger.isPhone]），耳机、音箱、手表不算。
  */
 class BluetoothConnectionReceiver : BroadcastReceiver() {
@@ -49,7 +50,7 @@ class BluetoothConnectionReceiver : BroadcastReceiver() {
         /** 按设置启用或停用清单里的这个接收器。立即生效，不影响正在运行的进程。 */
         fun sync(context: Context, enabled: Boolean) {
             val component = ComponentName(context, BluetoothConnectionReceiver::class.java)
-            val state = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+            val state = BluetoothTrigger.componentState(enabled)
             try {
                 val pm = context.packageManager
                 if (pm.getComponentEnabledSetting(component) == state) return
@@ -72,4 +73,16 @@ object BluetoothTrigger {
 
     /** 要不要听手机蓝牙连上：开关开着、没开「只用数据线连接」。 */
     fun listens(connectOnBluetooth: Boolean, wiredOnly: Boolean): Boolean = connectOnBluetooth && !wiredOnly
+
+    /**
+     * 启停接收器要写的组件状态。停用必须写显式 DISABLED：清单里
+     * android:enabled="true"，写 DEFAULT 会回落成启用，停用等于没停
+     * （旧实现正是写 DEFAULT，切走协议/切有线档后蓝牙连上照样拉起应用拨号）。
+     */
+    fun componentState(enabled: Boolean): Int =
+        if (enabled) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
 }

@@ -6,6 +6,7 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import com.shilapi.xcertplay.network.LwipCarPlayTransport
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -92,7 +93,12 @@ class NtpClock : Closeable {
         val t1 = syncedNtp()
         synchronized(clockLock) { pendingT1 = t1 }
         ntpBytes(t1).copyInto(packet, NTP_TRANSMIT_OFFSET)
-        currentSocket()?.send(DatagramPacket(packet, packet.size, destination))
+        // lwIP 免 VPN 模式下对端是转发后的 loopback，请求改经用户态栈发出；
+        // 无线 / TUN 模式 trySendUdp 返回 false，走原 socket。
+        val sock = currentSocket() ?: return
+        if (!LwipCarPlayTransport.trySendUdp(sock.localPort, destination, packet)) {
+            sock.send(DatagramPacket(packet, packet.size, destination))
+        }
     }
 
     private fun runReceiver() {

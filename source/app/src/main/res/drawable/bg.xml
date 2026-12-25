@@ -1,17 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <!--
-      窗口背景 · 浅色（白天）。
-      深色那一份在 drawable-night/bg.xml —— 拆开是必须的：这个 drawable 是
-      Theme.AppTheme 的 android:windowBackground，如果只有一份，浅色模式下每次
-      启动/切换都会先露出一块深蓝天再盖白，看起来像闪黑。
-    -->
-    <gradient
-        android:type="radial"
-        android:centerX="0.6"
-        android:centerY="0.6"
-        android:gradientRadius="620"
-        android:startColor="#DCE9FD"
-        android:endColor="#EEF2F9" />
-</shape>
+<!-- 窗口背景 · E 标准氛围档：实景图+遮罩（见 bg_scenic）。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_scenic" />
+</layer-list>

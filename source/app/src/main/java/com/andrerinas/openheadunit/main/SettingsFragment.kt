@@ -78,8 +78,8 @@ class SettingsFragment : Fragment() {
     // Curated everyday options shown in the Basic tab. Advanced shows everything.
     // Wireless items here only appear in Basic when the user connects wirelessly (see filterSettings).
     private val basicSettingIds = setOf(
-        "staticBSSID", "appLanguage", "autoStartSettings", "autoConnectSettings", "resolution",
-        "dpiPixelDensity", "viewMode", "screenOrientation", "fpsLimit", "musicViaBluetooth", "enableAudioSink", "micSettings", "audioVolumeOffsets",
+        "staticBSSID", "appLanguage", "autoStartSettings", "autoConnectSettings",
+        "dpiPixelDensity", "viewMode", "screenOrientation", "musicViaBluetooth", "enableAudioSink", "micSettings", "audioVolumeOffsets",
         "keymap"
     )
 
@@ -89,15 +89,13 @@ class SettingsFragment : Fragment() {
     private var pendingClusterMapTrigger: Settings.ClusterTrigger? = null
     private var pendingShowNavigationNotifications: Boolean? = null
     private var pendingSyncMediaSessionAaMetadata: Boolean? = null
-    private var pendingResolution: Int? = null
     private var pendingDpi: Int? = null
     private var pendingPixelAspectRatioE4: Int? = null
     private var pendingStaticBSSID: String? = null
     private var pendingFullscreenMode: Settings.FullscreenMode? = null
     private var pendingViewMode: Settings.ViewMode? = null
-    private var pendingForceSoftware: Boolean? = null
-    private var pendingVideoCodec: String? = null
-    private var pendingFpsLimit: Int? = null
+    // 右舵开关（原车辆信息页唯一真设置）：喂 CarPlay AirPlayConfig.rightHandDrive，下次连接生效。
+    private var pendingRightHandDrive: Boolean? = null
     private var pendingBluetoothAddress: String? = null
     private var pendingMusicViaBluetooth: Boolean = false
     private var pendingEnableAudioSink: Boolean? = null
@@ -205,15 +203,12 @@ class SettingsFragment : Fragment() {
         pendingSyncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
         pendingCastFps = settings.castFps
         pendingCastHevc = settings.castHevc
-        pendingResolution = settings.resolutionId
         pendingDpi = settings.dpiPixelDensity
         pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
         pendingStaticBSSID = settings.staticBSSID
         pendingFullscreenMode = settings.fullscreenMode
         pendingViewMode = settings.viewMode
-        pendingForceSoftware = settings.forceSoftwareDecoding
-        pendingVideoCodec = settings.videoCodec
-        pendingFpsLimit = settings.fpsLimit
+        pendingRightHandDrive = settings.rightHandDrive
         pendingBluetoothAddress = settings.bluetoothAddress
         pendingMusicViaBluetooth = settings.musicViaBluetooth
         pendingEnableAudioSink = settings.enableAudioSink
@@ -312,14 +307,11 @@ class SettingsFragment : Fragment() {
         pendingSyncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
         pendingCastFps = settings.castFps
         pendingCastHevc = settings.castHevc
-        pendingResolution = settings.resolutionId
         pendingDpi = settings.dpiPixelDensity
         pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
         pendingFullscreenMode = settings.fullscreenMode
         pendingViewMode = settings.viewMode
-        pendingForceSoftware = settings.forceSoftwareDecoding
-        pendingVideoCodec = settings.videoCodec
-        pendingFpsLimit = settings.fpsLimit
+        pendingRightHandDrive = settings.rightHandDrive
         pendingBluetoothAddress = settings.bluetoothAddress
         pendingMusicViaBluetooth = settings.musicViaBluetooth
         pendingEnableAudioSink = settings.enableAudioSink
@@ -408,16 +400,13 @@ class SettingsFragment : Fragment() {
         }
         pendingShowNavigationNotifications?.let { settings.showNavigationNotifications = it }
         pendingSyncMediaSessionAaMetadata?.let { settings.syncMediaSessionWithAaMetadata = it }
-        pendingResolution?.let { settings.resolutionId = it }
         pendingDpi?.let { settings.dpiPixelDensity = it }
         pendingPixelAspectRatioE4?.let { settings.pixelAspectRatioE4 = it }
         pendingStaticBSSID?.let { settings.staticBSSID = it }
         pendingFullscreenMode?.let { settings.fullscreenMode = it }
         val oldViewMode = settings.viewMode
         pendingViewMode?.let { settings.viewMode = it }
-        pendingForceSoftware?.let { settings.forceSoftwareDecoding = it }
-        pendingVideoCodec?.let { settings.videoCodec = it }
-        pendingFpsLimit?.let { settings.fpsLimit = it }
+        pendingRightHandDrive?.let { settings.rightHandDrive = it }
         pendingBluetoothAddress?.let { settings.bluetoothAddress = it }
         settings.musicViaBluetooth = pendingMusicViaBluetooth
         pendingEnableAudioSink?.let { settings.enableAudioSink = it }
@@ -430,7 +419,7 @@ class SettingsFragment : Fragment() {
         pendingEnableRotary?.let { settings.enableRotary = it }
         pendingMediaKeyRouting?.let { settings.mediaKeyRouting = it }
 
-        // iCAR03 定制项（castFps/castHevc 由 IccoaManager 在 SDK 初始化时读取）
+        // iCAR03 定制项（castFps/castHevc 下次连接时由 IccoaManager 读取生效，不需重启）
         pendingCastFps?.let { settings.castFps = it }
         pendingCastHevc?.let { settings.castHevc = it }
         pendingAudioLatencyMultiplier?.let { settings.audioLatencyMultiplier = it }
@@ -529,15 +518,12 @@ class SettingsFragment : Fragment() {
                         pendingClusterMapTrigger != settings.clusterMapTrigger ||
                         pendingShowNavigationNotifications != settings.showNavigationNotifications ||
                         pendingSyncMediaSessionAaMetadata != settings.syncMediaSessionWithAaMetadata ||
-                        pendingResolution != settings.resolutionId ||
                         pendingDpi != settings.dpiPixelDensity ||
                         pendingPixelAspectRatioE4 != settings.pixelAspectRatioE4 ||
                         pendingStaticBSSID != settings.staticBSSID ||
                         pendingFullscreenMode != settings.fullscreenMode ||
                         pendingViewMode != settings.viewMode ||
-                        pendingForceSoftware != settings.forceSoftwareDecoding ||
-                        pendingVideoCodec != settings.videoCodec ||
-                        pendingFpsLimit != settings.fpsLimit ||
+                        pendingRightHandDrive != settings.rightHandDrive ||
                         pendingBluetoothAddress != settings.bluetoothAddress ||
                         pendingMusicViaBluetooth != settings.musicViaBluetooth ||
                         pendingEnableAudioSink != settings.enableAudioSink ||
@@ -577,18 +563,12 @@ class SettingsFragment : Fragment() {
         hasChanges = anyChange
 
         // Check for restart requirement
-        requiresRestart = pendingResolution != settings.resolutionId ||
-                          pendingVideoCodec != settings.videoCodec ||
-                          pendingFpsLimit != settings.fpsLimit ||
-                          pendingDpi != settings.dpiPixelDensity ||
+        // castFps/castHevc/rightHandDrive 均下次连接生效，不在此列（不需重启/断连）。
+        requiresRestart = pendingDpi != settings.dpiPixelDensity ||
                           pendingPixelAspectRatioE4 != settings.pixelAspectRatioE4 ||
             pendingStaticBSSID != settings.staticBSSID ||
-                          pendingForceSoftware != settings.forceSoftwareDecoding ||
                           pendingEnableRotary != settings.enableRotary ||
                           pendingMusicViaBluetooth != settings.musicViaBluetooth ||
-                          // iCAR03：帧率/HEVC 在 SDK 初始化时进 buildConfig，进程重启后才生效
-                          pendingCastFps != settings.castFps ||
-                          pendingCastHevc != settings.castHevc ||
                         pendingEnableAudioSink != settings.enableAudioSink ||
                           pendingStaticAudioFocus != settings.staticAudioFocus ||
                           pendingPlaybackFocusMode != settings.playbackFocusMode ||
@@ -692,18 +672,21 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        items.add(SettingItem.SettingEntry(
-            stableId = "vehicleInfoSettings",
-            nameResId = R.string.vehicle_info_settings,
-            value = getString(R.string.vehicle_info_settings_description),
-            onClick = {
-                try {
-                    findNavController().navigate(R.id.action_settingsFragment_to_vehicleInfoFragment)
-                } catch (e: Exception) { }
+        // 右舵开关：原「车辆信息」假设置页已真删，只留这一项——它真喂
+        // CarPlay AirPlayConfig.rightHandDrive（/info rightHandDrive），下次连接生效。
+        items.add(SettingItem.ToggleSettingEntry(
+            stableId = "rightHandDrive",
+            nameResId = R.string.right_hand_drive,
+            descriptionResId = R.string.right_hand_drive_description,
+            isChecked = pendingRightHandDrive ?: false,
+            onCheckedChanged = { isChecked ->
+                pendingRightHandDrive = isChecked
+                checkChanges()
+                updateSettingsList()
             }
         ))
 
-        // UI Scale (example dialog similar to Custom Insets) - appear after vehicle info
+        // UI Scale (example dialog similar to Custom Insets)
         items.add(SettingItem.SettingEntry(
             stableId = "uiScale",
             nameResId = R.string.ui_scale,
@@ -1024,14 +1007,6 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.CategoryHeader("graphic", R.string.category_graphic))
 
         items.add(SettingItem.SettingEntry(
-            stableId = "resolution",
-            nameResId = R.string.resolution,
-            value = Settings.Resolution.fromId(pendingResolution!!)?.resName ?: "",
-            searchKeywords = Settings.Resolution.allRes.joinToString(" "),
-            onClick = { showResolutionDialog() }
-        ))
-
-        items.add(SettingItem.SettingEntry(
             stableId = "dpiPixelDensity",
             nameResId = R.string.dpi,
             value = if (pendingDpi == 0) getString(R.string.auto) else pendingDpi.toString(),
@@ -1232,59 +1207,7 @@ class SettingsFragment : Fragment() {
         // --- Video Settings ---
         items.add(SettingItem.CategoryHeader("video", R.string.category_video))
 
-        items.add(SettingItem.ToggleSettingEntry(
-            stableId = "forceSoftwareDecoding",
-            nameResId = R.string.force_software_decoding,
-            descriptionResId = R.string.force_software_decoding_description,
-            isChecked = pendingForceSoftware!!,
-            onCheckedChanged = { isChecked ->
-                pendingForceSoftware = isChecked
-                checkChanges()
-                updateSettingsList()
-            }
-        ))
-
-
-        items.add(SettingItem.SettingEntry(
-            stableId = "videoCodec",
-            nameResId = R.string.video_codec,
-            value = pendingVideoCodec!!,
-            searchKeywords = "Auto H.264 H.265",
-            onClick = { _ ->
-                val codecs = arrayOf(getString(R.string.auto), "H.264", "H.265")
-                val currentCodecIndex = codecs.indexOf(pendingVideoCodec)
-                MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
-                    .setTitle(R.string.video_codec)
-                    .setSingleChoiceItems(codecs, currentCodecIndex) { dialog, which ->
-                        pendingVideoCodec = codecs[which]
-                        checkChanges()
-                        dialog.dismiss()
-                        updateSettingsList()
-                    }
-                    .show()
-            }
-        ))
-
-        items.add(SettingItem.SettingEntry(
-            stableId = "fpsLimit",
-            nameResId = R.string.fps_limit,
-            value = "${pendingFpsLimit} FPS",
-            onClick = { _ ->
-                val fpsOptions = arrayOf("30", "60")
-                val currentFpsIndex = fpsOptions.indexOf(pendingFpsLimit.toString())
-                MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
-                    .setTitle(R.string.fps_limit)
-                    .setSingleChoiceItems(fpsOptions, currentFpsIndex) { dialog, which ->
-                        pendingFpsLimit = fpsOptions[which].toInt()
-                        checkChanges()
-                        dialog.dismiss()
-                        updateSettingsList()
-                    }
-                    .show()
-            }
-        ))
-
-        // ---- iCAR03：ICCOA 投屏参数（SDK 初始化时读取，重启应用后生效）----
+        // ---- iCAR03：ICCOA 投屏参数（下次连接时读取生效，不需重启应用）----
         items.add(SettingItem.SettingEntry(
             stableId = "castFps",
             nameResId = R.string.cast_fps,
@@ -2031,7 +1954,7 @@ class SettingsFragment : Fragment() {
         // Development fault injection and cosmetic tablet features are not product settings.
         if (item.stableId.startsWith("debugVideoFault") || item.stableId in setOf(
                 "loadingScreen", "support", "autoOptimize", "hudMirroring", "fakeSpeed",
-                "debugForceMemoryProfile", "vehicleInfoSettings")) return false
+                "debugForceMemoryProfile")) return false
         // ICCOA-only build: Android Auto is dormant, so AA-only settings are dead configuration.
         // Hide them (and the whole Wireless category) so head-unit users don't see dead options.
         if (isHiddenByIccoaOnly(item, categoryId)) return false
@@ -2067,10 +1990,8 @@ class SettingsFragment : Fragment() {
         // Graphic
         // screenOrientation 不在此列：ICCOA 侧 ScreenSizePolicy 按它决定上报画布长短边序，
         // 竖屏车机/竖屏平板依赖它协商编码画布，不再是 AA-only 死配置。
-        "resolution", "pixelAspectRatioE4", "customInsets", "startInFullscreenMode",
+        "pixelAspectRatioE4", "customInsets", "startInFullscreenMode",
         "viewMode", "stretchToFill", "useMeasuredTouchSurface", "forcedScale",
-        // Video
-        "forceSoftwareDecoding", "softwareVideoDecoder", "videoCodec", "fpsLimit",
         // Input
         // keymap 不在此列（2026-12-13）：该页已合并方控转发开关与 CAN 键值填写，
         // 那些是 QPlay/奇瑞车机专属能力，藏起来就等于功能不可达。
@@ -2081,9 +2002,6 @@ class SettingsFragment : Fragment() {
         "attachHwDspEqualizer", "syncMediaSessionAaMetadata", "micSettings", "audioVolumeOffsets",
         "audioLatencyMultiplier"
     )
-
-    // Resolutions this wide or more (1440p, 4K) are flagged as high-bandwidth.
-    private val HIGH_BANDWIDTH_WIDTH = 2560
 
     private fun isHiddenByConnection(item: SettingItem, categoryId: String?): Boolean {
         if (categoryId == "wirelessConnection") return !settings.showsWifi()
@@ -2126,76 +2044,6 @@ class SettingsFragment : Fragment() {
         if (Settings.ConnectionMode.WIFI in modes) parts.add(getString(R.string.connection_kind_wifi))
         if (Settings.ConnectionMode.SELF in modes) parts.add(getString(R.string.self_mode))
         return parts.joinToString(", ")
-    }
-
-    private fun showResolutionDialog() {
-        val (pw, ph) = realPanelResolution()
-        val recommended = com.andrerinas.openheadunit.utils.SystemOptimizer.recommendedResolution(pw, ph)
-        val labels = Settings.Resolution.allResolutions.map { r ->
-            when {
-                r.id == recommended.id -> getString(R.string.resolution_recommended_format, r.resName)
-                r.width >= HIGH_BANDWIDTH_WIDTH -> getString(R.string.resolution_high_bandwidth_format, r.resName)
-                else -> r.resName
-            }
-        }.toTypedArray()
-        MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
-            .setTitle(R.string.change_resolution)
-            .setSingleChoiceItems(labels, pendingResolution ?: 0) { dialog, which ->
-                dialog.dismiss()
-                val picked = Settings.Resolution.fromId(which)
-                val panelKnown = pw > 0 && ph > 0
-                when {
-                    picked == null || picked == Settings.Resolution.AUTO -> applyResolution(which)
-                    // "Higher than the panel" now means the same thing everywhere: it exceeds the
-                    // shared panel ceiling (recommended), which is also what the runtime cap and the
-                    // DPI use (issue #767).
-                    panelKnown && (picked.width > recommended.width || picked.height > recommended.height) ->
-                        showResolutionTooHighDialog(which, recommended.id, recommended.resName)
-                    picked.width >= HIGH_BANDWIDTH_WIDTH ->
-                        showResolutionBandwidthDialog(which, recommended.id)
-                    else -> applyResolution(which)
-                }
-            }
-            .show()
-    }
-
-    private fun showResolutionTooHighDialog(pickedId: Int, recommendedId: Int, recommendedName: String) {
-        MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
-            .setTitle(R.string.resolution_too_high_title)
-            .setMessage(getString(R.string.resolution_too_high_message, recommendedName))
-            .setPositiveButton(R.string.resolution_use_recommended) { _, _ -> applyResolution(recommendedId) }
-            .setNegativeButton(R.string.resolution_use_anyway) { _, _ -> applyResolution(pickedId) }
-            .show()
-    }
-
-    private fun showResolutionBandwidthDialog(pickedId: Int, recommendedId: Int) {
-        MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
-            .setTitle(R.string.resolution_high_bandwidth_title)
-            .setMessage(R.string.resolution_high_bandwidth_message)
-            .setPositiveButton(R.string.resolution_use_recommended) { _, _ -> applyResolution(recommendedId) }
-            .setNegativeButton(R.string.resolution_use_anyway) { _, _ -> applyResolution(pickedId) }
-            .show()
-    }
-
-    private fun applyResolution(id: Int) {
-        pendingResolution = id
-        checkChanges()
-        updateSettingsList()
-    }
-
-    private fun realPanelResolution(): Pair<Int, Int> {
-        val m = android.util.DisplayMetrics()
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                requireActivity().display?.getRealMetrics(m)
-            } else {
-                @Suppress("DEPRECATION")
-                (requireContext().getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager)
-                    .defaultDisplay.getRealMetrics(m)
-            }
-        } catch (_: Exception) {
-        }
-        return m.widthPixels to m.heightPixels
     }
 
     private fun showConnectionModeDialog() {

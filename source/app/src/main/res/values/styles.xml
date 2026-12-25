@@ -1,5 +1,10 @@
 <resources>
 
+    <!--
+      E·实景氛围版（0.8.3）：主题色全部映射 da_* 令牌，?attr/colorSurface 等
+      旧设置页引用自动跟随毛玻璃深暖底+白字；colorPrimary=白、onPrimary=深暖，
+      开关/单选/滑杆/胶囊选中统一「白底深字」。深色开关两档只差明暗（见 diauto）。
+    -->
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowFullscreen">false</item>
@@ -7,10 +12,30 @@
         <item name="android:windowBackground">@drawable/bg</item>
         <item name="android:windowTranslucentNavigation">false</item>
         <item name="android:windowTranslucentStatus">false</item>
-        <item name="colorPrimary">@color/brand_teal</item>
-        <item name="colorSecondary">@color/brand_teal</item>
-        <item name="colorAccent">@color/brand_teal</item>
-        <item name="android:colorAccent">@color/brand_teal</item>
+        <item name="colorPrimary">@color/da_accent</item>
+        <item name="colorOnPrimary">@color/da_background</item>
+        <item name="colorPrimaryContainer">@color/da_accent</item>
+        <item name="colorOnPrimaryContainer">@color/da_background</item>
+        <item name="colorSecondary">@color/da_warm</item>
+        <item name="colorOnSecondary">@color/da_background</item>
+        <item name="colorSecondaryContainer">@color/da_surface</item>
+        <item name="colorOnSecondaryContainer">@color/da_text</item>
+        <item name="colorTertiary">@color/da_warm</item>
+        <item name="colorOnTertiary">@color/da_background</item>
+        <item name="colorSurface">@color/da_surface</item>
+        <item name="colorOnSurface">@color/da_text</item>
+        <item name="colorSurfaceVariant">@color/da_surface</item>
+        <item name="colorOnSurfaceVariant">@color/da_muted</item>
+        <item name="colorOutline">@color/da_border</item>
+        <item name="colorOutlineVariant">@color/da_border</item>
+        <item name="colorError">@color/da_warn</item>
+        <item name="colorOnError">@color/da_background</item>
+        <item name="colorAccent">@color/da_accent</item>
+        <item name="android:colorAccent">@color/da_accent</item>
+        <item name="android:colorBackground">@color/da_background</item>
+        <item name="android:textColorPrimary">@color/da_text</item>
+        <item name="android:textColorSecondary">@color/da_muted</item>
+        <item name="android:textColorHint">@color/da_muted</item>
         <item name="android:dialogTheme">@style/DarkAlertDialog</item>
         <item name="android:alertDialogTheme">@style/DarkAlertDialog</item>
         <item name="materialAlertDialogTheme">@style/DarkAlertDialog</item>
@@ -35,8 +60,8 @@
 
     <style name="SplashTheme" parent="AppTheme">
         <item name="android:windowBackground">@drawable/splash_background</item>
-        <item name="android:statusBarColor">@color/color_projection_blue</item>
-        <item name="android:navigationBarColor">@color/color_projection_blue</item>
+        <item name="android:statusBarColor">@color/da_background</item>
+        <item name="android:navigationBarColor">@color/da_background</item>
     </style>
 
     <style name="SplashTheme.Fullscreen" parent="SplashTheme">
@@ -48,8 +73,8 @@
         <item name="colorOnPrimary">@color/da_background</item>
         <item name="colorSecondary">@color/da_accent</item>
         <item name="colorOnSecondary">@color/da_background</item>
-        <item name="colorPrimaryContainer">@color/da_border</item>
-        <item name="colorOnPrimaryContainer">@color/da_text</item>
+        <item name="colorPrimaryContainer">@color/da_accent</item>
+        <item name="colorOnPrimaryContainer">@color/da_background</item>
         <item name="colorSurface">@color/da_background</item>
         <item name="colorSurfaceVariant">@color/da_surface</item>
         <item name="colorOnSurface">@color/da_text</item>
@@ -61,15 +86,15 @@
         <item name="android:textColorPrimary">@color/da_text</item>
         <item name="android:textColorSecondary">@color/da_muted</item>
 
-        <item name="android:windowBackground">@color/da_background</item>
+        <item name="android:windowBackground">@drawable/bg</item>
     </style>
     <style name="DiAutoQuickSettings" parent="AppTheme.Fullscreen">
         <item name="colorPrimary">@color/da_accent</item>
         <item name="colorOnPrimary">@color/da_background</item>
         <item name="colorSecondary">@color/da_accent</item>
         <item name="colorOnSecondary">@color/da_background</item>
-        <item name="colorPrimaryContainer">@color/da_border</item>
-        <item name="colorOnPrimaryContainer">@color/da_text</item>
+        <item name="colorPrimaryContainer">@color/da_accent</item>
+        <item name="colorOnPrimaryContainer">@color/da_background</item>
         <item name="colorSurface">@color/da_background</item>
         <item name="colorSurfaceVariant">@color/da_surface</item>
         <item name="colorOnSurface">@color/da_text</item>
@@ -81,7 +106,7 @@
         <item name="android:textColorPrimary">@color/da_text</item>
         <item name="android:textColorSecondary">@color/da_muted</item>
 
-        <item name="android:windowBackground">@color/da_background</item>
+        <item name="android:windowBackground">@drawable/bg</item>
     </style>
     <style name="DiAutoDialogStyle" parent="MaterialAlertDialog.Material3">
         <item name="shapeAppearance">@style/ShapeAppearanceOverlay.App.Dialog.Rounded</item>
@@ -94,8 +119,8 @@
         <item name="colorOnPrimary">@color/da_background</item>
         <item name="colorSecondary">@color/da_accent</item>
         <item name="colorOnSecondary">@color/da_background</item>
-        <item name="colorPrimaryContainer">@color/da_border</item>
-        <item name="colorOnPrimaryContainer">@color/da_text</item>
+        <item name="colorPrimaryContainer">@color/da_accent</item>
+        <item name="colorOnPrimaryContainer">@color/da_background</item>
         <item name="colorSurfaceVariant">@color/da_surface</item>
         <item name="colorOnSurface">@color/da_text</item>
         <item name="colorOnSurfaceVariant">@color/da_muted</item>
@@ -113,6 +138,7 @@
     </style>
     <style name="DialogButton.Positive" parent="Widget.Material3.Button.TextButton">
         <item name="android:textColor">@color/da_accent</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:minHeight">56dp</item>
     </style>
     <style name="DialogButton.Negative" parent="DialogButton.Positive" />
@@ -139,8 +165,8 @@
     <!-- Segmented Button Shapes -->
     <style name="ShapeAppearance.App.Button.Left" parent="ShapeAppearance.MaterialComponents.SmallComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">24dp</item>
-        <item name="cornerSizeBottomLeft">24dp</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeBottomLeft">28dp</item>
         <item name="cornerSizeTopRight">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
@@ -154,11 +180,11 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">0dp</item>
         <item name="cornerSizeBottomLeft">0dp</item>
-        <item name="cornerSizeTopRight">24dp</item>
-        <item name="cornerSizeBottomRight">24dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomRight">28dp</item>
     </style>
     <style name="ShapeAppearanceOverlay.App.Dialog.Rounded" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">24dp</item>
+        <item name="cornerSize">28dp</item>
     </style>
 </resources>

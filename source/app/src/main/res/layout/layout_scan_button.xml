@@ -18,6 +18,8 @@
         android:layout_height="40dp"
         android:enabled="true"
         android:textColor="@color/da_accent"
-        app:cornerRadius="20dp"
+        android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="20dp"
         app:backgroundTint="@color/da_surface" />
 </FrameLayout>

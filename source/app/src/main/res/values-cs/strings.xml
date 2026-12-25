@@ -66,8 +66,6 @@
     <string name="gps_for_navigation_description">Použít GPS tohoto zařízení pro navigaci</string>
     <string name="enabled">Zapnuto</string>
     <string name="disabled">Vypnuto</string>
-    <string name="resolution">Rozlišení</string>
-    <string name="change_resolution">Změnit rozlišení</string>
     <string name="change_dpi">Změnit DPI</string>
     <string name="change_view_mode">Změnit režim zobrazení</string>
     <string name="view_mode">Režim zobrazení</string>
@@ -166,8 +164,6 @@
     <string name="auto_start_settings">Nastavení automatického spouštění</string>
     <string name="auto_start_settings_description">Nastavte, kdy se aplikace spouští automaticky</string>
     <string name="auto_start_oem_warning">Toto zařízení může vyžadovat povolení automatického spuštění a odebrání optimalizace baterie nebo omezení na pozadí pro této aplikaci.\n\nNa autorádiích s Quick Boot (rychlé spuštění) nemusí automatické spuštění fungovat. Hledejte \"DuraSpeed\" v nastavení systému a povolte tam tuto aplikaci. Na některých autorádiích je DuraSpeed skrytý a možná budete potřebovat aplikaci jako \"Hidden Settings\" k jeho nalezení. Pokud nemáte DuraSpeed, zkuste vypnout Quick Boot.</string>
-    <string name="auto_start_on_boot_label">Spustit při startu</string>
-    <string name="auto_start_on_boot_description">Automaticky otevřít aplikaci při spuštění zařízení. Vyžaduje oprávnění \'Zobrazit přes jiné aplikace\' na Android 10+</string>
     <string name="auto_start_screen_on_label">Spustit při zapnutí obrazovky</string>
     <string name="auto_start_screen_on_description">Otevřít aplikaci pokaždé, když se zapne obrazovka. Ideální pro autorádia, která se nikdy úplně nevypnou nebo používají rychlé spuštění, kde ostatní možnosti automatického spuštění nefungují. Nedoporučeno pro telefony nebo tablety.</string>
     <string name="select_bt_device">Vybrat Bluetooth zařízení</string>
@@ -179,7 +175,6 @@
     <string name="open_settings">Nastavení</string>
     <string name="wireless_connection_settings">Bezdrátové připojení</string>
     <string name="right_hand_drive">Pravostranné řízení</string>
-    <string name="right_hand_drive_description">Upravit rozhraní pro řízení na pravé straně</string>
     <string name="category_graphic">Grafické</string>
     <string name="custom_insets">Vlastní okraje</string>
     <string name="inset_top">Nahoře</string>
@@ -190,8 +185,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">Video</string>
-    <string name="force_software_decoding">Vynutit softwarové dekódování</string>
-    <string name="force_software_decoding_description">Může vyřešit problémy na některých zařízenichen, ale je méně výkonné</string>
     <string name="wireless_mode">Bezdrátový režim</string>
     <string name="wireless_mode_description">Vyberte způsob bezdrátového připojení (ruční seznam, automatické vyhledávání nebo režim pomocníka)</string>
     <string-array name="wireless_connection_modes">
@@ -213,8 +206,6 @@
     <string name="move_up">Posunout nahoru</string>
     <string name="move_down">Posunout dolů</string>
     <string name="auto_connecting_single_usb">Automatické připojování k USB zařízení…</string>
-    <string name="video_codec">Video kodek</string>
-    <string name="fps_limit">Limit FPS</string>
     <string name="save">Uložit</string>
     <string name="save_and_restart">Uložit (vyžaduje opětovné připojení)</string>
     <string name="add_new">Přidat nové</string>
@@ -421,31 +412,9 @@
     <string name="bt_not_enabled">Info: Bluetooth je vypnuto.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">Informace o vozidle</string>
-    <string name="vehicle_info_settings_description">Přizpůsobte, jak se vaše vozidlo zobrazuje na telefonu</string>
     <string name="ui_scale">Měřítko rozhraní</string>
     <string name="ui_scale_home">Hlavní obrazovka</string>
     <string name="ui_scale_settings">Obrazovka nastavení</string>
-    <string name="category_vehicle">Vozidlo</string>
-    <string name="category_head_unit">Autorádio</string>
-    <string name="vehicle_display_name_label">Zobrazovaný název</string>
-    <string name="vehicle_display_name_description">Název zobrazený na telefonu pro toto vozidlo</string>
-    <string name="vehicle_make_label">Výrobce</string>
-    <string name="vehicle_make_description">Výrobce vozidla (např. Honda, Toyota)</string>
-    <string name="vehicle_model_label">Model</string>
-    <string name="vehicle_model_description">Model vozidla (např. Civic, Corolla)</string>
-    <string name="vehicle_year_label">Rok</string>
-    <string name="vehicle_year_description">Rok výroby vozidla</string>
-    <string name="vehicle_id_label">ID vozidla</string>
-    <string name="vehicle_id_description">Pouze interní identifikátor. Jeho změna způsobí, že váš telefon bude toto vozidlo považovat za jiné, čímž se resetují vaše předvolby Android Auto pro toto auto.</string>
-    <string name="head_unit_make_label">Výrobce</string>
-    <string name="head_unit_make_description">Výrobce autorádia</string>
-    <string name="head_unit_make_hint">Váš telefon zobrazuje tento název v nastavení Android Auto.</string>
-    <string name="head_unit_model_label">Model</string>
-    <string name="head_unit_model_description">Model autorádia</string>
-    <string name="vehicle_year_error_invalid">Zadejte platný rok</string>
-    <string name="vehicle_year_error_max">Rok nemůže být pozdější než %1$d</string>
-    <string name="vehicle_info_restart_note">Tyto údaje jsou odeslány do Android Auto při každém připojení.</string>
     <string name="not_supported_nativeaa">Nativní bezdrátové připojení se zdá být nepodporováno</string>
     <string name="not_supported_nativeaa_desc">Vaše zařízení nemusí podporovat požadované funkce Bluetooth nebo Wi-Fi pro nativní bezdrátové připojení. Můžete to přesto zkusit, ale pokud to selže, použijte prosím místo toho režim „Wireless Helper“ nebo „Auto (Headunit Server)“.</string>
     <string name="wait_for_wifi">Počkat na WiFi před WiFi Direct</string>
@@ -688,7 +657,6 @@
     <string name="onb_night_light_sensor_available">Byl detekován světelný senzor, takže automatický režim může sledovat okolní světlo.</string>
     <string name="onb_night_no_light_sensor">Nebyl detekován žádný světelný senzor, takže automatický režim se řídí východem a západem slunce.</string>
     <string name="onb_ready_title">Vše je připraveno</string>
-    <string name="onb_ready_summary">Připojení: %1$s\nRozlišení: %2$s\nKodek: %3$s\n\nVše můžete doladit v Nastavení.</string>
     <string name="onb_language_help">Vyberte jazyk aplikace.</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">Telefon připojený přes USB, kabelem nebo bezdrátovým USB adaptérem.</string>
@@ -715,22 +683,9 @@
     <string name="connection_kind_all">Vše</string>
     <string name="onb_connection_all_detail">Zobrazí nastavení USB i WiFi.</string>
     <string name="onb_connection_warning">Výběr typu připojení skryje nepoužitelná nastavení v základním i pokročilém režimu. Chcete-li je znovu zobrazit, zvolte později jiný režim v nastavení připojení.</string>
-    <string name="resolution_recommended_format">%1$s (Doporučeno)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · vysoký datový tok</string>
-    <string name="resolution_too_high_title">Rozlišení vyšší než obrazovka</string>
-    <string name="resolution_too_high_message">Toto je vyšší, než váš panel podporuje. Obraz je omezen na to, co váš panel dokáže zobrazit (%1$s), takže vyšší rozlišení jen spotřebuje více dat bez zlepšení kvality.</string>
-    <string name="resolution_high_bandwidth_title">Potřeba vyšší datový tok</string>
-    <string name="resolution_high_bandwidth_message">Toto rozlišení spotřebuje mnohem více dat a vyžaduje silné připojení: kvalitní WiFi 5GHz nebo stabilní USB. Pokud zaznamenáte lagy, zvolte nižší rozlišení.</string>
-    <string name="resolution_use_anyway">Přesto použít</string>
-    <string name="resolution_use_recommended">Použít doporučené</string>
     <string name="dpi_automatic_desc_format">Použije hustotu zařízení (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">Obrovský</string>
-    <string name="onb_vehicle_title">Vaše auto</string>
-    <string name="onb_vehicle_input_hint">Značka nebo název</string>
-    <string name="onb_vehicle_help_aa">Tento název se odesílá do Android Auto. Zobrazuje se v historii připojení telefonu a na uvítací obrazovce Android Auto.</string>
-    <string name="onb_vehicle_help_advanced">Další podrobnosti o vozidle můžete upravit na kartě Pokročilé. Tato data nepoužíváme; odesílají se pouze do Android Auto, protože je vyžaduje.</string>
-    <string name="onb_summary_vehicle_format">Vozidlo: %1$s</string>
     <string name="sunrise_reference_help">Referenční bod používaný pro výpočet východu a západu slunce. Vyberte svou polohu jednou; funguje to bez GPS.</string>
 
     <!-- Permissions / Onboarding -->
@@ -798,32 +753,6 @@
     <string name="rename_notice_message">Headunit Revived díky vám roste a stává se z něj něco vlastního: Open Headunit. Nový název zavádíme postupně během dalších aktualizací, takže na některých místech můžete ještě chvíli vidět starý název.\n\nStejná aplikace, stejní lidé za ní a všechna vaše nastavení zůstávají přesně tak, jak jsou.</string>
     <string name="rename_notice_button">Rozumím</string>
 
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -858,7 +787,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>

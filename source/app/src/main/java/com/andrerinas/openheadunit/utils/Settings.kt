@@ -617,38 +617,6 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("right-hand-drive", false)
         set(value) { prefs.edit().putBoolean("right-hand-drive", value).apply() }
 
-    // Vehicle info settings (sent to phone during Android Auto handshake)
-    var vehicleDisplayName: String
-        // Cosmetic: the phone shows this in its connection history and on the Android Auto
-        // welcome screen. It is not the reported manufacturer, which stays "Google" unless
-        // the user picks a real car brand — see the car step in OnboardingActivity.
-        get() = prefs.getString("vehicle-display-name", "DiAuto")!!
-        set(value) { prefs.edit().putString("vehicle-display-name", value).apply() }
-
-    var vehicleMake: String
-        get() = prefs.getString("vehicle-make", "Google")!!
-        set(value) { prefs.edit().putString("vehicle-make", value).apply() }
-
-    var vehicleModel: String
-        get() = prefs.getString("vehicle-model", "Desktop Head Unit")!!
-        set(value) { prefs.edit().putString("vehicle-model", value).apply() }
-
-    var vehicleYear: String
-        get() = prefs.getString("vehicle-year", "2025")!!
-        set(value) { prefs.edit().putString("vehicle-year", value).apply() }
-
-    var vehicleId: String
-        get() = prefs.getString("vehicle-id", "headlessunit-001")!!
-        set(value) { prefs.edit().putString("vehicle-id", value).apply() }
-
-    var headUnitMake: String
-        get() = prefs.getString("head-unit-make", "Google")!!
-        set(value) { prefs.edit().putString("head-unit-make", value).apply() }
-
-    var headUnitModel: String
-        get() = prefs.getString("head-unit-model", "Desktop Head Unit")!!
-        set(value) { prefs.edit().putString("head-unit-model", value).apply() }
-
     // 0 = Manual, 1 = Auto (Headunit Server), 2 = Helper (Wifi Launcher), 3 = Native AA
     var wifiConnectionMode: Int
         get() {
@@ -943,9 +911,25 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("auto-start-on-usb", false)
         set(value) { prefs.edit().putBoolean("auto-start-on-usb", value).apply() }
 
+    /**
+     * 旧「开机自启」键（已并入统一开关「开机进上次协议」，由它同步写）。
+     * 默认关：旧默认开 + App 冷启动把默认值同步进设备保护存储，曾让合并迁移
+     * 把没碰过开关的人全员迁成开（见 UsbArbitrationPolicy.migratedBootEnabled）。
+     */
     var autoStartOnBoot: Boolean
-        get() = prefs.getBoolean("auto-start-on-boot", true)
-        set(value) { prefs.edit().putBoolean("auto-start-on-boot", value).apply() }
+        get() = prefs.getBoolean(KEY_AUTO_START_ON_BOOT_PREF, false)
+        set(value) { prefs.edit().putBoolean(KEY_AUTO_START_ON_BOOT_PREF, value).apply() }
+
+    /**
+     * 旧「开机自启」键的显式值：普通 prefs 里写过才有值，从没写过为 null。
+     * 合并迁移只认这个——设备保护存储那份被旧默认值污染过，不能当证据。
+     */
+    val autoStartOnBootExplicit: Boolean?
+        get() = if (prefs.contains(KEY_AUTO_START_ON_BOOT_PREF)) {
+            prefs.getBoolean(KEY_AUTO_START_ON_BOOT_PREF, false)
+        } else {
+            null
+        }
 
     var autoStartOnScreenOn: Boolean
         get() = prefs.getBoolean("auto-start-on-screen-on", false)
@@ -1289,6 +1273,7 @@ class Settings(private val context: Context) {
 
         private const val DEVICE_PREFS_NAME = "settings_device_protected"
         private const val KEY_AUTO_START_ON_BOOT = "auto-start-on-boot"
+        private const val KEY_AUTO_START_ON_BOOT_PREF = KEY_AUTO_START_ON_BOOT
 
         /**
          * Reads auto-start-on-boot from device-protected storage (API 24+),

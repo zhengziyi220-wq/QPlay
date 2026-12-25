@@ -65,8 +65,6 @@
     <string name="gps_for_navigation_description">使用 GPS 進行導航</string>
     <string name="enabled">已啟用</string>
     <string name="disabled">已停用</string>
-    <string name="resolution">解析度</string>
-    <string name="change_resolution">變更解析度</string>
     <string name="change_dpi">變更 Dpi</string>
     <string name="change_view_mode">變更檢視模式</string>
     <string name="view_mode">檢視模式</string>
@@ -170,8 +168,8 @@
     <string name="auto_start_settings">自動啟動設定</string>
     <string name="auto_start_settings_description">設定應用程式自動啟動的時機</string>
     <string name="auto_start_oem_warning">此裝置可能需要啟用自動啟動並移除此應用程式的電池最佳化或背景限制。\n\n在具有快速開機（Quick Boot）的車機上，自動啟動可能無法運作。在系統設定中尋找「DuraSpeed」並在其中啟用此應用程式。在某些車機上，DuraSpeed 是隱藏的，您可能需要使用「Hidden Settings」等應用程式來找到它。如果沒有 DuraSpeed，請嘗試關閉快速開機。</string>
-    <string name="auto_start_on_boot_label">開機時啟動</string>
-    <string name="auto_start_on_boot_description">裝置啟動時自動開啟應用程式。Android 10+ 需要「顯示在其他應用程式上層」權限</string>
+    <string name="auto_start_on_boot_label">開機進上次協議</string>
+    <string name="auto_start_on_boot_description">開機自動進入上次使用的協議（CarPlay / HiCar / CarLink）。Android 10+ 需要「顯示在其他應用程式上層」權限</string>
     <string name="auto_start_screen_on_label">螢幕開啟時啟動</string>
     <string name="auto_start_screen_on_description">每次螢幕開啟時開啟應用程式。適用於從未完全關機或使用快速開機模式的車機，其中其他自動啟動選項無法使用。不建議用於手機或平板電腦。</string>
     <string name="select_bt_device">選擇藍牙裝置</string>
@@ -182,8 +180,8 @@
     <string name="overlay_permission_description">為了讓 Open Headunit 在藍牙連接時自動開啟，請在下一個畫面啟用「顯示在其他應用程式上層」的權限。</string>
     <string name="open_settings">設定</string>
     <string name="wireless_connection_settings">無線連線</string>
-    <string name="right_hand_drive">右側駕駛</string>
-    <string name="right_hand_drive_description">右側行駛位置 UI</string>
+    <string name="right_hand_drive">右舵駕駛</string>
+    <string name="right_hand_drive_description">方向盤在右側的車打開。CarPlay 下次連接生效。</string>
     <string name="category_graphic">圖形</string>
     <string name="custom_insets">自定義邊距</string>
     <string name="inset_top">上</string>
@@ -194,8 +192,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">視訊</string>
-    <string name="force_software_decoding">強制軟體解碼</string>
-    <string name="force_software_decoding_description">可能修復某些裝置上的問題，但效能降低</string>
     <string name="wireless_mode">無線模式</string>
     <string name="wireless_mode_description">選擇無線連接方式 (手動列表、自動搜尋或助手模式)</string>
     <string-array name="wireless_connection_modes">
@@ -217,16 +213,14 @@
     <string name="move_up">上移</string>
     <string name="move_down">下移</string>
     <string name="auto_connecting_single_usb">正在自動連接 USB 裝置…</string>
-    <string name="video_codec">視訊編碼</string>
-    <string name="fps_limit">FPS 限制</string>
 
     <!-- iCAR03 fork: 方控媒體鍵轉發 / 投屏幀率 / HEVC -->
     <string name="steering_wheel_keys">方向盤按鍵轉發</string>
     <string name="steering_wheel_keys_description">投屏期間接管方向盤媒體鍵並轉發到手機（MediaSession 通道）。若車機上其他應用應優先回應可關閉。預設開啟。</string>
     <string name="cast_fps">投屏幀率</string>
-    <string name="cast_fps_description">ICCOA 投屏幀率。重新啟動應用後生效。</string>
+    <string name="cast_fps_description">ICCOA 投屏幀率。下次連接生效。</string>
     <string name="cast_hevc">H.265（HEVC）視訊編碼</string>
-    <string name="cast_hevc_description">請求手機使用 H.265：同畫質更省頻寬。車機解碼吃力時可關閉（回到 H.264）。重新啟動應用後生效。</string>
+    <string name="cast_hevc_description">請求手機使用 H.265：同畫質更省頻寬。車機解碼吃力時可關閉（回到 H.264）。下次連接生效。</string>
     <string name="save">儲存</string>
     <string name="save_and_restart">儲存 (需要重新連接)</string>
     <string name="add_new">加入新的</string>
@@ -431,31 +425,9 @@
     <string name="bt_not_enabled">資訊：Bluetooth 已關閉。</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">車輛資訊</string>
-    <string name="vehicle_info_settings_description">自訂您的車輛在手機上的顯示方式</string>
     <string name="ui_scale">UI 縮放</string>
     <string name="ui_scale_home">主畫面</string>
     <string name="ui_scale_settings">設定畫面</string>
-    <string name="category_vehicle">車輛</string>
-    <string name="category_head_unit">車機</string>
-    <string name="vehicle_display_name_label">顯示名稱</string>
-    <string name="vehicle_display_name_description">在手機上顯示的車輛名稱</string>
-    <string name="vehicle_make_label">製造商</string>
-    <string name="vehicle_make_description">車輛製造商（例如 Honda、Toyota）</string>
-    <string name="vehicle_model_label">型號</string>
-    <string name="vehicle_model_description">車輛型號（例如 Civic、Corolla）</string>
-    <string name="vehicle_year_label">年份</string>
-    <string name="vehicle_year_description">車輛年份</string>
-    <string name="vehicle_id_label">車輛 ID</string>
-    <string name="vehicle_id_description">僅為內部識別碼。更改此項將導致您的手機將此視為不同的車輛，重置此車的 Android Auto 偏好設定。</string>
-    <string name="head_unit_make_label">製造商</string>
-    <string name="head_unit_make_description">車機製造商</string>
-    <string name="head_unit_make_hint">您的手機會在 Android Auto 設定中顯示此名稱。</string>
-    <string name="head_unit_model_label">型號</string>
-    <string name="head_unit_model_description">車機型號</string>
-    <string name="vehicle_year_error_invalid">請輸入有效年份</string>
-    <string name="vehicle_year_error_max">年份不能晚於 %1$d</string>
-    <string name="vehicle_info_restart_note">每次連接時，這些資料都會傳送至 Android Auto。</string>
 
     <string name="not_supported_nativeaa">似乎不支援原生無線連接</string>
     <string name="not_supported_nativeaa_desc">您的裝置可能不支援原生無線所需的藍牙或 Wi-Fi 功能。您可以嘗試連線，但如果失敗，請改用「Wireless Helper」或「Auto (主機伺服器)」模式。</string>
@@ -700,7 +672,7 @@
     <string name="onb_night_light_sensor_available">已偵測到光線感應器，因此自動模式可依環境光線調整。</string>
     <string name="onb_night_no_light_sensor">未偵測到光線感應器，因此自動模式會依日出與日落調整。</string>
     <string name="onb_ready_title">一切就緒</string>
-    <string name="onb_ready_summary">連線：%1$s\n解析度：%2$s\n編碼：%3$s\n\n您可以在設定中微調所有項目。</string>
+    <string name="onb_ready_summary">連接：%1$s\n\n您可以在設定中微調所有項目。</string>
     <string name="onb_language_help">選擇應用程式語言。</string>
     <string name="connection_kind_usb">USB</string>
     <string name="onb_connection_usb_detail">手機透過 USB 連接，使用直接連接線或 USB 無線轉接器。</string>
@@ -727,22 +699,9 @@
     <string name="connection_kind_all">全部</string>
     <string name="onb_connection_all_detail">同時顯示 USB 與 WiFi 設定。</string>
     <string name="onb_connection_warning">選擇連線類型會在基本與進階模式中隱藏不適用的設定。若要再次顯示，稍後在連線設定中選擇其他模式。</string>
-    <string name="resolution_recommended_format">%1$s（建議）</string>
-    <string name="resolution_high_bandwidth_format">%1$s · 高頻寬</string>
-    <string name="resolution_too_high_title">解析度高於螢幕</string>
-    <string name="resolution_too_high_message">這高於你的面板所支援的解析度。畫面會限制在面板能顯示的範圍 (%1$s)，因此更高的解析度只會佔用更多頻寬，卻不會提升畫質。</string>
-    <string name="resolution_high_bandwidth_title">需要更高頻寬</string>
-    <string name="resolution_high_bandwidth_message">此解析度會佔用更多頻寬，需要穩定的連線：良好的 5GHz WiFi 或穩定的 USB 連線。若出現延遲，請選擇較低的解析度。</string>
-    <string name="resolution_use_anyway">仍要使用</string>
-    <string name="resolution_use_recommended">使用建議值</string>
     <string name="dpi_automatic_desc_format">使用裝置密度（%1$d DPI）</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">巨大</string>
-    <string name="onb_vehicle_title">你的車</string>
-    <string name="onb_vehicle_input_hint">品牌或名稱</string>
-    <string name="onb_vehicle_help_aa">這個名稱會傳送到 Android Auto，並顯示在手機的連線紀錄和 Android Auto 的歡迎畫面上。</string>
-    <string name="onb_vehicle_help_advanced">你可以在進階分頁中調整更多車輛細節。我們不會使用這些資料，只會傳送給 Android Auto，因為它需要這些資料。</string>
-    <string name="onb_summary_vehicle_format">車輛：%1$s</string>
     <string name="sunrise_reference_help">用來計算日出和日落時間的參考點。只需選擇一次位置，無需 GPS 即可運作。</string>
 
     <!-- Onboarding permissions -->
@@ -810,32 +769,6 @@
     <string name="rename_notice_message">多虧了大家，Headunit Revived 正在成長，並逐漸變成屬於自己的樣子：Open Headunit。我們會在接下來的更新中慢慢換上新名字，所以有些地方你可能還會看到舊名字一陣子。\n\n還是同一個 App，還是同一群人，你的所有設定也都原封不動。</string>
     <string name="rename_notice_button">知道了</string>
 
-    <string name="onb_vehicle_help_sideload">Picking a real car brand also shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps you installed from outside the Play Store. Keep \"Google\" or \"Open Headunit\" if you use those apps.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -870,7 +803,6 @@
     <string name="boot_loop_paused_title">Wireless start-up paused</string>
     <string name="boot_loop_paused_generic">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. USB still works. Open the app to turn it back on.</string>
     <string name="boot_loop_paused_native_wifi_direct">This device restarted three times in a row shortly after Open Headunit started wireless, so wireless was left off this time. On some head units the WiFi chipset takes the whole system down when a phone joins a WiFi Direct network. Try switching Android Auto mode to the head unit hotspot. USB still works.</string>
-    <string name="vehicle_make_hint">A real car brand shows that brand\'s logo on the Android Auto exit button, but Android Auto then stops listing apps installed from outside the Play Store. Set it back to \"Google\" to get those apps listed again.</string>
     <string name="external_bt_nativeaa">Native Wireless cannot work on this head unit</string>
     <string name="external_bt_nativeaa_desc">This head unit uses its own Bluetooth module (%1$s) instead of the one Android exposes to apps. Your phone pairs with that module, so anything this app sends over Bluetooth never reaches it — the connection will look like it is working and then stall.\n\nThis is a hardware limitation and cannot be worked around from the app. Please use USB, or the \"Wireless Helper\" or \"Auto (Headunit Server)\" mode, which do not need the Bluetooth handshake.</string>
     <string name="manual_secondary_bt_service_title">Manual Secondary Radio</string>
@@ -1065,8 +997,6 @@
     <string name="cluster_map_trigger_navigation">僅導航</string>
 
     <string name="setup_use_saved_hotspot">使用已儲存的熱點「%1$s」</string>
-    <string name="setup_reward_caption">微信掃碼贊賞 · 支持 QPlay 持續更新</string>
-    <string name="setup_reward_qr_desc">微信贊賞 QR code</string>
     <string name="update_preparing">正在驗證已下載的安裝包…</string>
     <string name="about_intro">把小米 CarWith、OPPO Car+、vivo Jovi InCar 等 ICCOA CarLink 手機無線投屏到車機，手機端無需安裝任何應用程式。</string>
     <string name="about_repo_link">QPlay 儲存庫與下載</string>
@@ -1144,6 +1074,14 @@
     <string name="hicar_bt_label">車機藍牙位址</string>
     <string name="hicar_bt_hint">AA:BB:CC:DD:EE:FF</string>
     <string name="hicar_bt_inline_help">在車機「設定 → 關於本機 / 狀態資訊」裡查看；留空則用系統位址。</string>
+    <string name="hicar_bt_source_auto">自動取得（%1$s）：%2$s</string>
+    <string name="hicar_bt_source_auto_manual_diff">自動取得（%1$s）：%2$s · 手填 %3$s（無線時以自動取得為準）</string>
+    <string name="hicar_bt_source_manual">未自動讀到，目前使用手填位址：%1$s</string>
+    <string name="hicar_bt_source_missing">未自動讀到，請手填車機藍牙位址</string>
+    <string name="hicar_bt_channel_secure">系統設定</string>
+    <string name="hicar_bt_channel_property">系統屬性</string>
+    <string name="hicar_bt_channel_vendor">廠商屬性</string>
+    <string name="hicar_bt_channel_adapter">藍牙適配器</string>
     <string name="hicar_hotspot_fill_inline">熱點名稱/密碼還沒填，請在下方直接填寫（也可在「連線設定 → 車載熱點」填）。</string>
     <string name="hicar_hotspot_need_inline">請先在上方填寫車機熱點名稱和密碼，再開始連線。</string>
     <!-- 有線網路方式（0.7.3 移植 LinkeZhang/OpenHC 使用者態協議棧）：免 VPN 授權的有線檔。 -->

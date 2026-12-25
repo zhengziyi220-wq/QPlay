@@ -13,6 +13,11 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.util.zip.Adler32
 import java.security.MessageDigest
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.AtomicMoveNotSupportedException
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaToolchainService
 
 // 轻量 JSON 校验（构建期用，避免把坏的身份文件打进 APK）。只验语法合法性，不校验字段语义——
 // 字段语义由运行时的 IdentityAssets.parse 负责，这里只兜「文件被改坏/编码损坏/截断」这类问题。
@@ -108,8 +113,30 @@ val windowResizeable = if (floatingWindow) "true" else "false"
 // contract 库的 minSdk。和 floating 一样在 master 上直接编，保证带上最新特性，
 // 不再依赖落后的 low-version 分支（那条分支停在 0.5.8）。
 val lowEndBuild = (findProperty("low") as String?)?.toBoolean() ?: false
+// Robolectric 的 android-all 本地预置目录：本机 Java 直连下载 android-all 的 SSL 不通，
+// jar 先由 scripts/fetch-robolectric-deps.sh 用 curl 拉到 app/robolectric-deps/（gitignore，
+// 不入库）；目录里有 jar 就自动离线用。QPLAY_ROBOLECTRIC_DEPS 可覆盖目录位置（旧机制保留）。
+val robolectricDepsDir: File? = System.getenv("QPLAY_ROBOLECTRIC_DEPS")?.let { file(it) }
+    ?: file("robolectric-deps").takeIf { dir ->
+        dir.listFiles()?.any {
+            it.name.startsWith("android-all-instrumented-") && it.extension == "jar"
+        } == true
+    }
+
+// ---- minSdk 语义（单一事实源，勿在各处再写裸数字）----
+//   github flavor（默认分发）: 16（Android 4.1+）—— 安装下限，覆盖老车机；
+//   playstore flavor        : 21（Android 5.0+）—— 商店渠道下限（multidex/profile 等更省心）；
+//   -Plow=true 老车机版      : 15（Android 4.0.3+），覆写上面两个 flavor（见 productFlavors），
+//                             否则 -Plow + playstore 会静默产出 minSdk 21 的「老车机版」。
+// 注意 minSdk 只是「能装」下限，不是功能支持基线：CarPlay 有线 native 定 API 24、
+// 整体功能基线 Android 7.0+，低版本靠运行时探测降级（见 defaultConfig 里 ndk 注释）。
+val baseMinSdk = if (lowEndBuild) 15 else 16
+val playstoreMinSdk = if (lowEndBuild) 15 else 21
+// 显式放行未签名 release（fork 自行补签等场景）：-PallowUnsignedRelease=true。
+// 默认 false —— release 无密钥必须构建失败，绝不静默产出装不上的未签名包。
+val allowUnsignedRelease = (findProperty("allowUnsignedRelease") as String?)?.toBoolean() ?: false
 val overrideLibraries = buildString {
-    append("rikka.shizuku.provider, rikka.shizuku.api, rikka.shizuku.shared, rikka.shizuku.aidl, com.topjohnwu.superuser, io.github.gcbond.openhc.platform")
+    append("rikka.shizuku.provider, rikka.shizuku.api, rikka.shizuku.shared, rikka.shizuku.aidl, com.topjohnwu.superuser, io.github.gcbond.openhc.platform, androidx.profileinstaller")
     if (lowEndBuild) append(", com.andrerinas.openheadunit.contract")
 }
 
@@ -186,10 +213,11 @@ android {
     defaultConfig {
         // QPlay installs as its own package so it can sit alongside DiAuto / DiPlay.
         applicationId = "com.qplay.app"
-        minSdk = if (lowEndBuild) 15 else 16
+        // 见文件头 baseMinSdk 说明：github=16 / low=15，playstore 在 flavor 里覆写为 21。
+        minSdk = baseMinSdk
         targetSdk = 36
-        versionCode = 112
-        versionName = "0.8.1"
+        versionCode = 128
+        versionName = "0.12.3"
         setProperty(
             "archivesBaseName",
             if (lowEndBuild) "QPlay-${versionName}-low"
@@ -201,6 +229,17 @@ android {
         manifestPlaceholders["overrideLibraries"] = overrideLibraries
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
+        // lwIP 用户态协议栈（有线 CarPlay 免 VPN）：双 ABI 与现有 jniLibs 一致。
+        // native 平台定 API 24（CarPlay 有线目标 Android 7+）；更低版本加载失败时
+        // 运行时回退旧 TUN 路径，见 LwipNative.available。
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+        externalNativeBuild {
+            cmake {
+                arguments += "-DANDROID_PLATFORM=android-24"
+            }
+        }
         vectorDrawables.useSupportLibrary = true
 
         // Store available locales in BuildConfig for runtime access
@@ -222,15 +261,27 @@ android {
         )
     }
 
+    // lwIP 用户态协议栈（libqplay_lwip.so）需要 NDK；固定版本保证可复现构建。
+    ndkVersion = "28.1.13356709"
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
     flavorDimensions.add("distribution")
     productFlavors {
         create("playstore") {
             dimension = "distribution"
-            minSdk = 21
+            // 商店渠道下限 21；-Plow 时降到 15（与 github 一致），不静默失效。
+            minSdk = playstoreMinSdk
         }
         create("github") {
             dimension = "distribution"
-            // Default minSdk 16 from defaultConfig is used
+            // 显式写明，不靠 defaultConfig 隐式继承：16，-Plow 时 15。
+            minSdk = baseMinSdk
         }
     }
 
@@ -299,7 +350,21 @@ android {
             )
 
             val relConfig = signingConfigs.getByName("release")
-            if (relConfig.storeFile != null && relConfig.storeFile!!.exists()) {
+            // 只挂「完整」的签名配置（四项齐全且 keystore 存在）。半套配置
+            // （如只有 storeFile、缺密码）绝不挂：挂了 AGP 打包期会自行尝试签名并
+            // 以指向不明的错误失败，且与 -PallowUnsignedRelease=true 互斥——用户已
+            // 显式放行未签名，AGP 却仍拿半套材料去签，注入任务根本走不到。
+            // 不完整时不挂 signingConfig，package 产出未签名包，再由文件末尾
+            // verifyReleaseSigning 决定：默认打包前明确失败；显式
+            // -PallowUnsignedRelease=true 才放行未签名产物（注入后仍未签名）。
+            // 签名齐全时 allowUnsignedRelease 不生效，照常签名（它只是「缺失时
+            // 的放行开关」，不是「强制未签名」）。
+            val relSigningComplete = relConfig.storeFile != null &&
+                relConfig.storeFile!!.exists() &&
+                !relConfig.storePassword.isNullOrBlank() &&
+                !relConfig.keyAlias.isNullOrBlank() &&
+                !relConfig.keyPassword.isNullOrBlank()
+            if (relSigningComplete) {
                 signingConfig = relConfig
             }
         }
@@ -321,6 +386,47 @@ android {
             excludes += "META-INF/notice.txt"
             excludes += "META-INF/ASL2.0"
             excludes += "META-INF/*.kotlin_module"
+        }
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // 布局单测（HomeLandscapeLayoutTest）要 inflate 真布局。
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // 主机单测走 loopback 转发；部分主机 IPv6 双栈 accept 异常，固定 IPv4。
+            it.systemProperty("java.net.preferIPv4Stack", "true")
+            // CI 单测门禁排除开关转发：命令行 -Dqplay.test.skipUdpLoopback=true
+            // 只到 Gradle daemon，必须显式转发到单测 JVM，
+            // LwipCarPlayTransportTest.udpForwardingBothWaysAndEgress 才靠它
+            // Assume 跳过（真 UDP loopback，沙箱/CI 禁 UDP 时超时红）。
+            // 不传时不设该属性，本地默认照常跑该用例。
+            System.getProperty("qplay.test.skipUdpLoopback")?.let { value ->
+                it.systemProperty("qplay.test.skipUdpLoopback", value)
+            }
+            // android-all 本地预置（见文件上方 robolectricDepsDir）：有预置就离线跑，
+            // 没有则保持 Robolectric 默认在线下载（CI/能直连的机器不受影响）。
+            robolectricDepsDir?.let { dir ->
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty("robolectric.dependency.dir", dir.absolutePath)
+            }
+            // GiteeApiSourceTest 跑 SDK 36（@Config 显式钉 = targetSdk），其 android-all
+            // 要求单测 JVM 为 Java 21+，而 daemon 被 gradle-daemon-jvm.properties 钉在 17，
+            // test worker 默认跟随 daemon。本机装有 JDK 21 时把单测 JVM 切到 21；
+            // 没有 JDK 21 的机器保持默认（该测试会以「Android SDK 36 requires Java 21」
+            // 明确失败，属环境限制，不是代码问题）。
+            extensions.getByType(JavaToolchainService::class.java)
+                .launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
+                .orNull?.let { launcher -> it.javaLauncher.set(launcher) }
+            // SDK 36 的 android-all 在 Java 21 上还要穿透模块封装：ApplicationSharedMemory
+            // 经 Robolectric 的 FileDescriptorInterceptor 反射 jdk.internal.access.SharedSecrets，
+            // 不 add-exports 会在 beforeTest 直接抛 IllegalAccessException（真跑验证）。
+            it.jvmArgs(
+                "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                "--add-opens=java.base/java.util=ALL-UNNAMED",
+                "--add-opens=java.base/java.io=ALL-UNNAMED",
+                "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED",
+            )
         }
     }
 
@@ -422,6 +528,7 @@ dependencies {
     //   缺这个依赖会在 SDK 首次访问 Peer 库时抛 NoClassDefFoundError，使 init/广播链路中断。
     //   2.4.3 与已验证的旧 poc 工程一致，且本机 Gradle 缓存已有（可离线构建）。
     implementation("androidx.room:room-runtime:2.4.3")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
 
     implementation("com.google.protobuf:protobuf-java:3.25.1")
     implementation("androidx.activity:activity-ktx:1.8.2")
@@ -1000,7 +1107,7 @@ val iccoaDebugKeystore = file(System.getProperty("user.home")).resolve(".android
  * ART 的 DexFileVerifier 强制 string_ids 升序，乱序 → 整个 classesN.dex 拒载 → SDK 全部类
  * ClassNotFoundException（0.3.9/0.3.10 在所有机型上「打开就崩」的根因，0.3.7 无 patch 不受影响）。
  * 字节级自检（checksum/signature/引用计数）验不出这种结构问题 —— 必须 D8 重写。
- * D8 重写同时：重排全部 id 表并重算校验；对默认接口方法 desugar（--min-api 16），
+ * D8 重写同时：重排全部 id 表并重算校验；对默认接口方法 desugar（--min-api 跟随 baseMinSdk），
  * 顺带把 SDK dex 修好到 API 23 设备（default methods 原生支持是 API 24+）也能加载。
  */
 fun rewriteWithD8(patched: ByteArray): ByteArray {
@@ -1015,7 +1122,9 @@ fun rewriteWithD8(patched: ByteArray): ByteArray {
         val outDir = File(tmpDir, "out").apply { mkdirs() }
         val proc = ProcessBuilder(
             javaBin.absolutePath, "-cp", d8Jar.absolutePath, "com.android.tools.r8.D8",
-            "--release", "--min-api", "16", "--output", outDir.absolutePath, inDex.absolutePath,
+            // --min-api 跟随 baseMinSdk（github 16 / low 15），与 APK 的 minSdk 对齐，
+            // 否则 low 版注入 dex 的 desugar 基线比包声明的还高。
+            "--release", "--min-api", baseMinSdk.toString(), "--output", outDir.absolutePath, inDex.absolutePath,
         ).redirectErrorStream(true).start()
         val log = proc.inputStream.readBytes().toString(Charsets.UTF_8)
         val code = proc.waitFor()
@@ -1034,160 +1143,363 @@ fun rewriteWithD8(patched: ByteArray): ByteArray {
     }
 }
 
-val sdkDexBytes: ByteArray = if (sdkDex.exists()) rewriteWithD8(patchSdkDex(sdkDex.readBytes())) else ByteArray(0)
+// dex 缺失不在配置期抛：那样连 testGithubDebugUnitTest / gradle tasks 都跑不了。
+// 改在注入任务执行期明确失败（见 injectIccoaDexInto 的 require）——assemble 产出
+// 的 APK 缺 SDK dex 时构建必须红，绝不静默跳过产出装上连不了手机的包。
+// 同理 patch+D8 重写也必须是懒计算：此前在配置期无条件执行，每次 gradle 调用
+// （含纯单测 / tasks / help）都要跑一遍 D8 子进程，build-tools 或 dex 出问题时
+// 连单测都被耦合拖红。by lazy 后只有注入任务真正执行时才计算一次并缓存。
+val sdkDexBytes: ByteArray by lazy {
+    if (sdkDex.exists()) rewriteWithD8(patchSdkDex(sdkDex.readBytes())) else ByteArray(0)
+}
 
-val injectIccoaDex = tasks.register("injectIccoaDex") {
+val androidExt = extensions.getByType<com.android.build.api.dsl.ApplicationExtension>()
+
+/** release 签名配置缺什么，逐项列出（空列表 = 齐全）。单一事实源：signingConfigs.release，
+* key.properties / secrets.properties / 环境变量三条来源都已在上面汇入这个配置。 */
+fun releaseSigningProblems(): List<String> {
+val cfg = androidExt.signingConfigs.getByName("release")
+val problems = mutableListOf<String>()
+if (cfg.storeFile == null) problems += "storeFile 未配置（key.properties 缺失或无 storeFile 项）"
+else if (!cfg.storeFile!!.exists()) problems += "storeFile 不存在: ${cfg.storeFile}"
+if (cfg.storePassword.isNullOrBlank()) problems += "storePassword 缺失"
+if (cfg.keyAlias.isNullOrBlank()) problems += "keyAlias 缺失"
+if (cfg.keyPassword.isNullOrBlank()) problems += "keyPassword 缺失"
+return problems
+}
+
+// release 无密钥 = 构建失败（不再静默未签名）。只挂精确的变体打包任务
+// （assemble/bundle/package + 可选 flavor + Release，见文件末尾 afterEvaluate
+// 的正则），打包前就红；debug 与单测不受影响——尤其 assemble*ReleaseUnitTest
+// 这类名字里带 Release 的单测汇编任务绝不能被误拦（旧的 startsWith+contains
+// 匹配就会误拦）。确需未签名包时显式 -PallowUnsignedRelease=true。
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     group = "build"
-    description = "Appends the ICCOA CarLink SDK dex into the APKs and re-signs them"
-    onlyIf { sdkDex.exists() }
+    description = "Fails the build when release signing material is missing"
     doLast {
-        val apkRoot = layout.buildDirectory.dir("outputs/apk").get().asFile
-        val apks = (apkRoot.listFiles() ?: emptyArray())
-            .filter { it.isDirectory }
-            // debug *and* release: a release APK needs the SDK dex just as much, and
-            // modifying the zip invalidates whatever AGP signed, so it is re-signed below.
-            .flatMap { flavor -> (flavor.listFiles() ?: emptyArray()).filter {
-                it.isDirectory && (it.name == "debug" || it.name == "release")
-            } }
-            .flatMap { buildTypeDir -> (buildTypeDir.listFiles() ?: emptyArray()).filter {
-                it.isFile && it.name.endsWith(".apk") &&
-                    !it.name.endsWith("-injected.apk") && !it.name.endsWith("-aligned.apk")
-            } }
-        require(apks.isNotEmpty()) { "未找到 APK：先运行 assembleGithubDebug / assembleGithubRelease" }
-
-        // Signing material for the release variant is resolved here (rather than reusing
-        // android.signingConfigs) so a missing/misconfigured key.properties degrades into a
-        // loud warning instead of an exec() crash mid-build.
-        val releaseKeyProps = rootProject.file("key.properties").takeIf { it.exists() }?.let { kf ->
-            Properties().apply {
-                InputStreamReader(FileInputStream(kf), Charsets.UTF_8).use { s -> load(s) }
+        val problems = releaseSigningProblems()
+        if (problems.isEmpty()) {
+            if (allowUnsignedRelease) {
+                logger.lifecycle(">>> release 签名材料齐全，照常签名（-PallowUnsignedRelease=true 只是缺失时的放行开关，不强制未签名）")
             }
+            return@doLast
         }
-        val releaseKeystore = releaseKeyProps?.getProperty("storeFile")?.let { declared ->
-            listOf(rootProject.file(declared), file(declared)).firstOrNull { it.exists() }
+        if (allowUnsignedRelease) {
+            logger.warn(">>> -PallowUnsignedRelease=true：放行未签名 release（${problems.joinToString("；")}）")
+            return@doLast
         }
+        throw GradleException(
+            "release 签名材料不齐，拒绝产出未签名包：\n - " + problems.joinToString("\n - ") +
+                "\n补齐 source/key.properties（storeFile/storePassword/keyAlias/keyPassword）" +
+                "或 HEADUNIT_KEYSTORE_PASSWORD/HEADUNIT_KEY_PASSWORD 环境变量；" +
+                "确需未签名包请显式加 -PallowUnsignedRelease=true。"
+        )
+    }
+}
 
-        apks.forEach { apk ->
-            val isRelease = apk.parentFile?.name == "release"
-            val base = apk.name.removeSuffix(".apk")
-            val tmpInjected = File(apk.parentFile, "$base-injected.apk")
-            val tmpAligned = File(apk.parentFile, "$base-aligned.apk")
+// bundle/AAB 守卫：ICCOA dex 注入只实现了 APK 路径（assemble 依赖图，
+// 现为 assemble -> inject -> package 依赖图）。bundle* 产出的 AAB 里没有
+// SDK dex，装上连不了手机，此前却静默成功。AAB 注入（base/dex/classesN.dex
+// + jarsigner 重签）未实现前，bundle 任务一律明确报错，不产出残缺 AAB 冒充成品。
+val failBundleWithoutIccoaDex = tasks.register("failBundleWithoutIccoaDex") {
+    group = "build"
+    description = "Fails bundle/AAB builds: ICCOA dex injection is APK-only"
+    doLast {
+        throw GradleException(
+            "bundle/AAB 构建未接入 ICCOA SDK dex 注入，产出的 AAB 缺 SDK dex、装上连不了手机，" +
+                "拒绝静默产出残缺包。请改用 assembleGithubRelease / assemblePlaystoreRelease" +
+                "（或 debug 变体）出 APK；确需 AAB 时先实现 AAB 注入（base/dex/classesN.dex + 重签）再放行本守卫。"
+        )
+    }
+}
 
-            // --- 1. 追加 classesN.dex（保留原压缩方式 + 剥离 META-INF 签名）---
-            val zin = ZipFile(apk)
-            val entries = zin.entries().toList()
-
-            // ★ 幂等保护：这是个 finalizer，每次 build 都会跑；若 APK 里已有历史注入副本
-            //   （内容与 SDK dex 逐字节相同的 classesN.dex），必须先剔除，否则会再追加一份，
-            //   APK 每 build 膨胀一次（曾出现 classes5 + classes6 两份 SDK）。
-            val staleCopies = entries.filter { e ->
-                e.name.matches(Regex("classes\\d+\\.dex")) &&
-                    e.size == sdkDexBytes.size.toLong() &&
-                    zin.getInputStream(e).readBytes().contentEquals(sdkDexBytes)
-            }.map { it.name }.toSet()
-            if (staleCopies.isNotEmpty()) {
-                logger.lifecycle(">>> [${apk.name}] 移除历史注入副本: ${staleCopies.joinToString(", ")}")
-            }
-            val kept = entries.filter { it.name !in staleCopies }
-            val existing = kept.map { it.name }.toSet()
-            var n = 2
-            while (existing.contains("classes$n.dex")) n++
-            val newName = "classes$n.dex"
-            BufferedOutputStream(FileOutputStream(tmpInjected)).use { bos ->
-                val zout = ZipOutputStream(bos)
-                for (e in kept) {
-                    val fn = e.name
-                    if (fn.startsWith("META-INF/") &&
-                        (fn.endsWith(".RSA") || fn.endsWith(".SF") || fn.endsWith(".MF") ||
-                         fn.endsWith(".DSA") || fn.endsWith(".EC"))) continue
-                    val data = zin.getInputStream(e).readBytes()
-                    val ne = ZipEntry(fn)
-                    ne.method = e.method
-                    ne.size = e.size
-                    ne.crc = e.crc
-                    ne.time = e.time
-                    // STORED 必须 compressedSize == size；DEFLATED 不能预设（重压后大小会变）。
-                    if (e.method == ZipEntry.STORED) ne.compressedSize = e.size
-                    zout.putNextEntry(ne)
-                    zout.write(data)
-                }
-                val de = ZipEntry(newName)
-                de.method = ZipEntry.DEFLATED
-                zout.putNextEntry(de)
-                zout.write(sdkDexBytes)
-                zout.closeEntry()
-                zout.close()
-            }
-            zin.close()
-            logger.lifecycle(">>> [${apk.name}] 已附加 $newName (${sdkDex.length()} B)")
-
-            // --- 2. zipalign ---
-            exec { commandLine(iccoaZipalign.absolutePath, "-p", "-f", "4", tmpInjected.absolutePath, tmpAligned.absolutePath) }
-
-            // --- 3. 重签（release 用发布密钥，其余沿用默认 debug keystore）---
-            require(iccoaApksignerJar.exists()) { "找不到 apksigner.jar：$iccoaApksignerJar" }
-            // key.properties 读到的字段可能为 null，拼进命令行会得到 "pass:null" 这种假参数，
-            // apksigner 随后报一个完全不指向根因的错误 —— 这里显式要求齐全。
-            fun requireProp(key: String): String =
-                requireNotNull(releaseKeyProps?.getProperty(key)) {
-                    "key.properties 缺 $key（需 storeFile/storePassword/keyAlias/keyPassword 四项）"
-                }
-            val signArgs: List<String>? = if (isRelease) {
-                if (releaseKeystore != null && releaseKeyProps != null) {
-                    listOf(
-                        "--ks", releaseKeystore.absolutePath,
-                        "--ks-key-alias", requireProp("keyAlias"),
-                        "--ks-pass", "pass:" + requireProp("storePassword"),
-                        "--key-pass", "pass:" + requireProp("keyPassword")
-                    )
-                } else {
-                    logger.warn(">>> 未找到 key.properties/miauto-release-key.jks，${apk.name} 将按未签名输出")
-                    null
-                }
-            } else if (iccoaDebugKeystore.exists()) {
-                listOf(
-                    "--ks", iccoaDebugKeystore.absolutePath,
-                    "--ks-key-alias", "androiddebugkey",
-                    "--ks-pass", "pass:android",
-                    "--key-pass", "pass:android"
-                )
-            } else {
-                logger.warn(">>> 未找到 debug.keystore，${apk.name} 将按未签名输出")
-                null
-            }
-            // 日志文案由分支内部赋值：判定只有一处，物理上不可能出现「日志说重签了、实际没签」。
-            val sealNote: String
-            if (signArgs != null) {
-                exec {
-                    commandLine(
-                        listOf("java", "-jar", iccoaApksignerJar.absolutePath, "sign") +
-                            signArgs + listOf("--out", apk.absolutePath, tmpAligned.absolutePath)
-                    )
-                }
-                sealNote = " 并重签"
-            } else {
-                // 没有密钥时不能只打个警告就走人：上面这一步 apksigner 不只是"重签"，它还是
-                // **把注入后的包写回成品路径的唯一出口**。跳过它，下面 delete() 掉的就是含
-                // SDK dex 的那份，成品 APK 停留在 AGP 原始输出 —— 没有 classesN.dex，
-                // 装上车也连不了手机，而日志照样打印"已注入"，极具误导性。
-                // 这里显式把对齐后的包拷回成品：保持"未签名但完整"，事后任何密钥补签即可。
-                tmpAligned.copyTo(apk, overwrite = true)
-                logger.warn(">>> ${apk.name} 无可用签名密钥 → 已保留注入后的未签名包（完整但需补签后才能安装）")
-                sealNote = "（未签名）"
-            }
-            tmpInjected.delete()
-            tmpAligned.delete()
-            logger.lifecycle(">>> ${apk.name} 已注入 ICCOA SDK$sealNote：${apk.absolutePath}")
+// 必备源码文件存在检查（防漏 add）：baseline profile 与 Robolectric 预置脚本
+// 都曾是未跟踪文件——漏提交时本地构建照常绿，fresh clone/CI 却静默丢
+// baseline profile（AGP 无文件就不生成，不报错）、单测回退在线下载 android-all。
+// 把存在性做成构建期检查：文件不在，本地/CI 打包与单测直接红并点名，
+// 逼提交者把文件 add 进去。两文件均已核查不被 .gitignore 忽略
+// （source/.gitignore 另有显式 ! 例外防未来规则误伤）。
+val verifyRequiredSourceFiles = tasks.register("verifyRequiredSourceFiles") {
+    group = "build"
+    description = "Fails when baseline profile / fetch script are missing (untracked-file guard)"
+    doLast {
+        val required = listOf(
+            file("src/main/baselineProfiles/baseline-prof.txt") to
+                "Baseline Profile（缺失时 AGP 静默不生成 assets/dexopt/baseline.prof）",
+            rootProject.file("scripts/fetch-robolectric-deps.sh") to
+                "Robolectric android-all 预置脚本（缺失时单测静默回退在线下载）",
+        )
+        val missing = required.filter { (f, _) -> !f.isFile || f.length() == 0L }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "必备源码文件缺失或为空（多半是漏了 git add，fresh clone 拿不到）：\n" +
+                    missing.joinToString("\n") { (f, why) -> " - ${f.absolutePath}（$why）" } +
+                    "\n请恢复文件并确保已纳入版本控制后重新构建。"
+            )
         }
     }
 }
 
-// AGP 在配置后期才生成变体任务，tasks.named 不等待 → 放进 afterEvaluate 再挂 finalizedBy。
-afterEvaluate {
-    tasks.matching {
-        it.name in setOf(
-            "assembleGithubDebug", "assemblePlaystoreDebug",
-            "assembleGithubRelease", "assemblePlaystoreRelease"
+/** 跑外部工具（zipalign/apksigner）：密码只经环境变量传，绝不进命令行（ps/日志可见）。 */
+fun runSigningTool(args: List<String>, env: Map<String, String>, what: String) {
+val proc = ProcessBuilder(args).redirectErrorStream(true)
+.apply { environment().putAll(env)}.start()
+val log = proc.inputStream.readBytes().toString(Charsets.UTF_8)
+val code = proc.waitFor()
+if (code!= 0) throw GradleException("$what 失败 (exit $code):\n$log")
+}
+
+/**
+ * 原子替换成品 APK：注入/对齐/重签全在同目录临时文件上完成并校验通过后，
+ * 才用 Files.move(ATOMIC_MOVE) 一次性换掉成品。任何一步失败，成品路径上
+ * 的旧包逐字节不动——绝不出现 apksigner 直接 --out 成品路径、签到一半失败
+ * 把旧包写坏的半成品。v4 签名的 .idsig 随 APK 一并换：临时包有 idsig 就
+ * 移动过去，没有（未签名放行）就删掉成品旁的陈旧 idsig，免得它冒充新包的。
+ */
+fun replaceApkAtomically(tmpApk: File, apk: File) {
+    try {
+        Files.move(
+            tmpApk.toPath(), apk.toPath(),
+            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING,
         )
-    }.configureEach { finalizedBy(injectIccoaDex) }
+    } catch (e: AtomicMoveNotSupportedException) {
+        // 同目录移动理论上都支持原子；不支持时退化为普通替换（仍是先备好
+        // 完整临时包再换，不存在写一半的成品）。
+        Files.move(tmpApk.toPath(), apk.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+    val tmpIdsig = File(tmpApk.absolutePath + ".idsig")
+    val apkIdsig = File(apk.absolutePath + ".idsig")
+    if (tmpIdsig.exists()) {
+        Files.move(tmpIdsig.toPath(), apkIdsig.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    } else {
+        apkIdsig.delete()
+    }
+}
+
+/**
+* 把 SDK dex 注入并重签。
+* 只处理调用方按变体算出的确切路径，不再扫描 outputs/apk 下全部存量 APK
+* （旧实现会把历史包一并重写重签，掩盖本次构建到底产出了什么）。
+* 全程只写临时文件，最后 replaceApkAtomically 换成品：注入失败不改旧包。
+*/
+fun injectIccoaDexInto(apk: File, isRelease: Boolean) {
+if (!sdkDex.exists() || sdkDex.length() == 0L) {
+throw GradleException(
+"ICCOA SDK dex 缺失或为空: ${sdkDex.absolutePath} —— 没有它 APK 装上也连不了手机，" +
+"拒绝静默跳过注入。请恢复 app/libs/icar-sdk.dex 后重新构建。"
+)
+}
+require(sdkDexBytes.isNotEmpty()) { "ICCOA SDK dex 已读入但 D8 重写产物为空: ${sdkDex.absolutePath}"}
+if (!apk.exists()) {
+throw GradleException(
+"本次构建未产出预期 APK: ${apk.absolutePath} —— 注入任务只处理本次变体产物，" +
+"不扫描 outputs 下的存量包顶替。请先确认 assemble 任务与产物命名。"
+)
+}
+val base = apk.name.removeSuffix(".apk")
+val tmpInjected = File(apk.parentFile, "$base-injected.apk")
+val tmpAligned = File(apk.parentFile, "$base-aligned.apk")
+val tmpSigned = File(apk.parentFile, "$base-signed.apk")
+try {
+// --- 1. 追加 classesN.dex（保留原压缩方式 + 剥离 META-INF 签名）---
+ZipFile(apk).use { zin ->
+val entries = zin.entries().toList()
+// ★ 幂等保护：注入任务每次 assemble 都跑；若 APK 里已有历史注入副本
+// （内容与 SDK dex 逐字节相同的 classesN.dex），必须先剔除，否则会再追加一份，
+// APK 每 build 膨胀一次（曾出现 classes5 + classes6 两份 SDK）。
+val staleCopies = entries.filter { e ->
+e.name.matches(Regex("classes\\d+\\.dex")) &&
+e.size == sdkDexBytes.size.toLong() &&
+zin.getInputStream(e).readBytes().contentEquals(sdkDexBytes)
+}.map { it.name}.toSet()
+if (staleCopies.isNotEmpty()) {
+logger.lifecycle(">>> [${apk.name}] 移除历史注入副本: ${staleCopies.joinToString(", ")}")
+}
+val kept = entries.filter { it.name!in staleCopies}
+val existing = kept.map { it.name}.toSet()
+var n = 2
+while (existing.contains("classes$n.dex")) n++
+val newName = "classes$n.dex"
+BufferedOutputStream(FileOutputStream(tmpInjected)).use { bos ->
+val zout = ZipOutputStream(bos)
+for (e in kept) {
+val fn = e.name
+if (fn.startsWith("META-INF/") &&
+(fn.endsWith(".RSA") || fn.endsWith(".SF") || fn.endsWith(".MF") ||
+fn.endsWith(".DSA") || fn.endsWith(".EC"))) continue
+val data = zin.getInputStream(e).readBytes()
+val ne = ZipEntry(fn)
+ne.method = e.method
+ne.size = e.size
+ne.crc = e.crc
+ne.time = e.time
+// STORED 必须 compressedSize == size；DEFLATED 不能预设（重压后大小会变）。
+if (e.method == ZipEntry.STORED) ne.compressedSize = e.size
+zout.putNextEntry(ne)
+zout.write(data)
+}
+val de = ZipEntry(newName)
+de.method = ZipEntry.DEFLATED
+zout.putNextEntry(de)
+zout.write(sdkDexBytes)
+zout.closeEntry()
+zout.close()
+}
+logger.lifecycle(">>> [${apk.name}] 已附加 $newName (${sdkDex.length()} B)")
+}
+
+// --- 2. zipalign ---
+runSigningTool(
+listOf(iccoaZipalign.absolutePath, "-p", "-f", "4", tmpInjected.absolutePath, tmpAligned.absolutePath),
+emptyMap(), "zipalign ${apk.name}"
+)
+
+// --- 3. 重签（release 用 signingConfigs.release，其余沿用默认 debug keystore）---
+require(iccoaApksignerJar.exists()) { "找不到 apksigner.jar：$iccoaApksignerJar"}
+val ksFile: File
+val keyAlias: String
+val ksPass: String
+val keyPass: String
+if (isRelease) {
+val problems = releaseSigningProblems()
+if (problems.isNotEmpty()) {
+if (!allowUnsignedRelease) {
+// verifyReleaseSigning 本应在打包前就拦下；走到这里说明有人绕过了它，
+// 仍然明确失败，不产出「注入了但没签名」的包冒充成品。
+throw GradleException(
+"release 重签无可用密钥（${problems.joinToString("；")}），拒绝输出未签名包。" +
+"补齐签名材料，或显式 -PallowUnsignedRelease=true。"
+)
+}
+// 未签名放行也走原子替换（且顺带清掉陈旧 .idsig），不直接覆写成品。
+replaceApkAtomically(tmpAligned, apk)
+logger.warn(">>> ${apk.name} -PallowUnsignedRelease=true → 已保留注入后的未签名包（需补签后才能安装）")
+logger.lifecycle(">>> ${apk.name} 已注入 ICCOA SDK（未签名）：${apk.absolutePath}")
+return
+}
+val cfg = androidExt.signingConfigs.getByName("release")
+ksFile = cfg.storeFile!!
+keyAlias = cfg.keyAlias!!
+ksPass = cfg.storePassword!!
+keyPass = cfg.keyPassword!!
+} else {
+if (!iccoaDebugKeystore.exists()) {
+throw GradleException("找不到 debug.keystore：$iccoaDebugKeystore —— 注入后无法重签，拒绝输出未签名 debug 包。")
+}
+ksFile = iccoaDebugKeystore
+keyAlias = "androiddebugkey"
+ksPass = "android"
+keyPass = "android"
+}
+val javaBin = File(System.getProperty("java.home"), "bin").let { bin ->
+listOf("java.exe", "java").map { File(bin, it)}.firstOrNull { it.exists()}?: File(bin, "java")
+}
+// 密码经 env: 传参，不出现在命令行（旧实现 pass:<明文>，ps aux 直接可见）。
+// 签到临时文件、verify 通过后才原子换成品：重签失败时旧包逐字节不动。
+runSigningTool(
+listOf(
+javaBin.absolutePath, "-jar", iccoaApksignerJar.absolutePath, "sign",
+"--ks", ksFile.absolutePath,
+"--ks-key-alias", keyAlias,
+"--ks-pass", "env:QPLAY_KS_PASS",
+"--key-pass", "env:QPLAY_KEY_PASS",
+"--out", tmpSigned.absolutePath, tmpAligned.absolutePath
+),
+mapOf("QPLAY_KS_PASS" to ksPass, "QPLAY_KEY_PASS" to keyPass),
+"apksigner 重签 ${apk.name}"
+)
+runSigningTool(
+listOf(
+javaBin.absolutePath, "-jar", iccoaApksignerJar.absolutePath, "verify",
+tmpSigned.absolutePath
+),
+emptyMap(),
+"apksigner 校验重签产物 ${apk.name}"
+)
+replaceApkAtomically(tmpSigned, apk)
+logger.lifecycle(">>> ${apk.name} 已注入 ICCOA SDK 并重签：${apk.absolutePath}")
+} finally {
+tmpInjected.delete()
+tmpAligned.delete()
+tmpSigned.delete()
+File(tmpSigned.absolutePath + ".idsig").delete()
+}
+}
+
+// 本次变体的确切产物路径：命名规则与 applicationVariants 里的 outputFileName 一一对应
+// （versionName 取自 defaultConfig，改版本号时自动跟随；debug 带 -debug，low/floating 带后缀）。
+val qplayVersionName = androidExt.defaultConfig.versionName
+?: throw GradleException("defaultConfig.versionName 未配置，无法定位变体产物")
+fun variantApkFile(flavor: String, buildType: String): File {
+val version = qplayVersionName + if (buildType == "debug") "-debug" else ""
+var name = "QPlay-$version.apk"
+if (lowEndBuild) name = name.removeSuffix(".apk") + "-low.apk"
+if (floatingWindow) name = name.removeSuffix(".apk") + "_floating.apk"
+return layout.buildDirectory.file("outputs/apk/$flavor/$buildType/$name").get().asFile
+}
+
+// 每变体一个注入任务，接入依赖图：assemble<Variant> -> inject<Variant> ->
+// package<Variant>。注入对象由构建图决定，与 outputs 目录里躺着什么存量包
+// 无关；多变体同跑也各注入各的。
+// 不用 finalizedBy：finalizer 在 assemble 失败时照样执行，会拿 outputs 里的
+// 存量旧包注入重签、把旧包改掉冒充本次产物。依赖图则相反——package 失败
+// 注入根本不跑；注入自身失败时原子替换保证旧包不动（见上）。
+// 单独跑 injectIccoaDex<Variant> 也成立：它依赖 package，会先打出本次包再注入。
+val injectTaskByVariant = mutableMapOf<String, org.gradle.api.tasks.TaskProvider<*>>()
+for (flavor in listOf("github", "playstore")) {
+    for (buildType in listOf("debug", "release")) {
+        val suffix = flavor.replaceFirstChar { it.uppercase() } + buildType.replaceFirstChar { it.uppercase() }
+        injectTaskByVariant[suffix] = tasks.register("injectIccoaDex$suffix") {
+            group = "build"
+            description = "Appends the ICCOA CarLink SDK dex into the $flavor/$buildType APK and re-signs it"
+            doLast { injectIccoaDexInto(variantApkFile(flavor, buildType), buildType == "release") }
+        }
+    }
+}
+
+// 旧的聚合任务名保留兼容已有命令（如 `assembleGithubDebug injectIccoaDex`）：
+// 注入已由 per-variant 依赖图完成，这里只做说明；单独跑它则明确报错，
+// 不再扫描 outputs 存量 APK 冒充本次产物。
+tasks.register("injectIccoaDex") {
+    group = "build"
+    description = "Compatibility alias: injection runs per-variant in the assemble dependency graph"
+    doLast {
+        val assembleInGraph = gradle.taskGraph.allTasks.any { it.name.startsWith("assemble") }
+        if (!assembleInGraph) {
+            throw GradleException(
+                "injectIccoaDex 不再扫描 outputs 存量 APK。请跑 assembleGithubDebug / " +
+                    "assembleGithubRelease（或 playstore 变体），注入会由 per-variant 依赖图自动完成。"
+            )
+        }
+        logger.lifecycle(">>> injectIccoaDex: 注入已由 per-variant 依赖图处理，本任务无额外动作")
+    }
+}
+
+// AGP 在配置后期才生成变体任务，tasks.named 不等待 → 放进 afterEvaluate 再挂。
+afterEvaluate {
+    injectTaskByVariant.forEach { (suffix, injectTask) ->
+        injectTask.configure { dependsOn("package$suffix") }
+        tasks.matching { it.name == "assemble$suffix" }.configureEach { dependsOn(injectTask) }
+    }
+    // 精确变体打包任务名（flavor 可缺省 = 聚合任务如 assembleRelease/bundleRelease）。
+    // 绝不用 startsWith+contains：assembleGithubReleaseUnitTest 之类单测汇编任务
+    // 名字里带 Release，会被误挂 verify 而在无签名材料时误拦 release 单测。
+    val variantPackageTask = Regex("^(assemble|bundle|package)(Github|Playstore)?(Debug|Release)$")
+    val variantReleasePackageTask = Regex("^(assemble|bundle|package)(Github|Playstore)?Release$")
+    val variantBundleTask = Regex("^bundle(Github|Playstore)?(Debug|Release)$")
+    val variantUnitTestTask = Regex("^test(Github|Playstore)(Debug|Release)UnitTest$")
+    // release 打包/出包前先验签名：package*Release 是 assemble 的依赖，挂它才能在打包前失败。
+    tasks.matching { variantReleasePackageTask.matches(it.name) }
+        .configureEach { dependsOn(verifyReleaseSigning) }
+    // bundle/AAB 无 ICCOA 注入 → 明确报错，不静默产出缺 SDK dex 的残缺包。
+    tasks.matching { variantBundleTask.matches(it.name) }
+        .configureEach { dependsOn(failBundleWithoutIccoaDex) }
+    // 守卫要尽早红：package 排在守卫之后（守卫不在图里时 mustRunAfter 无效，
+    // 不影响正常 assemble），避免先把包打完才发现 bundle 不支持。
+    tasks.matching { Regex("^package(Github|Playstore)?(Debug|Release)$").matches(it.name) }
+        .configureEach { mustRunAfter(failBundleWithoutIccoaDex) }
+    // 必备源码文件（baseline profile / fetch 脚本）防漏 add：打包与单测都查，
+    // fresh clone/CI 缺文件时直接红并点名，而不是静默降级。
+    tasks.matching { variantPackageTask.matches(it.name) || variantUnitTestTask.matches(it.name) }
+        .configureEach { dependsOn(verifyRequiredSourceFiles) }
 }

@@ -54,10 +54,9 @@ class CarPlayProjectionActivity : AppCompatActivity() {
             val holder = surfaceView.holder
             val w = holder.surfaceFrame.width().coerceAtLeast(640)
             val h = holder.surfaceFrame.height().coerceAtLeast(480)
-            // 重建要过 MFi + 建组，放后台线程，别卡主线程
-            Thread({
-                CarPlayRuntime.start(applicationContext, holder.surface ?: lastSurface, w, h, manual = true)
-            }, "carplay-manual-retry").start()
+            // 重建要过 MFi + 建组，放后台线程，别卡主线程；世代号在主线程捕获，
+            // 排队期间点了断开就放弃，不复活已停会话。
+            CarPlayRuntime.startAsync(applicationContext, holder.surface ?: lastSurface, w, h)
         }
 
         lifecycleScope.launch {
@@ -100,6 +99,11 @@ class CarPlayProjectionActivity : AppCompatActivity() {
 
         override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) {
             AppLog.i("CarPlayProjection: surfaceChanged ${w}x$h")
+            // 真补挂，不只打日志：surfaceCreated 的 attach 可能被新 start 世代
+            // 丢弃（会话启动占锁排队），或旋转只回调这里不回调 created。
+            // 同 Surface 同尺寸时 Runtime 内部去重，不重复 setSurface。
+            lastSurface = holder.surface
+            CarPlayRuntime.attachSurface(holder.surface, w, h)
         }
 
         override fun surfaceDestroyed(holder: SurfaceHolder) {

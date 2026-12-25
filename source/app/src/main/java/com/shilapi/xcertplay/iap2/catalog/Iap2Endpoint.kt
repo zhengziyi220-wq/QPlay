@@ -118,7 +118,18 @@ object Iap2Endpoints {
                 ),
             ),
             field(20, "VehicleInformation", Iap2WireType.GROUP),
-            field(21, "VehicleStatus", Iap2WireType.GROUP),
+            field(
+                21,
+                "VehicleStatus",
+                Iap2WireType.GROUP,
+                children = listOf(
+                    field(0, "componentID", Iap2WireType.U16),
+                    field(1, "name", Iap2WireType.STRING),
+                    field(3, "range", Iap2WireType.VOID),
+                    field(4, "outsideTemperature", Iap2WireType.VOID),
+                    field(5, "rangeWarning", Iap2WireType.VOID),
+                ),
+            ),
             field(22, "LocationInformation", Iap2WireType.GROUP),
             field(
                 24,
@@ -408,6 +419,41 @@ object Iap2Endpoints {
         Iap2Direction.IPHONE_TO_ACCESSORY,
     )
 
+    /**
+     * Vehicle status (module C). Field IDs mirror the identification VehicleStatus
+     * component (group 21): 3=range, 4=outside temperature, 5=range warning.
+     * There is no speed/gear field in this message; do not invent tags for them.
+     * Start carries the requested fields as void parameters with the same IDs.
+     */
+    val START_VEHICLE_STATUS_UPDATES = endpoint(
+        0xa100,
+        "StartVehicleStatusUpdates",
+        "Vehicle",
+        Iap2Direction.IPHONE_TO_ACCESSORY,
+        fields = listOf(
+            field(3, "range", Iap2WireType.VOID),
+            field(4, "outsideTemperature", Iap2WireType.VOID),
+            field(5, "rangeWarning", Iap2WireType.VOID),
+        ),
+    )
+    val VEHICLE_STATUS_UPDATE = endpoint(
+        0xa101,
+        "VehicleStatusUpdate",
+        "Vehicle",
+        Iap2Direction.ACCESSORY_TO_IPHONE,
+        fields = listOf(
+            field(3, "range", Iap2WireType.U16),
+            field(4, "outsideTemperature", Iap2WireType.I16),
+            field(5, "rangeWarning", Iap2WireType.U8),
+        ),
+    )
+    val STOP_VEHICLE_STATUS_UPDATES = endpoint(
+        0xa102,
+        "StopVehicleStatusUpdates",
+        "Vehicle",
+        Iap2Direction.IPHONE_TO_ACCESSORY,
+    )
+
     val START_POWER_UPDATES = endpoint(0xae00, "StartPowerUpdates", "Power", Iap2Direction.ACCESSORY_TO_IPHONE)
     val POWER_UPDATE = endpoint(0xae01, "PowerUpdate", "Power", Iap2Direction.IPHONE_TO_ACCESSORY)
     val STOP_POWER_UPDATES = endpoint(0xae02, "StopPowerUpdates", "Power", Iap2Direction.ACCESSORY_TO_IPHONE)
@@ -621,9 +667,9 @@ object Iap2Endpoints {
         DIGITAL_AUDIO_START,
         DIGITAL_AUDIO_INFORMATION_UPDATE,
         DIGITAL_AUDIO_STOP,
-        registryEndpoint(0xA100, "StartVehicleStatusUpdates", "Vehicle", Iap2Direction.IPHONE_TO_ACCESSORY),
-        registryEndpoint(0xA101, "VehicleStatusUpdate", "Vehicle", Iap2Direction.ACCESSORY_TO_IPHONE),
-        registryEndpoint(0xA102, "StopVehicleStatusUpdates", "Vehicle", Iap2Direction.IPHONE_TO_ACCESSORY),
+        START_VEHICLE_STATUS_UPDATES,
+        VEHICLE_STATUS_UPDATE,
+        STOP_VEHICLE_STATUS_UPDATES,
         registryEndpoint(0x5001, "NowPlayingUpdate", "Now Playing", Iap2Direction.IPHONE_TO_ACCESSORY),
         registryEndpoint(0x5003, "SetNowPlayingInfo", "Now Playing", Iap2Direction.ACCESSORY_TO_IPHONE),
         registryEndpoint(0x4C00, "StartMediaLibraryInformation", "Media Library", Iap2Direction.ACCESSORY_TO_IPHONE),

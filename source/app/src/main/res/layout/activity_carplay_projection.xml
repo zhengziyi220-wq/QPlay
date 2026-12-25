@@ -14,6 +14,7 @@
         android:id="@+id/carplay_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@drawable/bg_scenic"
         android:gravity="center"
         android:orientation="vertical"
         android:visibility="visible">
@@ -28,30 +29,32 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
             android:text="@string/carplay_connecting"
-            android:textColor="@android:color/white"
+            android:textColor="@color/da_text"
             android:textSize="20sp" />
 
         <!-- 明细：蓝牙配对 / 热点 / MFi / 等 iPhone 授权，逐条换。 -->
         <TextView
             android:id="@+id/carplay_status"
-            android:layout_width="match_parent"
+            android:maxWidth="680dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:gravity="center"
             android:paddingStart="40dp"
             android:paddingEnd="40dp"
-            android:textColor="#B3FFFFFF"
+            android:textColor="@color/da_muted"
             android:textSize="15sp" />
 
         <TextView
             android:id="@+id/carplay_hint"
-            android:layout_width="match_parent"
+            android:maxWidth="680dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
             android:paddingStart="40dp"
             android:paddingEnd="40dp"
-            android:textColor="#80FFFFFF"
+            android:textColor="@color/da_muted"
             android:textSize="13sp" />
     </LinearLayout>
 </FrameLayout>

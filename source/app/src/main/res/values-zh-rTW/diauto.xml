@@ -2,7 +2,7 @@
 <resources>
     <string name="da_brand">QPlay</string>
     <string name="da_tagline">QPlayCar · 車機端</string>
-    <string name="da_headline">手機內容，盡在車機大屏。</string>
+    <string name="da_headline">上車即連</string>
     <string name="da_description">把手機投屏到這塊車機螢幕或儀表板/HUD。\n在手機上開啟小米 CarWith、OPPO Car+ 車聯或 vivo Jovi InCar，選擇本車機即可開始。</string>
     <string name="da_connect">開始配對</string>
     <string name="da_open">開啟投屏</string>

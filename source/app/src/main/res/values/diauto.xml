@@ -20,21 +20,29 @@
       iCAR03 fork 视觉升级（0.2.2）：主色向现代饱和蓝收敛（#2563EB），
       背景更纯净（#F3F5F9），边框弱化一档 —— 与夜间板同构。
     -->
-    <color name="da_background">#F3F5F9</color>
-    <color name="da_surface">#FFFFFF</color>
-    <color name="da_border">#E3E8F0</color>
-    <color name="da_accent">#2563EB</color>
-    <color name="da_text">#0F1723</color>
-    <color name="da_muted">#5B6B84</color>
-    <!-- 状态色：授权成功勾选的绿色（浅色下需压深，否则白底上看不清） -->
-    <color name="da_ok">#1E8E5A</color>
-    <!-- 状态色：设置页「检查更新」红点（发现新版本） -->
-    <color name="update_badge">#D92D20</color>
-    <!-- 状态色：热点冲突警告（iCAR03，2026-11-17）——热点与 Wi-Fi Direct 抢射频，开着必连不上。 -->
-    <color name="da_warn">#D92D20</color>
+    <!--
+      E·实景氛围版（0.8.3）：全屏落日海岸实景（AI 生成背景图 bg_scenic_coast）+
+      深暖色毛玻璃面板 + 白色胶囊选中态。E 本身就是深色氛围，所以「浅色/白天」
+      这一档也不再是白底，而是标准氛围档；values-night 是更深一档（夜间档）。
+      深色开关取舍：两档只差明暗深浅，不再有白底模式 —— 这是 E 设计的刻意选择，
+      保证任何档位下白字压实景图都可读。da_accent=纯白、da_background=深暖色，
+      代码既有「选中=accent 底+background 字 / 未选=surface 底+text 字」逻辑
+      直接得到参考图的「选中白胶囊深字」，无需改选中逻辑。
+    -->
+    <color name="da_background">#1B120B</color>
+    <color name="da_surface">#B3241811</color>
+    <color name="da_border">#59FFFFFF</color>
+    <color name="da_accent">#FFFFFF</color>
+    <color name="da_text">#FFFFFF</color>
+    <color name="da_muted">#E8DACB</color>
+    <!-- 暖橙小标签色：分区标题/tagline/图标点缀，取自落日余晖，只做小面积强调 -->
+    <color name="da_warm">#FFC79A</color>
+    <color name="da_ok">#7EE2A8</color>
+    <color name="update_badge">#FF5A4E</color>
+    <color name="da_warn">#FF8A75</color>
     <string name="da_brand">QPlay</string>
     <string name="da_tagline">QPlayCAR · HEAD UNIT</string>
-    <string name="da_headline">Your phone, on your car screen.</string>
+    <string name="da_headline">Get in. It connects.</string>
     <string name="da_description">Mirror your phone to this screen or to the cluster / HUD.\nOpen Xiaomi CarWith, OPPO Car+ or vivo Jovi InCar on your phone and pick this car to start.</string>
     <string name="da_connect">Start pairing</string>
     <string name="da_open">Open projection</string>
@@ -43,29 +51,8 @@
     <string name="hotspot_off_notice">Car hotspot is OFF — the wireless radio is free for projection.</string>
     <string name="hotspot_on_warning">Tip: the car hotspot is ON and may compete with Wi-Fi Direct for the radio. If the wireless link fails, turn it off or switch to Car hotspot / USB.</string>
     <string name="hotspot_ap_on_notice">Car hotspot mode: the hotspot is ON. No manual join needed - just tap Connect. Keep it on, and pin it with the hotspot control tool if possible.</string>
-    <!-- 首页车机 IP（iCAR03，2026-11-28）：WiFi 站点 IP + adb 端口 5555，免用其他工具查地址。 -->
-    <string name="home_ip_label">HEAD UNIT IP · ADB PORT</string>
-    <string name="home_ip_address">%1$s:5555</string>
+    <!-- 无 WiFi 时的占位文案（CarLife 无线提示共用）。 -->
     <string name="home_ip_unavailable">No WiFi connection</string>
-    <!-- QQ 群（0.7.12 用户要求）：显示在首页 ADB 端口下面，报障/交流用。 -->
-    <string name="home_qq_group">QQ group: 1135896563</string>
-    <!-- Trouble-reporting guide (0.7.14): where to export the connection log. -->
-    <string name="home_log_guide">Can not connect? Open Settings -> View device info and copy/share the report (it includes the last connection log), then post it in the group.</string>
-    <!-- 手机连接指南（iCAR03，2026-11-28）：OPPO/通用 + 小米 CarWith。 -->
-    <string name="home_carlink_guide">PHONE SETUP GUIDE</string>
-    <string name="home_carlink_oppo">OPPO wireless: Car+ supports Wi-Fi Direct only (no car hotspot). Turn on phone Bluetooth -> pair with the car -> turn the car hotspot OFF -> pick the car in Car+.</string>
-    <string name="home_carlink_xiaomi">Xiaomi CarWith: enable it in Settings -> Connection &amp; sharing -> pair with the car over Bluetooth -> turn the car hotspot OFF (Wi-Fi Direct) -> connect.</string>
-    <string name="home_carlink_all_android">Every Android phone (OPPO included) can connect over USB; for wireless, follow the steps below.</string>
-    <!-- 0.7.14: wired guide - use the car's USB data port; the phone's USB popup confirms a valid data connection. -->
-    <string name="home_carlink_wired">Wired: with a data cable, plug the phone into a USB data port of the car. Charge-only ports carry no data and will not connect.</string>
-    <string name="home_carlink_wired_check">After plugging in, the phone should pop up USB debugging / file-transfer options - that popup is what confirms a valid connection. No popup: try another USB port or another data cable.</string>
-    <!-- Per-mode phone setup guide (0.7.1): CarPlay -> iPhone, HiCar -> Huawei/Honor. -->
-    <string name="home_carplay_iphone">iPhone: nothing to install. Pair the iPhone with the car under Settings → Bluetooth first.</string>
-    <string name="home_carplay_wireless">Wireless: join the car hotspot (or WLAN Direct) from the iPhone and CarPlay will discover the car; a USB cable also works.</string>
-    <string name="home_carplay_tip">If nothing shows up, check Settings → General → CarPlay on the iPhone.</string>
-    <string name="home_hicar_huawei">Huawei / Honor: open HiCar on the phone (Settings → More connections → HiCar, or the HiCar app).</string>
-    <string name="home_hicar_connect">Wireless: pair with the car Bluetooth first, then scan the QR code on this page with HiCar (or enter the connection code). Wired: plug in a USB cable.</string>
-    <string name="home_hicar_tip">HiCar works with Huawei / Honor phones only; for iPhone use the CarPlay tab.</string>
     <!-- 首页「软件更新检测升级」按钮（iCAR03，2026-11-28）：与设置页共用 UpdatePromptController。 -->
     <string name="home_update_check">Check for updates</string>
     <!-- 投屏分辨率档（iCAR03，2026-11-17）：主页直接选，2K 档把协商画布等比放大到长边 2560（默认）。 -->
@@ -133,6 +120,8 @@
     <!-- ── 2026-12-03 首页重排 / 模式分档 / 旋转显示 ── -->
     <string name="link_mode_label">CONNECTION</string>
     <string name="cast_res_label">RESOLUTION</string>
+    <string name="cast_settings_title">Projection settings</string>
+    <string name="wifi_mode_label">NETWORK MODE</string>
     <string name="home_rotate_display">Rotate display</string>
     <string name="home_carplay_check">Connect CarPlay</string>
     <string name="home_rotate_toast_landscape">Switched to landscape — the cast canvas follows on the next connection.</string>
@@ -148,7 +137,7 @@
     <string name="mode_settings_carlink_hint">Connection method, resolution and frame rate.</string>
     <string name="mode_settings_carplay">CarPlay settings</string>
     <string name="carplay_steps_title">Pairing steps</string>
-    <string name="mode_settings_carplay_hint">iPhone Bluetooth pairing steps and hotspot tips.</string>
+    <string name="mode_settings_carplay_hint">Wired network, HEVC, instrument cluster, audio, microphone and more.</string>
     <string name="hicar_bt_address_invalid">Invalid Bluetooth address format, expected AA:BB:CC:DD:EE:FF</string>
     <!-- 三模式各自的档位说明：切模式时同步换掉，并据此显示/隐藏对应的 Tab。 -->
     <string name="mode_hint_carlink">ICCOA CarLink (Xiaomi / OPPO / vivo) · wireless or USB · 2K / 1080p · 30 / 60 fps</string>

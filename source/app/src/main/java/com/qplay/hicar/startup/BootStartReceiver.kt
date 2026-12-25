@@ -15,7 +15,9 @@ import com.qplay.hicar.HiCarApp
 import io.github.gcbond.openhc.platform.log.Log
 
 /**
- * 开机广播接收器（清单里默认停用，设置「开机自动打开 OpenHC」打开时才启用）。冷启动和熄火后再点火都走这里。
+ * 开机广播接收器（清单里默认停用，「开机进上次协议」统一开关打开时由 BootStart.syncReceiver 启用）。
+ * 冷启动和熄火后再点火都走这里。统一开关关着、或上次协议不是 HiCar 时不打开界面
+ * （CarPlay 由 BootCompleteReceiver 直进投屏页，这边不能拉首页抢前台）。
  *
  * 默认只打开界面，不起服务，连接要的前台服务由界面打开后发起（[BootLaunchWatch]）。
  * 设置「开机静默连接」开着时不打开界面，在后台起前台服务等待（[SilentBootWatch]），后台开始不了再改走打开界面。
@@ -41,11 +43,17 @@ class BootStartReceiver : BroadcastReceiver() {
         } else {
             Log.i("BootStart", "Direct Boot 收到开机广播：跳过热点/扫描恢复，等用户解锁")
         }
-        if (app is HiCarApp && BootStart.isSilent(app)) {
-            SilentBootWatch(app, goAsync()).start()
-        } else {
-            BootLaunchWatch(app, goAsync()).start()
-        }
+        // 自愈同步：统一开关已关但接收器还启用着（例如开关切换时没同步到），这次先停用。
+        BootStart.syncReceiver(app)
+        // 开机拉起只有一个入口：BootCompleteReceiver（统一开关/boot-loop/防重复
+        // 都在那边，HiCar 目标由它拉首页并按档位起链）。本接收器不再拉界面/起链，
+        // 免得同一条 BOOT_COMPLETED 被两个接收器重复拉起（见 BootStartPolicy.shouldLaunchOnBoot）。
+        Log.i(
+            BootStart.TAG,
+            "收到开机广播：只做恢复，拉起交给 BootCompleteReceiver" +
+                "（开机进上次协议=${BootStart.unifiedAutoEnterEnabled(app)}，" +
+                "上次协议是 HiCar=${BootStart.lastProtocolIsHiCar(app)}）",
+        )
     }
 }
 

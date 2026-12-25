@@ -44,6 +44,17 @@ class SettingsActivity : BaseActivity() {
         theme.applyStyle(R.style.ThemeOverlay_DiAutoSettings, true)
         setContentView(R.layout.activity_settings)
 
+        // 0.8.6 横屏限宽：设置内容（含全部子页）限在 1040dp 居中列，超宽屏不再拉满；
+        // 两侧露出 wrapper 的实景底。竖屏 padding=0、底图隐藏，与 0.8.5 完全一致。
+        val cfg = resources.configuration
+        if (cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp > 1040) {
+            val sidePad = ((cfg.screenWidthDp - 1040) / 2 *
+                resources.displayMetrics.density).toInt()
+            findViewById<View>(R.id.settings_nav_host)?.setPadding(sidePad, 0, sidePad, 0)
+            findViewById<View>(R.id.settings_bg_image)?.visibility = View.VISIBLE
+            findViewById<View>(R.id.settings_bg_scrim)?.visibility = View.VISIBLE
+        }
+
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.settings_nav_host) as NavHostFragment
         val navController = navHostFragment.navController
 

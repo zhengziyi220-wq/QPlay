@@ -283,6 +283,8 @@ class SettingsAdapter : ListAdapter<SettingItem, RecyclerView.ViewHolder>(Settin
                 // Manual selection state handling
                 val isSelected = index == setting.selectedIndex
                 button.isChecked = isSelected
+                // 选中态加粗，不只靠白底（0.8.5）。
+                button.setTypeface(null, if (isSelected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                 
                 // Bring active button to front so its 2dp border wins the overlap
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -296,11 +298,13 @@ class SettingsAdapter : ListAdapter<SettingItem, RecyclerView.ViewHolder>(Settin
                 button.setOnClickListener {
                     if (index != setting.selectedIndex) {
                         // Instant UI feedback: uncheck all, check this one
-                        visibleButtons.forEach { 
-                            it.isChecked = false 
+                        visibleButtons.forEach {
+                            it.isChecked = false
+                            it.setTypeface(null, android.graphics.Typeface.NORMAL)
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) it.elevation = 0f
                         }
                         button.isChecked = true
+                        button.setTypeface(null, android.graphics.Typeface.BOLD)
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) button.elevation = 2f
                         
                         setting.onOptionSelected(index)

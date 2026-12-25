@@ -66,8 +66,6 @@
     <string name="gps_for_navigation_description">استخدام GPS للملاحة</string>
     <string name="enabled">مفعل</string>
     <string name="disabled">معطل</string>
-    <string name="resolution">الدقة</string>
-    <string name="change_resolution">تغيير الدقة</string>
     <string name="change_dpi">تغيير DPI</string>
     <string name="change_view_mode">تغيير وضع العرض</string>
     <string name="view_mode">وضع العرض</string>
@@ -166,8 +164,6 @@
     <string name="auto_start_settings">إعدادات التشغيل التلقائي</string>
     <string name="auto_start_settings_description">تهيئة متى يبدأ التطبيق تلقائياً</string>
     <string name="auto_start_oem_warning">قد يتطلب هذا الجهاز تفعيل التشغيل التلقائي وإزالة تحسين البطارية أو قيود الخلفية لهذا التطبيق.\n\nفي أجهزة الوسائط المتعددة التي تحتوي على التشغيل السريع (Quick Boot)، قد لا يعمل التشغيل التلقائي. ابحث عن \"DuraSpeed\" في إعدادات النظام وقم بتفعيل هذا التطبيق هناك. في بعض الأجهزة، يكون DuraSpeed مخفياً وقد تحتاج إلى تطبيق مثل \"Hidden Settings\" للعثور عليه. إذا لم يكن لديك DuraSpeed، حاول تعطيل التشغيل السريع.</string>
-    <string name="auto_start_on_boot_label">التشغيل عند الإقلاع</string>
-    <string name="auto_start_on_boot_description">فتح التطبيق تلقائيًا عند بدء تشغيل الجهاز. يتطلب إذن \'العرض فوق التطبيقات الأخرى\' على Android 10+</string>
     <string name="auto_start_screen_on_label">التشغيل عند تشغيل الشاشة</string>
     <string name="auto_start_screen_on_description">فتح التطبيق في كل مرة يتم فيها تشغيل الشاشة. مثالي لأجهزة الراديو التي لا تنطفئ تمامًا أو تستخدم أوضاع التشغيل السريع حيث لا تعمل خيارات التشغيل التلقائي الأخرى. غير موصى به للهواتف أو الأجهزة اللوحية.</string>
     <string name="select_bt_device">اختر جهاز البلوتوث</string>
@@ -179,7 +175,6 @@
     <string name="open_settings">الإعدادات</string>
     <string name="wireless_connection_settings">اتصال لاسلكي</string>
     <string name="right_hand_drive">القيادة على اليمين</string>
-    <string name="right_hand_drive_description">ضبط واجهة المستخدم للقيادة على الجانب الأيمن</string>
     <string name="category_graphic">الرسوميات</string>
     <string name="custom_insets">حواف مخصصة (هوامش)</string>
     <string name="inset_top">أعلى</string>
@@ -190,8 +185,6 @@
 
     <!-- Video Settings -->
     <string name="category_video">الفيديو</string>
-    <string name="force_software_decoding">فرض فك التشفير البرمجي</string>
-    <string name="force_software_decoding_description">قد يحل مشاكل على بعض الأجهزة، لكنه أقل كفاءة</string>
     <string name="wireless_mode">وضع لاسلكي</string>
     <string name="wireless_mode_description">اختر كيفية اتصال التطبيق لا سلكيا (قائمة يدوية، بحث تلقائي عن الهاتف، أو وضع التشغيل اللاسلكي)</string>
     <string-array name="wireless_connection_modes">
@@ -213,8 +206,6 @@
     <string name="move_up">تحريك للأعلى</string>
     <string name="move_down">تحريك للأسفل</string>
     <string name="auto_connecting_single_usb">جار الاتصال تلقائيا بجهاز USB…</string>
-    <string name="video_codec">ترميز الفيديو</string>
-    <string name="fps_limit">حد معدل الإطارات</string>
     <string name="save">حفظ</string>
     <string name="save_and_restart">حفظ (يلزم إعادة الاتصال)</string>
     <string name="add_new">إضافة جديد</string>
@@ -421,31 +412,9 @@
     <string name="bt_not_enabled">معلومات: البلوتوث معطل.</string>
 
     <!-- Vehicle Info Settings -->
-    <string name="vehicle_info_settings">معلومات المركبة</string>
-    <string name="vehicle_info_settings_description">خصص كيف تظهر مركبتك على هاتفك</string>
     <string name="ui_scale">مقياس واجهة المستخدم</string>
     <string name="ui_scale_home">الشاشة الرئيسية</string>
     <string name="ui_scale_settings">شاشة الإعدادات</string>
-    <string name="category_vehicle">المركبة</string>
-    <string name="category_head_unit">وحدة الوسائط</string>
-    <string name="vehicle_display_name_label">اسم العرض</string>
-    <string name="vehicle_display_name_description">الاسم المعروض على هاتفك لهذه المركبة</string>
-    <string name="vehicle_make_label">الشركة المصنعة</string>
-    <string name="vehicle_make_description">الشركة المصنعة للمركبة (مثل Honda، Toyota)</string>
-    <string name="vehicle_model_label">الطراز</string>
-    <string name="vehicle_model_description">طراز المركبة (مثل Civic، Corolla)</string>
-    <string name="vehicle_year_label">السنة</string>
-    <string name="vehicle_year_description">سنة المركبة</string>
-    <string name="vehicle_id_label">معرف المركبة</string>
-    <string name="vehicle_id_description">معرف داخلي فقط. تغييره سيجعل هاتفك يكتشف هذا كمركبة مختلفة، مما يعيد تعيين تفضيلات Android Auto لهذه السيارة.</string>
-    <string name="head_unit_make_label">الشركة المصنعة</string>
-    <string name="head_unit_make_description">الشركة المصنعة لوحدة الوسائط</string>
-    <string name="head_unit_make_hint">يعرض هاتفك هذا الاسم في إعدادات Android Auto.</string>
-    <string name="head_unit_model_label">الطراز</string>
-    <string name="head_unit_model_description">طراز وحدة الوسائط</string>
-    <string name="vehicle_year_error_invalid">أدخل سنة صالحة</string>
-    <string name="vehicle_year_error_max">لا يمكن أن تكون السنة بعد %1$d</string>
-    <string name="vehicle_info_restart_note">يتم إرسال هذه البيانات إلى Android Auto في كل مرة تتصل فيها.</string>
     <string name="not_supported_nativeaa">يبدو أن الاتصال اللاسلكي الأصلي غير مدعوم</string>
     <string name="not_supported_nativeaa_desc">قد لا يدعم جهازك ميزات Bluetooth أو Wi-Fi المطلوبة للاتصال اللاسلكي الأصلي. يمكنك تجربته على أي حال، ولكن إذا فشل، يرجى استخدام وضع \"Wireless Helper\" أو \"تلقائي (خادم وحدة الرأس)\" بدلاً من ذلك.</string>
     <string name="wait_for_wifi">انتظار WiFi قبل WiFi Direct</string>
@@ -688,7 +657,6 @@
     <string name="onb_night_light_sensor_available">تم اكتشاف مستشعر ضوء، لذا يمكن للوضع التلقائي أن يتبع الضوء المحيط.</string>
     <string name="onb_night_no_light_sensor">لم يتم اكتشاف مستشعر ضوء، لذا يتبع الوضع التلقائي الشروق والغروب.</string>
     <string name="onb_ready_title">كل شيء جاهز</string>
-    <string name="onb_ready_summary">الاتصال: %1$s\nالدقة: %2$s\nالترميز: %3$s\n\nيمكنك ضبط كل شيء بدقة في الإعدادات.</string>
 
     <!-- Onboarding wizard (round 2) -->
     <string name="onb_language_help">اختر لغة التطبيق.</string>
@@ -717,22 +685,9 @@
     <string name="connection_kind_all">الكل</string>
     <string name="onb_connection_all_detail">يعرض إعدادات USB وWiFi معًا.</string>
     <string name="onb_connection_warning">اختيار نوع الاتصال يخفي الإعدادات غير المنطبقة في الوضعين الأساسي والمتقدم. لرؤيتها مجددًا، اختر لاحقًا وضعًا آخر من إعدادات الاتصال.</string>
-    <string name="resolution_recommended_format">%1$s (موصى به)</string>
-    <string name="resolution_high_bandwidth_format">%1$s · نطاق ترددي عالٍ</string>
-    <string name="resolution_too_high_title">الدقة أعلى من الشاشة</string>
-    <string name="resolution_too_high_message">هذه أعلى مما تدعمه شاشتك. تقتصر الصورة على ما يمكن لشاشتك عرضه (%1$s)، لذا فإن الدقة الأعلى تستهلك نطاقًا تردديًا أكبر فقط دون تحسين الجودة.</string>
-    <string name="resolution_high_bandwidth_title">يلزم نطاق ترددي أعلى</string>
-    <string name="resolution_high_bandwidth_message">تستهلك هذه الدقة نطاقًا تردديًا أكبر بكثير وتحتاج اتصالًا قويًا: شبكة WiFi جيدة بتردد 5GHz أو اتصال USB مستقر. إذا لاحظت تقطعًا، فاختر دقة أقل.</string>
-    <string name="resolution_use_anyway">استخدام على أي حال</string>
-    <string name="resolution_use_recommended">استخدام الموصى به</string>
     <string name="dpi_automatic_desc_format">يستخدم كثافة الجهاز (%1$d DPI)</string>
     <string name="dpi_input_hint">DPI</string>
     <string name="onb_dpi_huge">ضخم</string>
-    <string name="onb_vehicle_title">سيارتك</string>
-    <string name="onb_vehicle_input_hint">العلامة أو الاسم</string>
-    <string name="onb_vehicle_help_aa">يُرسَل هذا الاسم إلى Android Auto. ويظهر في سجل اتصالات هاتفك وعلى شاشة الترحيب في Android Auto.</string>
-    <string name="onb_vehicle_help_advanced">يمكنك ضبط المزيد من تفاصيل مركبتك في علامة التبويب المتقدمة. نحن لا نستخدم هذه البيانات؛ تُرسَل فقط إلى Android Auto لأنه يطلبها.</string>
-    <string name="onb_summary_vehicle_format">المركبة: %1$s</string>
     <string name="sunrise_reference_help">النقطة المرجعية المستخدمة لحساب وقت الشروق والغروب. اختر موقعك مرة واحدة؛ يعمل بدون نظام تحديد المواقع.</string>
 
     <string name="support">الإبلاغ عن مشكلة</string>
@@ -795,32 +750,6 @@
     <string name="perm_write_settings_help">يتيح للتطبيق تشغيل نقطة الاتصال تلقائياً للاتصالات اللاسلكية.</string>
     <string name="perm_storage_title">التخزين</string>
     <string name="perm_storage_help">مطلوب لنسخ الإعدادات احتياطياً واستعادتها واختيار صورة تحميل مخصصة.</string>
-    <string name="onb_vehicle_help_sideload">اختيار علامة سيارة حقيقية يعرض شعارها على زر الخروج في Android Auto، لكنه يخفي التطبيقات المثبتة من خارج Play Store. أبقِ Google أو Open Headunit إذا كنت تستخدم تلك التطبيقات.</string>
-    <string-array name="vehicle_brands">
-        <item>Google</item>
-        <item>Android</item>
-        <item>Audi</item>
-        <item>BMW</item>
-        <item>Chevrolet</item>
-        <item>Chrysler</item>
-        <item>Fiat</item>
-        <item>Ford</item>
-        <item>Honda</item>
-        <item>Hyundai</item>
-        <item>Jeep</item>
-        <item>Kia</item>
-        <item>Mazda</item>
-        <item>Mercedes-Benz</item>
-        <item>Nissan</item>
-        <item>Peugeot</item>
-        <item>Renault</item>
-        <item>Subaru</item>
-        <item>Suzuki</item>
-        <item>Tesla</item>
-        <item>Toyota</item>
-        <item>Volkswagen</item>
-        <item>Volvo</item>
-    </string-array>
     <string name="dpi_size_s">S</string>
     <string name="dpi_size_m">M</string>
     <string name="dpi_size_l">L</string>
@@ -856,7 +785,6 @@
     <string name="boot_loop_paused_title">تم إيقاف بدء الاتصال اللاسلكي مؤقتاً</string>
     <string name="boot_loop_paused_generic">أُعيد تشغيل هذا الجهاز ثلاث مرات متتالية بعد بدء الاتصال اللاسلكي في Open Headunit، لذلك لم يُفعّل هذه المرة. ما زال USB يعمل. افتح التطبيق لإعادة تفعيله.</string>
     <string name="boot_loop_paused_native_wifi_direct">أُعيد تشغيل الجهاز ثلاث مرات متتالية بعد بدء الاتصال اللاسلكي في Open Headunit، لذلك أُوقف هذه المرة. في بعض وحدات القيادة، تتسبب شريحة Wi-Fi في تعطل النظام عند انضمام الهاتف إلى شبكة Wi-Fi Direct. جرّب وضع نقطة اتصال وحدة القيادة في Android Auto. ما زال USB يعمل.</string>
-    <string name="vehicle_make_hint">تعرض علامة السيارة شعارها على زر الخروج في Android Auto، لكنها تخفي التطبيقات المثبتة من خارج Play Store. أعد اختيار Google لإظهار تلك التطبيقات.</string>
     <string name="external_bt_nativeaa">الاتصال اللاسلكي الأصلي غير مدعوم على هذه الوحدة</string>
     <string name="external_bt_nativeaa_desc">تستخدم هذه الوحدة وحدة Bluetooth خاصة (%1$s) بدلاً من الواجهة التي يتيحها Android للتطبيقات. يقترن الهاتف بها، لذا لا تصل إليه بيانات Bluetooth من التطبيق؛ وقد يبدو الاتصال جارياً ثم يتوقف.\n\nهذا قيد في العتاد ولا يمكن تجاوزه من التطبيق. استخدم USB أو وضع Wireless Helper أو Auto (Headunit Server)، فهي لا تحتاج إلى مصافحة Bluetooth.</string>
     <string name="manual_secondary_bt_service_title">راديو ثانوي يدوي</string>

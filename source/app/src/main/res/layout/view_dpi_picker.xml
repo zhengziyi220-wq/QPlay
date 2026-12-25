@@ -56,7 +56,17 @@
             android:paddingStart="0dp"
             android:paddingEnd="0dp"
             android:contentDescription="@string/onb_dpi_small"
-            android:text="@string/dpi_size_s" />
+            android:text="@string/dpi_size_s"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:minHeight="52dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="26dp"
+                    app:elevation="0dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/dpi_tab_medium"
@@ -69,7 +79,17 @@
             android:paddingStart="0dp"
             android:paddingEnd="0dp"
             android:contentDescription="@string/onb_dpi_medium"
-            android:text="@string/dpi_size_m" />
+            android:text="@string/dpi_size_m"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:minHeight="52dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="26dp"
+                    app:elevation="0dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/dpi_tab_large"
@@ -82,7 +102,17 @@
             android:paddingStart="0dp"
             android:paddingEnd="0dp"
             android:contentDescription="@string/onb_dpi_large"
-            android:text="@string/dpi_size_l" />
+            android:text="@string/dpi_size_l"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:minHeight="52dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="26dp"
+                    app:elevation="0dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/dpi_tab_huge"
@@ -95,7 +125,17 @@
             android:paddingStart="0dp"
             android:paddingEnd="0dp"
             android:contentDescription="@string/onb_dpi_huge"
-            android:text="@string/dpi_size_xl" />
+            android:text="@string/dpi_size_xl"
+                    app:backgroundTint="@color/da_toggle_bg"
+                    android:textColor="@color/da_toggle_text"
+                    app:strokeColor="@color/da_toggle_stroke"
+                    app:strokeWidth="1dp"
+                    app:iconTint="@color/da_toggle_text"
+                    android:minHeight="52dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="26dp"
+                    app:elevation="0dp" />
 
     </com.google.android.material.button.MaterialButtonToggleGroup>
 

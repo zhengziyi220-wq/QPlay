@@ -32,8 +32,13 @@ internal object UsbAutoConnect {
     val changes: StateFlow<Int> = mutableChanges.asStateFlow()
 
     fun isEnabled(context: Context): Boolean = try {
-        context.packageManager.getComponentEnabledSetting(component(context)) ==
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        // 清单里别名默认 enabled=true：没切换过的人组件状态是 DEFAULT，
+        // 那就是「开」，不能只认显式 ENABLED（旧实现把绝大多数人读成关，
+        // 无线开机回连被 waitForCable 挡死、USB 授权宽限也永远不给）。
+        UsbAutoConnectPolicy.componentEnabled(
+            context.packageManager.getComponentEnabledSetting(component(context)),
+            manifestDefaultEnabled = true,
+        )
     } catch (e: RuntimeException) {
         false
     }
@@ -79,4 +84,15 @@ object UsbAutoConnectPolicy {
      */
     fun permissionGraceMs(enabled: Boolean, attachAccepted: Boolean): Long =
         if (enabled && attachAccepted) PERMISSION_GRACE_MS else 0L
+
+    /**
+     * 组件实际启没启用：显式 ENABLED 是开，显式 DISABLED（含 DISABLED_USER /
+     * DISABLED_UNTIL_USED）是关，DEFAULT 回落清单里的 android:enabled。
+     * [state] 是 PackageManager.COMPONENT_ENABLED_STATE_* 的值。
+     */
+    fun componentEnabled(state: Int, manifestDefaultEnabled: Boolean): Boolean = when (state) {
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> manifestDefaultEnabled
+        else -> false
+    }
 }
