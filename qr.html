@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<title>QPlay 离线诊断解码</title>
+<style>
+body{margin:auto;max-width:760px;padding:16px;font:16px/1.5 sans-serif;background:#121417;color:#e8eaed}
+textarea{width:100%;box-sizing:border-box;min-height:180px;background:#20252c;color:#fff;border:1px solid #67717f}
+button{padding:12px 16px;margin:8px 0;font-size:16px}
+</style>
+</head>
+<body>
+<h1>QPlay 离线诊断解码</h1>
+<p>请将同一份报告的 QP2 文本逐行粘贴到下方。建议下载后本地打开；本页不使用网络或浏览器持久存储。仅对 QP2 格式有效。</p>
+<textarea id="paste" spellcheck="false" aria-label="QP2 分片" maxlength="32768"></textarea>
+<button id="decode">解码</button><button id="reset">清空</button>
+<p id="status" role="status"></p>
+<textarea id="out" readonly aria-label="解码后的诊断摘要" hidden></textarea>
+<script>
+'use strict';
+// Bounded raw DEFLATE decoder adapted from deku772/QPlay 0.9.7.
+var LBASE=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+var LEXTRA=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+var DBASE=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+var DEXTRA=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+var CLORDER=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+
+function buildHuffman(lengths){
+  var count=new Int32Array(16), i;
+  for(i=0;i<lengths.length;i++){var l=lengths[i];if(l>15)throw Error('bad code length');if(l)count[l]++;}
+  var next=new Int32Array(16), c=0;
+  for(var b=1;b<=15;b++){next[b]=c;c=(c+count[b])<<1;}
+  var map=new Map();
+  for(i=0;i<lengths.length;i++){if(lengths[i])map.set((lengths[i]<<16)|(next[lengths[i]]++),i);}
+  return function(readBit){
+    var code=0;
+    for(var len=1;len<=15;len++){code=(code<<1)|readBit();var s=map.get((len<<16)|code);if(s!==undefined)return s;}
+    throw Error('bad huffman code');
+  };
+}
+
+function inflateRaw(data){
+  var pos=0, bitBuf=0, bitCnt=0, out=[];
+  function emit(v){if(out.length>=49152)throw Error('Report exceeds 48 KiB');out.push(v);}
+  function bits(n){
+    while(bitCnt<n){
+      if(pos>=data.length)throw Error('数据不完整');
+      bitBuf|=data[pos++]<<bitCnt;bitCnt+=8;
+    }
+    var v=bitBuf&((1<<n)-1);bitBuf>>>=n;bitCnt-=n;return v;
+  }
+  function bit(){return bits(1);}
+  var fixedLit=null, fixedDist=null;
+  function fixedTrees(){
+    if(fixedLit)return;
+    var ll=new Array(288),dl=new Array(32),i;
+    for(i=0;i<288;i++)ll[i]=i<144?8:i<256?9:i<280?7:8;
+    for(i=0;i<32;i++)dl[i]=5;
+    fixedLit=buildHuffman(ll);fixedDist=buildHuffman(dl);
+  }
+  while(true){
+    var final=bits(1), type=bits(2);
+    if(type===0){
+      pos-=bitCnt>>3;bitBuf=0;bitCnt=0;
+      if(pos+4>data.length)throw Error('数据不完整');
+      var len=data[pos]|(data[pos+1]<<8), nlen=data[pos+2]|(data[pos+3]<<8);
+      if(((len^0xffff)&0xffff)!==nlen)throw Error('stored block 校验失败');
+      pos+=4;
+      for(var k=0;k<len;k++){if(pos>=data.length)throw Error('数据不完整');emit(data[pos++]);}
+    }else if(type===1||type===2){
+      var llDecode, dDecode;
+      if(type===1){fixedTrees();llDecode=fixedLit;dDecode=fixedDist;}
+      else{
+        var hlit=257+bits(5), hdist=1+bits(5), hclen=4+bits(4);
+        var cl=new Array(19).fill(0);
+        for(var j=0;j<hclen;j++)cl[CLORDER[j]]=bits(3);
+        var clDecode=buildHuffman(cl), all=[];
+        while(all.length<hlit+hdist){
+          var s=clDecode(bit);
+          if(s<16)all.push(s);
+          else if(s===16){var r=3+bits(2),p=all[all.length-1];if(p===undefined)throw Error('invalid repeat');while(r--)all.push(p);}
+          else if(s===17){var r2=3+bits(3);while(r2--)all.push(0);}
+          else{var r3=11+bits(7);while(r3--)all.push(0);}
+        }
+        if(all.length!==hlit+hdist)throw Error('invalid tree length');
+        llDecode=buildHuffman(all.slice(0,hlit));
+        dDecode=buildHuffman(all.slice(hlit,hlit+hdist));
+      }
+      while(true){
+        var sym=llDecode(bit);
+        if(sym<256)emit(sym);
+        else if(sym===256)break;
+        else{
+          var li=sym-257;
+          if(li<0||li>=LBASE.length)throw Error('bad length symbol');
+          var length=LBASE[li]+bits(LEXTRA[li]);
+          var ds=dDecode(bit);
+          var dist=DBASE[ds]+bits(DEXTRA[ds]);
+          var start=out.length-dist;
+          if(ds>=DBASE.length||start<0||!Number.isFinite(start))throw Error('bad distance');
+          for(var m=0;m<length;m++)emit(out[start+m]);
+        }
+      }
+    }else throw Error('无效的 deflate 块类型');
+    if(final)break;
+  }
+  if(pos!==data.length)throw Error('Trailing compressed data');
+  return new Uint8Array(out);
+}
+
+function base32Decode(s){
+  var A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', map={}, i;
+  for(i=0;i<A.length;i++)map[A[i]]=i;
+  s=s.replace(/=+$/,'').toUpperCase();
+  var buf=0,bits=0,out=[];
+  for(i=0;i<s.length;i++){
+    var v=map[s[i]];
+    if(v===undefined)throw Error('Base32 字符非法：'+s[i]);
+    buf=(buf<<5)|v;bits+=5;
+    if(bits>=8){bits-=8;out.push((buf>>bits)&0xff);}
+  }
+  return new Uint8Array(out);
+}
+
+
+function base32Encode(data){
+  var A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',out='',buf=0,bits=0;
+  for(var i=0;i<data.length;i++){buf=(buf<<8)|data[i];bits+=8;
+    while(bits>=5){bits-=5;out+=A[(buf>>>bits)&31];}}
+  if(bits)out+=A[(buf<<(5-bits))&31];return out;
+}
+async function decodeReport(text){
+  if(text.length>32768)throw Error('输入过长');
+  var chunks={},total=0,digest='',lines=text.split(/\r?\n/).filter(function(x){return x.trim();});
+  for(var i=0;i<lines.length;i++){
+    var m=/^QP2:([A-F0-9]{64}):([1-8]):([0-7]):([A-Z2-7]{1,1800})$/.exec(lines[i].trim());
+    if(!m)throw Error('无效 QP2 分片');
+    var n=Number(m[2]),idx=Number(m[3]),payload=m[4];
+    if(idx>=n||(idx<n-1&&payload.length!==1800))throw Error('分片序号或长度错误');
+    if(total&&(total!==n||digest!==m[1]))throw Error('不能混合不同报告');
+    if(chunks[idx]&&chunks[idx]!==payload)throw Error('重复分片内容不一致');
+    total=n;digest=m[1];chunks[idx]=payload;
+  }
+  if(!total||Object.keys(chunks).length!==total)throw Error('分片不完整');
+  var joined='';
+  for(var j=0;j<total;j++)joined+=chunks[j];
+  var raw=base32Decode(joined);
+  if(base32Encode(raw)!==joined)throw Error('Base32 校验失败');
+  if(!window.crypto||!window.crypto.subtle)throw Error('浏览器不支持校验，请使用本地 Python 解码工具');
+  var hash=new Uint8Array(await window.crypto.subtle.digest('SHA-256',raw));
+  var hex=Array.from(hash,function(b){return ('0'+b.toString(16)).slice(-2);}).join('').toUpperCase();
+  if(hex!==digest)throw Error('报告校验失败');
+  return new TextDecoder('utf-8',{fatal:true}).decode(inflateRaw(raw));
+}
+var paste=document.getElementById('paste'),out=document.getElementById('out'),status=document.getElementById('status');
+var generation=0;
+document.getElementById('decode').onclick=async function(){
+  var g=++generation;out.hidden=true;out.value='';status.textContent='校验中…';
+  try{
+    var text=await decodeReport(paste.value);
+    if(g!==generation)return;
+    out.value=text;out.hidden=false;status.textContent='已解码，请检查后自行复制';
+  }catch(e){if(g===generation)status.textContent='解码失败：'+e.message;}
+};
+document.getElementById('reset').onclick=function(){
+  generation++;paste.value='';out.value='';out.hidden=true;status.textContent='';
+};
+</script>
+</body>
+</html>

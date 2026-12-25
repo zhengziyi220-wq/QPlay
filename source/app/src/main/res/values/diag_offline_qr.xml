@@ -1,0 +1,11 @@
+<resources>
+    <string name="device_info_qr_title">Offline diagnostic QR</string>
+    <string name="device_info_qr_preview">Review the data before generating a QR code</string>
+    <string name="device_info_qr_generate">Generate QR</string>
+    <string name="device_info_qr_failed">Could not generate the diagnostic QR</string>
+    <string name="device_info_qr_hint">Scan or copy the plain QP2 text. Paste all parts into the locally downloaded qr.html or tools/decode_qrplay.py. No network upload is needed.</string>
+    <string name="device_info_qr_page">%1$d / %2$d</string>
+    <string name="device_info_qr_prev">Previous</string>
+    <string name="device_info_qr_next">Next</string>
+    <string name="device_info_qr_copy_codes">Copy all QR text parts</string>
+</resources>
